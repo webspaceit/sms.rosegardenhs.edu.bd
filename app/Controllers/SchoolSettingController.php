@@ -68,7 +68,7 @@ final class SchoolSettingController
             ],
             'display' => [
                 'title' => 'Display preferences',
-                'hint' => 'Choose how calendar dates appear and set the dashboard color scheme for this campus.',
+                'hint' => 'Choose how calendar dates appear and customize the dashboard colors for this campus.',
                 'fields' => [
                     'dashboard_color_scheme' => [
                         'label' => 'Dashboard color scheme',
@@ -76,6 +76,25 @@ final class SchoolSettingController
                         'default' => 'emerald',
                         'options' => self::dashboardColorSchemes(),
                     ],
+                    'dashboard_custom_color' => [
+                        'label' => 'Custom dashboard color',
+                        'type' => 'color',
+                        'default' => '#34d399',
+                        'hint' => 'Choose a custom accent color. Select “Custom color” above to apply it.',
+                    ],
+                    'dashboard_custom_font_color' => [
+                        'label' => 'Dashboard font color',
+                        'type' => 'color',
+                        'default' => '#f1f5f9',
+                        'hint' => 'Choose the text color used across the dashboard when “Custom color” is selected.',
+                    ],
+                    'dashboard_page_color' => ['label' => 'Page background', 'type' => 'color', 'default' => '#073d30'],
+                    'dashboard_sidebar_color' => ['label' => 'Sidebar background', 'type' => 'color', 'default' => '#064039'],
+                    'dashboard_surface_color' => ['label' => 'Cards and panels', 'type' => 'color', 'default' => '#0b3425'],
+                    'dashboard_control_color' => ['label' => 'Fields and controls', 'type' => 'color', 'default' => '#062f2d'],
+                    'dashboard_table_color' => ['label' => 'Table headers', 'type' => 'color', 'default' => '#087557'],
+                    'dashboard_border_color' => ['label' => 'Borders', 'type' => 'color', 'default' => '#1b6b50'],
+                    'dashboard_button_color' => ['label' => 'Buttons', 'type' => 'color', 'default' => '#062f2d'],
                     'date_format' => [
                         'label' => 'Date format',
                         'type' => 'select',
@@ -93,7 +112,6 @@ final class SchoolSettingController
                 'title' => 'Print signatures',
                 'hint' => 'Head teacher signature is linked to the signature uploaded on the teacher record designated as Head Teacher.',
                 'fields' => [
-                    'class_teacher_signature' => ['label' => 'Class teacher signature', 'type' => 'file', 'max' => 2097152],
                     'invigilator_signature' => ['label' => 'Invigilator signature', 'type' => 'file', 'max' => 2097152],
                     'exam_controller_signature' => ['label' => 'Exam controller signature', 'type' => 'file', 'max' => 2097152],
                     'principal_signature' => ['label' => 'Principal signature', 'type' => 'file', 'max' => 2097152],
@@ -210,6 +228,11 @@ final class SchoolSettingController
                     if (!array_key_exists($value, $field['options'] ?? [])) {
                         continue;
                     }
+                } elseif ($fieldType === 'color') {
+                    $value = strtoupper(trim((string) $request->input($key, '')));
+                    if (!preg_match('/^#[0-9A-F]{6}$/', $value)) {
+                        continue;
+                    }
                 } else {
                     $value = trim((string) $request->input($key, ''));
                     if ($value === '') {
@@ -273,6 +296,7 @@ final class SchoolSettingController
             'ocean' => 'Ocean Blue',
             'violet' => 'Royal Violet',
             'slate' => 'Slate Teal',
+            'custom' => 'Custom color',
         ];
     }
 
@@ -284,6 +308,66 @@ final class SchoolSettingController
         $statement->execute(['key' => 'dashboard_color_scheme', 'branch' => $branchId ?? BranchContext::id()]);
         $scheme = (string) ($statement->fetchColumn() ?: 'emerald');
         return array_key_exists($scheme, self::dashboardColorSchemes()) ? $scheme : 'emerald';
+    }
+
+    public static function dashboardCustomColor(?int $branchId = null): string
+    {
+        $statement = Database::read()->prepare(
+            'SELECT value FROM school_settings WHERE `key`=:key AND branch_id=:branch ORDER BY id DESC LIMIT 1'
+        );
+        $statement->execute(['key' => 'dashboard_custom_color', 'branch' => $branchId ?? BranchContext::id()]);
+        $color = strtoupper((string) ($statement->fetchColumn() ?: '#34D399'));
+        return preg_match('/^#[0-9A-F]{6}$/', $color) ? $color : '#34D399';
+    }
+
+    public static function dashboardCustomFontColor(?int $branchId = null): string
+    {
+        $statement = Database::read()->prepare(
+            'SELECT value FROM school_settings WHERE `key`=:key AND branch_id=:branch ORDER BY id DESC LIMIT 1'
+        );
+        $statement->execute(['key' => 'dashboard_custom_font_color', 'branch' => $branchId ?? BranchContext::id()]);
+        $color = strtoupper((string) ($statement->fetchColumn() ?: '#F1F5F9'));
+        return preg_match('/^#[0-9A-F]{6}$/', $color) ? $color : '#F1F5F9';
+    }
+
+    /** @return array<string, string> */
+    public static function dashboardCustomColors(?int $branchId = null): array
+    {
+        $defaults = [
+            'accent' => '#34D399',
+            'font' => '#F1F5F9',
+            'page' => '#073D30',
+            'sidebar' => '#064039',
+            'surface' => '#0B3425',
+            'control' => '#062F2D',
+            'table' => '#087557',
+            'border' => '#1B6B50',
+            'button' => '#062F2D',
+        ];
+        $keys = [
+            'dashboard_custom_color' => 'accent',
+            'dashboard_custom_font_color' => 'font',
+            'dashboard_page_color' => 'page',
+            'dashboard_sidebar_color' => 'sidebar',
+            'dashboard_surface_color' => 'surface',
+            'dashboard_control_color' => 'control',
+            'dashboard_table_color' => 'table',
+            'dashboard_border_color' => 'border',
+            'dashboard_button_color' => 'button',
+        ];
+        $statement = Database::read()->prepare(
+            'SELECT `key`, value FROM school_settings WHERE branch_id=? AND `key` IN ('
+            . implode(',', array_fill(0, count($keys), '?')) . ')'
+        );
+        $statement->execute([$branchId ?? BranchContext::id(), ...array_keys($keys)]);
+        foreach ($statement->fetchAll() as $row) {
+            $key = (string) ($row['key'] ?? '');
+            $color = strtoupper((string) ($row['value'] ?? ''));
+            if (isset($keys[$key]) && preg_match('/^#[0-9A-F]{6}$/', $color)) {
+                $defaults[$keys[$key]] = $color;
+            }
+        }
+        return $defaults;
     }
 
     /**

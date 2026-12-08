@@ -48,6 +48,12 @@ use App\Core\View;
                                     <?php endforeach; ?>
                                 </select>
                             </div>
+                        <?php elseif (($field['type'] ?? 'text') === 'color'): ?>
+                            <div>
+                                <label for="setting-<?= View::escape($key) ?>" class="mb-1.5 block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
+                                <input id="setting-<?= View::escape($key) ?>" type="color" name="<?= View::escape($key) ?>" value="<?= View::escape($values[$key] ?? (string) ($field['default'] ?? '#34d399')) ?>" class="h-11 w-full cursor-pointer rounded-lg border border-green-800/80 bg-[#062f2d] p-1.5">
+                                <p class="mt-1 text-xs text-slate-500"><?= View::escape((string) ($field['hint'] ?? 'Choose a color.')) ?></p>
+                            </div>
                         <?php else: ?>
                             <div class="<?= (int) ($field['max'] ?? 0) > 150 ? 'sm:col-span-2' : '' ?>">
                                 <label for="setting-<?= View::escape($key) ?>" class="mb-1.5 block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
