@@ -22,6 +22,9 @@ final class Teacher
             'formFullWidth' => true,
             'formColumns' => 4,
             'detailRoute' => '/teachers/view',
+            'perPage' => 25,
+            'perPageOptions' => [10, 25, 50, 100],
+            'perPagePosition' => 'bottom',
             'beforeSave' => static function (array $data, ?array $existing = null): array {
                 $joiningDate = (string) ($data['joining_date'] ?? '');
                 if ($joiningDate === '') {

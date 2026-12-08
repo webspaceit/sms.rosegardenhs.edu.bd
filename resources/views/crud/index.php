@@ -45,7 +45,7 @@ $selectableRows = !empty($module['selectableRows']);
             <?php endforeach; ?>
         </select>
     <?php endforeach; ?>
-    <?php if ($perPageOptions !== []): ?>
+    <?php if ($perPageOptions !== [] && ($module['perPagePosition'] ?? 'top') !== 'bottom'): ?>
         <label class="sr-only" for="filter-per-page">Rows per page</label>
         <select id="filter-per-page" name="per_page" class="min-w-[140px] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm outline-none focus:border-teal-400">
             <?php foreach ($perPageOptions as $option): ?>
@@ -185,6 +185,20 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
         </table>
     </div>
 </section>
+
+<?php if ($perPageOptions !== [] && ($module['perPagePosition'] ?? 'top') === 'bottom'): ?>
+<form method="get" action="<?= Url::to($module['route']) ?>" class="mt-4 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-green-900/60 bg-[#0b3425]/80 px-4 py-3">
+    <?php if ($search !== ''): ?><input type="hidden" name="q" value="<?= View::escape($search) ?>"><?php endif; ?>
+    <?php foreach ($selectedFilters as $filterName => $filterValue): ?><input type="hidden" name="<?= View::escape((string) $filterName) ?>" value="<?= View::escape((string) $filterValue) ?>"><?php endforeach; ?>
+    <label for="table-per-page" class="text-sm text-slate-300">Rows per page</label>
+    <select id="table-per-page" name="per_page" class="min-w-[130px] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-teal-400">
+        <?php foreach ($perPageOptions as $option): ?>
+            <option value="<?= (int) $option ?>"<?= $perPage === (int) $option ? ' selected' : '' ?>><?= (int) $option ?></option>
+        <?php endforeach; ?>
+    </select>
+    <button class="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium hover:border-teal-400">Apply</button>
+</form>
+<?php endif; ?>
 
 <?php if ($selectableRows): ?>
 <script>
