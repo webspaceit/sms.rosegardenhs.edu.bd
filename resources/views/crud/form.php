@@ -182,12 +182,16 @@ span.flatpickr-weekday{height:31px!important;line-height:31px!important;backgrou
                         </div>
                         <?php if ($current): ?><p id="photo-message-<?= View::escape($name) ?>" class="mt-1.5 text-xs text-slate-400">Current photo. Choose a file to replace it or use the delete icon to remove it from the server.</p><?php endif; ?>
                     <?php else: ?>
-                        <input id="field-<?= View::escape($name) ?>" name="<?= View::escape($name) ?>" type="file"<?= $required && !$editing ? ' required' : '' ?> accept="<?= View::escape(implode(',', array_map(static fn ($extension) => '.' . $extension, $field['extensions'] ?? []))) ?>" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm">
+                        <input id="field-<?= View::escape($name) ?>" name="<?= View::escape($name) ?>" type="file"<?= $required && !$editing ? ' required' : '' ?> accept="<?= View::escape(implode(',', array_map(static fn ($extension) => '.' . $extension, $field['extensions'] ?? []))) ?>"<?= !empty($field['deletable']) ? ' data-removable-file="' . View::escape($name) . '"' : '' ?> class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm">
                         <?php if ($current): ?>
                             <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
-                                <p>Current file: <a class="text-teal-300 underline" target="_blank" rel="noopener" href="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $current)) ?>">View file</a>. Leave blank to keep it.</p>
+                                <p>Current file: <a class="text-teal-300 underline" target="_blank" rel="noopener" href="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $current)) ?>">View file</a>. <span data-file-status="<?= View::escape($name) ?>">Leave blank to keep it.</span></p>
                                 <?php if (!empty($field['deletable'])): ?>
-                                    <label class="inline-flex items-center gap-2 text-rose-200"><input type="checkbox" name="remove_<?= View::escape($name) ?>" value="1" class="h-4 w-4 rounded border-rose-800 bg-[#062f2d] text-rose-400 focus:ring-rose-400"> Delete this file from the server</label>
+                                    <input type="hidden" name="remove_<?= View::escape($name) ?>" value="0" data-file-remove="<?= View::escape($name) ?>">
+                                    <button type="button" data-file-delete="<?= View::escape($name) ?>" data-delete-label="<?= str_contains(implode(',', $field['extensions'] ?? []), 'pdf') ? 'Delete PDF' : 'Delete file' ?>" class="inline-flex items-center gap-2 rounded-lg border border-rose-800/80 px-3 py-1.5 font-medium text-rose-200 hover:bg-rose-950/40">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3" /></svg>
+                                        <span data-file-delete-label><?= str_contains(implode(',', $field['extensions'] ?? []), 'pdf') ? 'Delete PDF' : 'Delete file' ?></span>
+                                    </button>
                                 <?php endif; ?>
                             </div>
                         <?php endif; ?>
@@ -275,6 +279,29 @@ document.querySelectorAll('input[data-image-preview]').forEach(input => {
         if (removeInput) removeInput.value = hasServerPhoto ? '1' : '0';
         deleteButton.classList.add('hidden');
         if (message) message.textContent = hasServerPhoto ? 'Photo will be deleted from the server when you save.' : 'Selected photo removed.';
+    });
+});
+
+document.querySelectorAll('button[data-file-delete]').forEach(button => {
+    const name = button.dataset.fileDelete;
+    const removeInput = document.querySelector(`input[data-file-remove="${name}"]`);
+    const fileInput = document.querySelector(`input[data-removable-file="${name}"]`);
+    const fileStatus = document.querySelector(`[data-file-status="${name}"]`);
+    const buttonLabel = button.querySelector('[data-file-delete-label]');
+    const deleteLabel = button.dataset.deleteLabel || 'Delete file';
+    button.addEventListener('click', () => {
+        if (!removeInput) return;
+        const markedForRemoval = removeInput.value !== '1';
+        removeInput.value = markedForRemoval ? '1' : '0';
+        if (markedForRemoval && fileInput) fileInput.value = '';
+        if (fileStatus) fileStatus.textContent = markedForRemoval
+            ? 'This file will be removed when you save.'
+            : 'Leave blank to keep it.';
+        if (buttonLabel) buttonLabel.textContent = markedForRemoval ? 'Undo delete' : deleteLabel;
+        button.classList.toggle('border-amber-700/80', markedForRemoval);
+        button.classList.toggle('text-amber-200', markedForRemoval);
+        button.classList.toggle('border-rose-800/80', !markedForRemoval);
+        button.classList.toggle('text-rose-200', !markedForRemoval);
     });
 });
 
