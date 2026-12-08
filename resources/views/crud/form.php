@@ -117,8 +117,9 @@ span.flatpickr-weekday{height:31px!important;line-height:31px!important;backgrou
             }
             $inputValue = $type === 'time' && is_string($current) ? substr($current, 0, 5) : (string) $current;
             $wide = (bool) ($field['wide'] ?? in_array($type, ['textarea', 'multiselect'], true));
+            $fieldWidthClass = (string) ($field['widthClass'] ?? '');
             ?>
-            <div class="<?= $wide ? $wideSpan : '' ?>"<?= !empty($field['deriveFromDate']) ? ' data-derived-experience="' . View::escape((string) $field['deriveFromDate']) . '"' : '' ?>>
+            <div class="<?= trim(($wide ? $wideSpan : '') . ' ' . $fieldWidthClass) ?>"<?= !empty($field['deriveFromDate']) ? ' data-derived-experience="' . View::escape((string) $field['deriveFromDate']) . '"' : '' ?>>
                 <label for="field-<?= View::escape($name) ?>" class="mb-1.5 block text-sm text-slate-300">
                     <?= View::escape($label) ?><?= $required ? ' <span class="text-rose-300">*</span>' : '' ?>
                 </label>

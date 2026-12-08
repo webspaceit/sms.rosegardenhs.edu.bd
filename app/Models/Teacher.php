@@ -142,9 +142,9 @@ final class Teacher
                 ]],
                 ['name' => 'experience_years', 'label' => 'Experience (years)', 'type' => 'number', 'default' => 0, 'readOnly' => true, 'deriveFromDate' => 'joining_date', 'hint' => 'Calculated automatically from the joining date (completed years).'],
                 ['name' => 'joining_date', 'label' => 'Joining date', 'type' => 'date', 'displayFormat' => 'd-F-Y'],
-                ['name' => 'address', 'label' => 'Address', 'type' => 'textarea', 'rows' => 2, 'wide' => false],
                 ['name' => 'photo', 'label' => 'Photo', 'type' => 'file', 'image' => true, 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-photos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'maxBytes' => 5242880, 'hint' => 'JPG, PNG, or WebP · maximum 5 MB. The original image size is kept.'],
                 ['name' => 'teacher_signature', 'label' => 'Signature', 'type' => 'file', 'image' => true, 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-signatures', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'maxBytes' => 2097152, 'hint' => 'Optional. Upload a clear signature image (JPG, PNG, or WebP · maximum 2 MB).'],
+                ['name' => 'address', 'label' => 'Address', 'type' => 'textarea', 'rows' => 2, 'wide' => true],
             ],
             'search' => ['t.name', 't.employee_id', 'd.name', 'dept.name', 'sh.name'],
             'filters' => [
