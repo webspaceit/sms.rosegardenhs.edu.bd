@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Database;
+use App\Core\BranchContext;
 use DateTimeImmutable;
 
 /**
@@ -42,6 +43,17 @@ final class Teacher
                     $data['experience_years'] = $joined > $today ? 0 : $joined->diff($today)->y;
                 }
                 return $data;
+            },
+            'afterSave' => static function (int $id, array $data): void {
+                $signature = trim((string) ($data['teacher_signature'] ?? ''));
+                $sync = Database::connection()->prepare(
+                    'UPDATE classes SET class_teacher_signature=:signature WHERE class_teacher_id=:teacher AND branch_id=:branch'
+                );
+                $sync->execute([
+                    'signature' => $signature !== '' ? $signature : null,
+                    'teacher' => $id,
+                    'branch' => BranchContext::id(),
+                ]);
             },
             'permission' => 'teachers.view',
             'managePermission' => 'teachers.create',
