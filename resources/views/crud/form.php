@@ -172,7 +172,9 @@ span.flatpickr-weekday{height:31px!important;line-height:31px!important;backgrou
                     <?php if (!empty($field['image'])): ?>
                         <div class="flex items-center gap-3">
                             <input id="field-<?= View::escape($name) ?>" name="<?= View::escape($name) ?>" type="file"<?= $required && !$editing ? ' required' : '' ?> accept="<?= View::escape(implode(',', array_map(static fn ($extension) => '.' . $extension, $field['extensions'] ?? []))) ?>" data-image-preview="preview-<?= View::escape($name) ?>" class="min-w-0 flex-1 rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm">
-                            <img id="preview-<?= View::escape($name) ?>" src="<?= $current ? Url::to('/uploads/file?path=' . rawurlencode((string) $current)) : '' ?>" alt="Photo preview" class="h-12 w-12 shrink-0 rounded-lg border border-green-800/70 object-cover<?= $current ? '' : ' hidden' ?>">
+                            <a data-image-open="preview-<?= View::escape($name) ?>" href="<?= $current ? Url::to('/uploads/file?path=' . rawurlencode((string) $current)) : '#' ?>" target="_blank" rel="noopener" aria-label="View full-size <?= View::escape(strtolower($label)) ?>" title="View full-size <?= View::escape(strtolower($label)) ?>" class="shrink-0 rounded-lg<?= $current ? '' : ' hidden' ?>">
+                                <img id="preview-<?= View::escape($name) ?>" src="<?= $current ? Url::to('/uploads/file?path=' . rawurlencode((string) $current)) : '' ?>" alt="<?= View::escape($label) ?> preview" class="h-12 w-12 rounded-lg border border-green-800/70 bg-white object-contain p-0.5 hover:border-teal-400">
+                            </a>
                             <?php if (!empty($field['deletable'])): ?>
                                 <input type="hidden" name="remove_<?= View::escape($name) ?>" value="0" data-image-remove="preview-<?= View::escape($name) ?>">
                                 <button type="button" data-image-delete-button="preview-<?= View::escape($name) ?>" title="<?= $current ? 'Delete photo from server' : 'Remove selected photo' ?>" aria-label="<?= $current ? 'Delete photo from server' : 'Remove selected photo' ?>" class="h-10 w-10 shrink-0 rounded-lg border border-red-900/70 text-red-200 hover:bg-red-950/50<?= $current ? '' : ' hidden' ?>">
@@ -250,6 +252,7 @@ span.flatpickr-weekday{height:31px!important;line-height:31px!important;backgrou
 (() => {
 document.querySelectorAll('input[data-image-preview]').forEach(input => {
     const preview = document.getElementById(input.dataset.imagePreview);
+    const openLink = document.querySelector(`[data-image-open="${input.dataset.imagePreview}"]`);
     const deleteButton = document.querySelector(`[data-image-delete-button="${input.dataset.imagePreview}"]`);
     const removeInput = document.querySelector(`[data-image-remove="${input.dataset.imagePreview}"]`);
     const message = document.getElementById(`photo-message-${input.name}`);
@@ -264,6 +267,10 @@ document.querySelectorAll('input[data-image-preview]').forEach(input => {
         const objectUrl = URL.createObjectURL(file);
         preview.dataset.objectUrl = objectUrl;
         preview.src = objectUrl;
+        if (openLink) {
+            openLink.href = objectUrl;
+            openLink.classList.remove('hidden');
+        }
         preview.classList.remove('hidden');
         deleteButton?.classList.remove('hidden');
     });
@@ -275,6 +282,7 @@ document.querySelectorAll('input[data-image-preview]').forEach(input => {
             preview.removeAttribute('src');
             preview.classList.add('hidden');
         }
+        openLink?.classList.add('hidden');
         const hasServerPhoto = Boolean(originalSrc);
         if (removeInput) removeInput.value = hasServerPhoto ? '1' : '0';
         deleteButton.classList.add('hidden');
