@@ -23,6 +23,7 @@ $hasCustomPerPage = $perPageOptions !== [] && $perPage !== (int) ($module['perPa
 $selectableRows = !empty($module['selectableRows']);
 $bulkDeleteEnabled = !empty($module['bulkDelete']);
 $compactActions = !empty($module['compactActions']);
+$teacherWidthTable = ($module['tableClass'] ?? '') === 'teacher-data-width';
 $bulkDeleteFormId = 'bulk-delete-' . trim(str_replace('/', '-', (string) ($module['route'] ?? 'records')), '-');
 $sortableColumns = $sortableColumns ?? [];
 $sort = $sort ?? '';
@@ -105,9 +106,9 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
         <table class="admit-list-table w-full min-w-[640px] text-left text-sm<?= !empty($module['tableClass']) ? ' ' . View::escape((string) $module['tableClass']) : '' ?>">
             <thead class="bg-green-950/40 text-sm uppercase tracking-wide text-green-100/60">
                 <tr>
-                    <?php if ($selectableRows): ?><th class="w-px whitespace-nowrap px-2 py-3 text-center font-medium"><input type="checkbox" data-select-all-rows aria-label="Select all rows on this page" class="h-4 w-4 accent-emerald-400"></th><?php endif; ?>
+                    <?php if ($selectableRows): ?><th class="w-px whitespace-nowrap px-2 py-3 text-center font-medium<?= $teacherWidthTable ? ' teacher-key-column' : '' ?>"><input type="checkbox" data-select-all-rows aria-label="Select all rows on this page" class="h-4 w-4 accent-emerald-400"></th><?php endif; ?>
                     <?php foreach ($columns as $column): ?>
-                        <th class="<?= !empty($column['compact']) ? 'w-px whitespace-nowrap px-2' : 'px-5' ?> py-3 font-medium<?= !empty($column['nowrap']) ? ' w-px whitespace-nowrap' : '' ?><?= ($column['align'] ?? '') === 'center' ? ' text-center' : '' ?>">
+                        <th class="<?= !empty($column['compact']) ? 'w-px whitespace-nowrap px-2' : 'px-5' ?> py-3 font-medium<?= $teacherWidthTable && !empty($column['compact']) ? ' teacher-key-column' : '' ?><?= !empty($column['nowrap']) ? ' w-px whitespace-nowrap' : '' ?><?= ($column['align'] ?? '') === 'center' ? ' text-center' : '' ?>">
                             <?php if (isset($sortableColumns[$column['name']])):
                                 $nextDirection = $sort === $column['name'] && $sortDirection === 'asc' ? 'desc' : 'asc';
                                 $sortQuery = http_build_query(['q' => $search] + $selectedFilters + ($perPageOptions !== [] ? ['per_page' => $perPage] : []) + ['sort' => $column['name'], 'direction' => $nextDirection]);
@@ -129,7 +130,7 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
                 </td></tr>
             <?php else: foreach ($records as $recordIndex => $record): ?>
                 <tr class="hover:bg-green-400/[0.06]">
-                <?php if ($selectableRows): ?><td class="w-px whitespace-nowrap px-2 py-2 text-center"><input type="checkbox"<?= $bulkDeleteEnabled ? ' form="' . View::escape($bulkDeleteFormId) . '" name="' . View::escape((string) ($module['bulkDeleteInput'] ?? 'routine_ids')) . '[]"' : ' name="selected_ids[]"' ?> value="<?= (int) ($record['id'] ?? 0) ?>" data-row-select class="h-4 w-4 accent-emerald-400" aria-label="Select <?= View::escape($module['singular']) ?> <?= (int) ($record['id'] ?? 0) ?>"></td><?php endif; ?>
+                <?php if ($selectableRows): ?><td class="w-px whitespace-nowrap px-2 py-2 text-center<?= $teacherWidthTable ? ' teacher-key-column' : '' ?>"><input type="checkbox"<?= $bulkDeleteEnabled ? ' form="' . View::escape($bulkDeleteFormId) . '" name="' . View::escape((string) ($module['bulkDeleteInput'] ?? 'routine_ids')) . '[]"' : ' name="selected_ids[]"' ?> value="<?= (int) ($record['id'] ?? 0) ?>" data-row-select class="h-4 w-4 accent-emerald-400" aria-label="Select <?= View::escape($module['singular']) ?> <?= (int) ($record['id'] ?? 0) ?>"></td><?php endif; ?>
                 <?php foreach ($columns as $column): ?>
                     <?php
                     $value = $record[$column['name']] ?? null;
@@ -162,7 +163,7 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
                     }
                     ?>
                     <?php $wrapWidth = max(48, min(300, (int) ($column['wrapWidth'] ?? 100))); ?>
-                    <td class="<?= !empty($column['compact']) ? 'w-px whitespace-nowrap px-2' : 'px-5' ?> py-2<?= !empty($column['nowrap']) ? ' w-px whitespace-nowrap' : '' ?><?= !empty($column['wrap']) ? ' whitespace-normal' : '' ?><?= ($column['align'] ?? '') === 'center' ? ' text-center' : '' ?>"<?= !empty($column['wrap']) ? ' style="width:' . $wrapWidth . 'px;max-width:' . $wrapWidth . 'px;overflow-wrap:anywhere"' : '' ?>>
+                    <td class="<?= !empty($column['compact']) ? 'w-px whitespace-nowrap px-2' : 'px-5' ?> py-2<?= $teacherWidthTable && !empty($column['compact']) ? ' teacher-key-column' : '' ?><?= !empty($column['nowrap']) ? ' w-px whitespace-nowrap' : '' ?><?= !empty($column['wrap']) ? ' whitespace-normal' : '' ?><?= ($column['align'] ?? '') === 'center' ? ' text-center' : '' ?>"<?= !empty($column['wrap']) ? ' style="width:' . $wrapWidth . 'px;max-width:' . $wrapWidth . 'px;overflow-wrap:anywhere"' : '' ?>>
                     <?php if ($format === 'serial'): ?>
                         <span class="text-slate-300"><?= (int) (($page - 1) * $perPage + $recordIndex + 1) ?></span>
                     <?php elseif ($format === 'bool'): ?>
