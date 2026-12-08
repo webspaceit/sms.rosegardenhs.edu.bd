@@ -62,7 +62,6 @@ final class TeacherProfileController
         View::render('teachers/profile-popup', [
             'title' => 'Teacher profile - ' . (string) $teacher['name'],
             'user' => Auth::user(),
-            'layout' => 'none',
             'teacher' => $teacher,
             'signatures' => $signatures,
         ]);

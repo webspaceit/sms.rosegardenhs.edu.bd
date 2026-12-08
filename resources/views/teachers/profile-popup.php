@@ -5,69 +5,123 @@ use App\Core\View;
 $value = static fn (mixed $input): string => ($input !== null && trim((string) $input) !== '') ? View::escape($input) : '—';
 $date = static function (mixed $input): string {
     if ($input === null || trim((string) $input) === '') return '—';
-    try { return (new DateTimeImmutable((string) $input))->format('d-F-Y'); } catch (Throwable) { return (string) $input; }
+    try { return (new DateTimeImmutable((string) $input))->format('d-F-Y'); }
+    catch (Throwable) { return (string) $input; }
 };
-$imageUrl = static fn (mixed $path): string => $path ? Url::to('/uploads/file?path=' . rawurlencode((string) $path)) : '';
+$fileUrl = static fn (mixed $path): string => $path ? Url::to('/uploads/file?path=' . rawurlencode((string) $path)) : '';
 $classSignatures = array_values(array_filter($signatures, static fn (array $signature): bool => !empty($signature['signature'])));
-$details = [
-    'Employee ID' => $teacher['employee_id'] ?? null,
-    'Full name' => $teacher['name'] ?? null,
-    'National ID (NID)' => $teacher['nid'] ?? null,
-    'Designation' => $teacher['designation_name'] ?? null,
-    'Department' => $teacher['department_name'] ?? null,
-    'Shift' => $teacher['shift_name'] ?? null,
-    'Phone' => $teacher['phone'] ?? null,
-    'Email' => $teacher['email'] ?? null,
-    'Gender' => $teacher['gender'] ?? null,
-    'Date of birth' => $date($teacher['date_of_birth'] ?? null),
-    'Blood group' => $teacher['blood_group'] ?? null,
-    'Qualification' => $teacher['qualification'] ?? null,
-    'Experience (years)' => isset($teacher['experience_years']) ? (string) $teacher['experience_years'] : null,
-    'Joining date' => $date($teacher['joining_date'] ?? null),
-    'Address' => $teacher['address'] ?? null,
-];
+$photoUrl = $fileUrl($teacher['photo'] ?? null);
+$experience = null;
+if (!empty($teacher['joining_date'])) {
+    try {
+        $joined = new DateTimeImmutable((string) $teacher['joining_date']);
+        $today = new DateTimeImmutable('today');
+        if ($joined <= $today) {
+            $elapsed = $joined->diff($today);
+            $experience = $elapsed->y . ' years, ' . $elapsed->m . ' months, ' . $elapsed->d . ' days';
+        }
+    } catch (Throwable) {}
+}
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= View::escape($title) ?></title>
-    <style>
-        :root{font-family:Arial,Helvetica,sans-serif;color:#152b27;background:#eef3f1;font-size:13px}
-        *{box-sizing:border-box}body{margin:0;padding:24px}.toolbar{display:flex;justify-content:flex-end;gap:10px;max-width:13.7in;margin:0 auto 14px}
-        button{border:1px solid #a8bdb7;background:#fff;border-radius:6px;padding:9px 16px;color:#173b32;font-weight:700;cursor:pointer}
-        .sheet{max-width:13.7in;min-height:7.8in;margin:auto;background:#fff;padding:28px 34px;border:1px solid #d4e0dc}
-        header{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #08795c;padding-bottom:16px;margin-bottom:20px}
-        h1{font-size:24px;margin:0 0 5px;color:#075b48}header p{margin:0;color:#60746e}.identity{display:grid;grid-template-columns:1fr 160px;gap:24px;align-items:start;margin-bottom:18px}
-        .identity h2{font-size:20px;margin:0 0 6px}.employee{font-size:14px;color:#51635e}.photo{width:145px;height:165px;object-fit:cover;border:1px solid #bccdc7;border-radius:5px;background:#f6f8f7}
-        .details{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #d5e0dc;border-left:1px solid #d5e0dc}
-        .detail{min-height:60px;padding:9px 11px;border-right:1px solid #d5e0dc;border-bottom:1px solid #d5e0dc;overflow-wrap:anywhere}.detail dt{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#63766f;margin-bottom:6px}.detail dd{margin:0;font-weight:600;white-space:pre-wrap}.detail.address{grid-column:span 2}
-        h3{margin:22px 0 9px;font-size:15px;color:#075b48}.signature-list{display:flex;flex-wrap:wrap;gap:14px}.signature-card{min-width:220px;border:1px solid #d5e0dc;border-radius:5px;padding:10px 12px}.signature-card strong{display:block;margin-bottom:8px}.signature-card img{width:190px;height:65px;object-fit:contain;object-position:left center}.no-signature{height:65px;color:#7a8984;display:flex;align-items:center}
-        @page{size:legal landscape;margin:10mm}
-        @media print{ :root,body{background:#fff}body{padding:0}.toolbar{display:none}.sheet{max-width:none;min-height:0;margin:0;padding:0;border:0}.identity{grid-template-columns:1fr 145px}.details{grid-template-columns:repeat(4,minmax(0,1fr))}.detail{break-inside:avoid}h3,.signature-card{break-after:avoid} }
-        @media(max-width:760px){body{padding:10px}.sheet{padding:18px}.details{grid-template-columns:repeat(2,minmax(0,1fr))}.identity{grid-template-columns:1fr 110px}.photo{width:105px;height:125px}}
-    </style>
-</head>
-<body>
-    <nav class="toolbar" aria-label="Profile actions"><button type="button" onclick="window.print()">Print / Save PDF</button><button type="button" onclick="window.close()">Close</button></nav>
-    <main class="sheet">
-        <header><div><h1>Teacher Profile</h1><p>Staff information and teacher signature</p></div><div><strong>Employee ID</strong><br><?= $value($teacher['employee_id'] ?? null) ?></div></header>
-        <section class="identity">
-            <div><h2><?= $value($teacher['name'] ?? null) ?></h2><p class="employee"><?= $value($teacher['designation_name'] ?? null) ?> · <?= $value($teacher['department_name'] ?? null) ?></p></div>
-            <?php if (!empty($teacher['photo'])): ?><img class="photo" src="<?= View::escape($imageUrl($teacher['photo'])) ?>" alt="Photo of <?= $value($teacher['name'] ?? 'teacher') ?>"><?php else: ?><div class="photo no-signature">No photo</div><?php endif; ?>
+<style>
+    .teacher-detail-tabs [role=tab]{display:block;padding:.9rem .8rem .75rem;border-bottom:2px solid transparent;color:#bbf7d0;font-size:.84rem;white-space:nowrap}
+    .teacher-detail-tabs [aria-selected=true]{border-bottom-color:#4ade80;color:#86efac}
+    @page{size:legal landscape;margin:10mm}
+    @media print{
+        body:has(#teacher-detail-print) *{visibility:hidden!important}
+        body:has(#teacher-detail-print) #teacher-detail-print,body:has(#teacher-detail-print) #teacher-detail-print *{visibility:visible!important}
+        body:has(#teacher-detail-print) #teacher-detail-print{position:absolute!important;top:0!important;left:0!important;width:100%!important;max-width:none!important;padding:0!important;background:#fff!important;color:#111827!important}
+        body:has(#teacher-detail-print) #teacher-detail-print *{color:#111827!important;box-shadow:none!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-topline,body:has(#teacher-detail-print) #teacher-detail-print .teacher-detail-actions{display:none!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-layout{grid-template-columns:55mm minmax(0,1fr)!important;gap:5mm!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-card,body:has(#teacher-detail-print) #teacher-detail-print .student-reference-details{border:1px solid #cbd5e1!important;border-radius:3mm!important;background:#fff!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-tabs{display:none!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-row{min-height:0!important;padding:2mm 3mm!important;border-color:#cbd5e1!important;font-size:9pt!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-row.student-reference-group{background:#ecfdf5!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-identity{break-inside:avoid!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-avatar{width:30mm!important;height:30mm!important}
+    }
+</style>
+<div id="teacher-detail-print" class="mx-auto max-w-6xl">
+    <header class="student-detail-web-header flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <a href="<?= Url::to('/teachers') ?>" class="text-sm text-green-200/75 hover:text-green-100">← Teachers</a>
+            <h1 class="mt-2 text-3xl font-semibold">Teacher details</h1>
+            <p class="mt-1 text-sm text-white">Staff information and signatures</p>
+        </div>
+        <div class="teacher-detail-actions flex flex-wrap gap-2">
+            <button type="button" class="form-action-button" onclick="window.print()">Print details</button>
+            <button type="button" class="form-action-button" onclick="window.print()" title="Choose Save as PDF in the print dialog">Save as PDF</button>
+            <a href="<?= Url::to('/teachers/edit?id=' . (int) $teacher['id']) ?>" class="form-action-button">Edit teacher</a>
+            <a href="<?= Url::to('/teachers') ?>" class="rounded-lg border border-green-100/20 px-4 py-2.5 text-sm text-green-50/80 hover:border-green-200/40">Back to teachers</a>
+        </div>
+    </header>
+
+    <div class="student-reference-topline">
+        <div><a href="<?= Url::to('/teachers') ?>">Teachers</a><span>›</span><strong>Details</strong></div>
+        <span class="student-reference-year">Employee ID: <?= $value($teacher['employee_id'] ?? null) ?></span>
+    </div>
+
+    <div class="student-reference-layout">
+        <aside class="student-reference-card" aria-label="Teacher summary">
+            <div class="student-reference-identity">
+                <?php if ($photoUrl !== ''): ?>
+                    <img src="<?= View::escape($photoUrl) ?>" alt="Photo of <?= $value($teacher['name'] ?? 'teacher') ?>" class="student-reference-avatar">
+                <?php else: ?>
+                    <div class="student-reference-avatar student-reference-initial"><?= View::escape(strtoupper(substr((string) ($teacher['name'] ?? 'T'), 0, 1))) ?></div>
+                <?php endif; ?>
+                <h2><?= $value($teacher['name'] ?? null) ?></h2>
+                <p><?= $value($teacher['designation_name'] ?? null) ?></p>
+                <p>Employee ID <strong><?= $value($teacher['employee_id'] ?? null) ?></strong></p>
+            </div>
+            <dl class="student-reference-facts">
+                <div><dt>Department</dt><dd><?= $value($teacher['department_name'] ?? null) ?></dd></div>
+                <div><dt>Shift</dt><dd><?= $value($teacher['shift_name'] ?? null) ?></dd></div>
+                <div><dt>Gender</dt><dd><?= $value($teacher['gender'] ?? null) ?></dd></div>
+                <div><dt>Phone</dt><dd><?= $value($teacher['phone'] ?? null) ?></dd></div>
+                <div><dt>Email</dt><dd><?= $value($teacher['email'] ?? null) ?></dd></div>
+            </dl>
+        </aside>
+
+        <section class="student-reference-details" aria-label="Teacher information">
+            <nav class="student-reference-tabs teacher-detail-tabs" aria-label="Teacher record sections">
+                <span role="tab" aria-selected="true">Profile</span>
+                <a href="#teacher-signatures" role="tab" style="text-decoration:none">Signatures</a>
+            </nav>
+            <div class="student-reference-panel">
+                <div class="student-reference-rows">
+                    <div class="student-reference-row student-reference-group"><strong>Personal and employment details</strong></div>
+                    <?php foreach ([
+                        'Employee ID' => $teacher['employee_id'] ?? null,
+                        'Full name' => $teacher['name'] ?? null,
+                        'National ID (NID)' => $teacher['nid'] ?? null,
+                        'Designation' => $teacher['designation_name'] ?? null,
+                        'Department' => $teacher['department_name'] ?? null,
+                        'Shift' => $teacher['shift_name'] ?? null,
+                        'Phone' => $teacher['phone'] ?? null,
+                        'Email' => $teacher['email'] ?? null,
+                        'Gender' => $teacher['gender'] ?? null,
+                        'Date of birth' => $date($teacher['date_of_birth'] ?? null),
+                        'B.Group' => $teacher['blood_group'] ?? null,
+                        'Qualification' => $teacher['qualification'] ?? null,
+                        'Experience' => $experience,
+                        'Joining date' => $date($teacher['joining_date'] ?? null),
+                    ] as $label => $detail): ?>
+                        <div class="student-reference-row"><span><?= View::escape($label) ?></span><strong><?= $value($detail) ?></strong></div>
+                    <?php endforeach; ?>
+                    <div class="student-reference-row student-reference-group"><strong>Address</strong></div>
+                    <div class="student-reference-row"><span>Address</span><strong><?= nl2br($value($teacher['address'] ?? null)) ?></strong></div>
+
+                    <div class="student-reference-row student-reference-group" id="teacher-signatures"><strong>Signatures</strong></div>
+                    <div class="student-reference-row"><span>Teacher signature</span><strong>
+                        <?php if (!empty($teacher['teacher_signature'])): ?><a href="<?= View::escape($fileUrl($teacher['teacher_signature'])) ?>" target="_blank" rel="noopener"><img src="<?= View::escape($fileUrl($teacher['teacher_signature'])) ?>" alt="Signature of <?= $value($teacher['name'] ?? 'teacher') ?>" class="student-reference-photo" style="width:10rem;height:3.5rem;object-fit:contain;background:#fff"></a>
+                        <?php else: ?>—<?php endif; ?>
+                    </strong></div>
+                    <?php foreach ($classSignatures as $signature): ?>
+                        <div class="student-reference-row"><span><?= View::escape((string) ($signature['class_name'] ?? 'Class')) ?> teacher signature</span><strong><a href="<?= View::escape($fileUrl($signature['signature'])) ?>" target="_blank" rel="noopener"><img src="<?= View::escape($fileUrl($signature['signature'])) ?>" alt="Class teacher signature for <?= View::escape((string) ($signature['class_name'] ?? 'class')) ?>" class="student-reference-photo" style="width:10rem;height:3.5rem;object-fit:contain;background:#fff"></a></strong></div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
         </section>
-        <dl class="details">
-            <?php foreach ($details as $label => $detail): ?><div class="detail<?= $label === 'Address' ? ' address' : '' ?>"><dt><?= View::escape($label) ?></dt><dd><?= $label === 'Date of birth' || $label === 'Joining date' ? View::escape((string) $detail) : $value($detail) ?></dd></div><?php endforeach; ?>
-        </dl>
-        <section><h3>Teacher signature</h3><div class="signature-list">
-            <?php if (!empty($teacher['teacher_signature'])): ?><div class="signature-card"><strong><?= $value($teacher['name'] ?? 'Teacher') ?></strong><img src="<?= View::escape($imageUrl($teacher['teacher_signature'])) ?>" alt="Signature of <?= $value($teacher['name'] ?? 'teacher') ?>"></div><?php else: ?><div class="signature-card"><strong>Signature</strong><div class="no-signature">No personal signature uploaded</div></div><?php endif; ?>
-        </div></section>
-        <?php if ($classSignatures !== []): ?><section><h3>Class teacher signatures</h3><div class="signature-list">
-            <?php foreach ($classSignatures as $signature): ?>
-                <div class="signature-card"><strong><?= $value($signature['class_name'] ?? null) ?></strong><img src="<?= View::escape($imageUrl($signature['signature'])) ?>" alt="Class teacher signature for <?= $value($signature['class_name'] ?? 'class') ?>"></div>
-            <?php endforeach; ?>
-        </div></section><?php endif; ?>
-    </main>
-</body>
-</html>
+    </div>
+</div>
