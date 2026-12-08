@@ -33,6 +33,7 @@ if (!empty($teacher['joining_date'])) {
         body:has(#teacher-detail-print) #teacher-detail-print{position:absolute!important;top:0!important;left:0!important;width:100%!important;max-width:none!important;padding:0!important;background:#fff!important;color:#111827!important}
         body:has(#teacher-detail-print) #teacher-detail-print *{color:#111827!important;box-shadow:none!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-topline,body:has(#teacher-detail-print) #teacher-detail-print .teacher-detail-actions{display:none!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .teacher-print-hide{display:none!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-layout{grid-template-columns:55mm minmax(0,1fr)!important;gap:5mm!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-card,body:has(#teacher-detail-print) #teacher-detail-print .student-reference-details{border:1px solid #cbd5e1!important;border-radius:3mm!important;background:#fff!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-tabs{display:none!important}
@@ -40,14 +41,16 @@ if (!empty($teacher['joining_date'])) {
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-row.student-reference-group{background:#ecfdf5!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-identity{break-inside:avoid!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-avatar{width:30mm!important;height:30mm!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-facts>div{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:1mm!important;min-width:0!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-facts dt,body:has(#teacher-detail-print) #teacher-detail-print .student-reference-facts dd{min-width:0!important;text-align:left!important;overflow-wrap:anywhere!important;word-break:break-word!important}
     }
 </style>
 <div id="teacher-detail-print" class="mx-auto max-w-6xl">
     <header class="student-detail-web-header flex flex-wrap items-end justify-between gap-4">
         <div>
-            <a href="<?= Url::to('/teachers') ?>" class="text-sm text-green-200/75 hover:text-green-100">← Teachers</a>
+            <a href="<?= Url::to('/teachers') ?>" class="teacher-print-hide text-sm text-green-200/75 hover:text-green-100">← Teachers</a>
             <h1 class="mt-2 text-3xl font-semibold">Teacher details</h1>
-            <p class="mt-1 text-sm text-white">Staff information and signatures</p>
+            <p class="teacher-print-hide mt-1 text-sm text-white">Staff information and signatures</p>
         </div>
         <div class="teacher-detail-actions flex flex-wrap gap-2">
             <button type="button" class="form-action-button" onclick="window.print()">Print details</button>
