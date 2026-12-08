@@ -188,7 +188,7 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg>
                             </summary>
                             <div class="student-actions-controls hidden flex items-center gap-2">
-                                <?php if (!empty($module['detailRoute'])): ?><a href="<?= Url::to($module['detailRoute'] . '?id=' . (int) $record['id']) ?>" onclick="window.open(this.href, 'teacher-profile', 'popup=yes,width=1200,height=850,scrollbars=yes,resizable=yes'); return false;" class="rounded-md border border-green-100/20 px-3 py-1.5 text-xs hover:border-green-300">View</a><?php endif; ?>
+                                <?php if (!empty($module['detailRoute'])): ?><a href="<?= Url::to($module['detailRoute'] . '?id=' . (int) $record['id']) ?>" class="rounded-md border border-green-100/20 px-3 py-1.5 text-xs hover:border-green-300">View</a><?php endif; ?>
                                 <?php if (!empty($module['fileField']) && !empty($record[$module['fileField']])): ?><a target="_blank" href="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $record[$module['fileField']])) ?>" class="rounded-md border border-green-100/20 px-3 py-1.5 text-xs hover:border-green-300">Open file</a><?php endif; ?>
                                 <a href="<?= Url::to($module['route'] . '/edit?id=' . (int) $record['id']) ?>" class="rounded-md border border-green-100/20 px-3 py-1.5 text-xs hover:border-green-300">Edit</a>
                                 <?php if (empty($module['hideDelete'])): ?>

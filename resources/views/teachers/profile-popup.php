@@ -26,7 +26,7 @@ if (!empty($teacher['joining_date'])) {
 <style>
     .teacher-detail-tabs [role=tab]{display:block;padding:.9rem .8rem .75rem;border-bottom:2px solid transparent;color:#bbf7d0;font-size:.84rem;white-space:nowrap}
     .teacher-detail-tabs [aria-selected=true]{border-bottom-color:#4ade80;color:#86efac}
-    @page{size:legal landscape;margin:10mm}
+    @page{size:A4 portrait;margin:10mm}
     @media print{
         body:has(#teacher-detail-print) *{visibility:hidden!important}
         body:has(#teacher-detail-print) #teacher-detail-print,body:has(#teacher-detail-print) #teacher-detail-print *{visibility:visible!important}
@@ -86,7 +86,6 @@ if (!empty($teacher['joining_date'])) {
         <section class="student-reference-details" aria-label="Teacher information">
             <nav class="student-reference-tabs teacher-detail-tabs" aria-label="Teacher record sections">
                 <span role="tab" aria-selected="true">Profile</span>
-                <a href="#teacher-signatures" role="tab" style="text-decoration:none">Signatures</a>
             </nav>
             <div class="student-reference-panel">
                 <div class="student-reference-rows">
