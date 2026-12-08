@@ -20,6 +20,7 @@ final class Teacher
             'createLabel' => 'Add New Teacher',
             'formFullWidth' => true,
             'formColumns' => 4,
+            'detailRoute' => '/teachers/view',
             'permission' => 'teachers.view',
             'managePermission' => 'teachers.create',
             'from' => 'teachers t LEFT JOIN designations d ON d.id = t.designation_id AND d.branch_id = t.branch_id'
@@ -34,7 +35,6 @@ final class Teacher
                 ['name' => 'department_name', 'label' => 'Department', 'format' => 'muted'],
                 ['name' => 'shift_name', 'label' => 'Shift', 'format' => 'badge'],
                 ['name' => 'phone', 'label' => 'Phone', 'format' => 'muted'],
-                ['name' => 'email', 'label' => 'Email', 'format' => 'muted'],
                 ['name' => 'gender', 'label' => 'Gender'],
                 ['name' => 'date_of_birth', 'label' => 'DOB/Age', 'format' => 'date_age'],
                 ['name' => 'blood_group', 'label' => 'B.Group'],

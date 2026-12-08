@@ -49,6 +49,21 @@ final class UploadController
             $query->execute(['path' => $relative, 'branch' => BranchContext::id()]);
             return (bool) $query->fetchColumn();
         }
+        if (str_starts_with($relative, 'class-teacher-signatures/')) {
+            if (!Guard::can('teachers.view')) return false;
+            $db = Database::connection();
+            $classSignatureColumn = $db->query("SHOW COLUMNS FROM classes LIKE 'class_teacher_signature'")->fetch();
+            if ($classSignatureColumn) {
+                $query = $db->prepare('SELECT 1 FROM classes WHERE class_teacher_signature=:path AND class_teacher_id IS NOT NULL AND branch_id=:branch LIMIT 1');
+                $query->execute(['path' => $relative, 'branch' => BranchContext::id()]);
+                if ($query->fetchColumn()) return true;
+            }
+            $legacySignatureColumn = $db->query("SHOW COLUMNS FROM teacher_subject LIKE 'class_teacher_signature'")->fetch();
+            if (!$legacySignatureColumn) return false;
+            $query = $db->prepare('SELECT 1 FROM teacher_subject WHERE class_teacher_signature=:path AND is_class_teacher=1 AND branch_id=:branch LIMIT 1');
+            $query->execute(['path' => $relative, 'branch' => BranchContext::id()]);
+            return (bool) $query->fetchColumn();
+        }
         if (str_starts_with($relative, 'student-photos/')) {
             if (Guard::can('students.view')) {
                 $query = Database::connection()->prepare(

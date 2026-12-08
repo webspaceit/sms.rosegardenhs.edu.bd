@@ -36,6 +36,11 @@ final class View
         // The layout needs the page title and the signed in user.
         extract($data, EXTR_SKIP);
 
+        if (($data['layout'] ?? 'admin') === 'none') {
+            echo $content;
+            return;
+        }
+
         $layout = ($data['layout'] ?? 'admin') === 'portal'
             ? BASE_PATH . '/resources/views/portal-layout.php'
             : BASE_PATH . '/resources/views/layout.php';

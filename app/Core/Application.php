@@ -28,6 +28,7 @@ use App\Controllers\StudentPaymentController;
 use App\Controllers\SmsController;
 use App\Controllers\StudentImportController;
 use App\Controllers\TimetableController;
+use App\Controllers\TeacherProfileController;
 use App\Controllers\UploadController;
 use App\Controllers\FeeGenerationController;
 use App\Controllers\UserController;
@@ -195,6 +196,7 @@ final class Application
 
         // People and academic
         $this->crud($router, new Crud(Teacher::module()), '/teachers');
+        $router->get('/teachers/view', [new TeacherProfileController(), 'show']);
         $this->crud($router, new Crud(Designation::module()), '/designations');
         $this->crud($router, new Crud(Guardian::module()), '/guardians');
         $this->crud($router, new Crud(StudentHouse::module()), '/student-houses');
