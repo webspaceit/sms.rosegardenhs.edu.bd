@@ -26,6 +26,9 @@ if (!empty($teacher['joining_date'])) {
 <style>
     .teacher-detail-tabs [role=tab]{display:block;padding:.9rem .8rem .75rem;border-bottom:2px solid transparent;color:#bbf7d0;font-size:.84rem;white-space:nowrap}
     .teacher-detail-tabs [aria-selected=true]{border-bottom-color:#4ade80;color:#86efac}
+    .teacher-reference-layout{grid-template-columns:17rem minmax(0,1fr)}
+    @media(max-width:900px){.teacher-reference-layout{grid-template-columns:14rem minmax(0,1fr)}}
+    @media(max-width:640px){.teacher-reference-layout{grid-template-columns:minmax(0,1fr)}}
     @page{size:A4 portrait;margin:10mm}
     @media print{
         body:has(#teacher-detail-print) *{visibility:hidden!important}
@@ -37,6 +40,7 @@ if (!empty($teacher['joining_date'])) {
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-layout{grid-template-columns:55mm minmax(0,1fr)!important;gap:5mm!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-card,body:has(#teacher-detail-print) #teacher-detail-print .student-reference-details{border:1px solid #cbd5e1!important;border-radius:3mm!important;background:#fff!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-tabs{display:none!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-panel[hidden]{display:block!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-row{min-height:0!important;padding:2mm 3mm!important;border-color:#cbd5e1!important;font-size:9pt!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-row.student-reference-group{background:#ecfdf5!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-identity{break-inside:avoid!important}
@@ -65,7 +69,7 @@ if (!empty($teacher['joining_date'])) {
         <span class="student-reference-year">Employee ID: <?= $value($teacher['employee_id'] ?? null) ?></span>
     </div>
 
-    <div class="student-reference-layout">
+    <div class="student-reference-layout teacher-reference-layout">
         <aside class="student-reference-card" aria-label="Teacher summary">
             <div class="student-reference-identity">
                 <?php if ($photoUrl !== ''): ?>
@@ -88,9 +92,12 @@ if (!empty($teacher['joining_date'])) {
 
         <section class="student-reference-details" aria-label="Teacher information">
             <nav class="student-reference-tabs teacher-detail-tabs" aria-label="Teacher record sections">
-                <span role="tab" aria-selected="true">Profile</span>
+                <button type="button" role="tab" id="teacher-tab-profile" aria-controls="teacher-panel-profile" aria-selected="true" tabindex="0" data-teacher-tab="profile">Profile</button>
+                <button type="button" role="tab" id="teacher-tab-address" aria-controls="teacher-panel-address" aria-selected="false" tabindex="-1" data-teacher-tab="address">Address</button>
+                <button type="button" role="tab" id="teacher-tab-signatures" aria-controls="teacher-panel-signatures" aria-selected="false" tabindex="-1" data-teacher-tab="signatures">Signatures</button>
+                <button type="button" role="tab" id="teacher-tab-documents" aria-controls="teacher-panel-documents" aria-selected="false" tabindex="-1" data-teacher-tab="documents">Documents</button>
             </nav>
-            <div class="student-reference-panel">
+            <div class="student-reference-panel" role="tabpanel" id="teacher-panel-profile" aria-labelledby="teacher-tab-profile" data-teacher-panel="profile">
                 <div class="student-reference-rows">
                     <div class="student-reference-row student-reference-group"><strong>Personal and employment details</strong></div>
                     <?php foreach ([
@@ -111,10 +118,15 @@ if (!empty($teacher['joining_date'])) {
                     ] as $label => $detail): ?>
                         <div class="student-reference-row"><span><?= View::escape($label) ?></span><strong><?= $value($detail) ?></strong></div>
                     <?php endforeach; ?>
-                    <div class="student-reference-row student-reference-group"><strong>Address</strong></div>
-                    <div class="student-reference-row"><span>Address</span><strong><?= nl2br($value($teacher['address'] ?? null)) ?></strong></div>
-
-                    <div class="student-reference-row student-reference-group" id="teacher-signatures"><strong>Signatures</strong></div>
+                </div>
+            </div>
+            <div class="student-reference-panel" role="tabpanel" id="teacher-panel-address" aria-labelledby="teacher-tab-address" data-teacher-panel="address" hidden>
+                <div class="student-reference-panel-heading"><h2>Address</h2><p>Contact address for this teacher</p></div>
+                <div class="student-reference-rows"><div class="student-reference-row"><span>Address</span><strong><?= nl2br($value($teacher['address'] ?? null)) ?></strong></div></div>
+            </div>
+            <div class="student-reference-panel" role="tabpanel" id="teacher-panel-signatures" aria-labelledby="teacher-tab-signatures" data-teacher-panel="signatures" hidden>
+                <div class="student-reference-panel-heading"><h2>Signatures</h2><p>Teacher and assigned class signatures</p></div>
+                <div class="student-reference-rows">
                     <div class="student-reference-row"><span>Teacher signature</span><strong>
                         <?php if (!empty($teacher['teacher_signature'])): ?><a href="<?= View::escape($fileUrl($teacher['teacher_signature'])) ?>" target="_blank" rel="noopener"><img src="<?= View::escape($fileUrl($teacher['teacher_signature'])) ?>" alt="Signature of <?= $value($teacher['name'] ?? 'teacher') ?>" class="student-reference-photo" style="width:10rem;height:3.5rem;object-fit:contain;background:#fff"></a>
                         <?php else: ?>—<?php endif; ?>
@@ -122,8 +134,42 @@ if (!empty($teacher['joining_date'])) {
                     <?php foreach ($classSignatures as $signature): ?>
                         <div class="student-reference-row"><span><?= View::escape((string) ($signature['class_name'] ?? 'Class')) ?> teacher signature</span><strong><a href="<?= View::escape($fileUrl($signature['signature'])) ?>" target="_blank" rel="noopener"><img src="<?= View::escape($fileUrl($signature['signature'])) ?>" alt="Class teacher signature for <?= View::escape((string) ($signature['class_name'] ?? 'class')) ?>" class="student-reference-photo" style="width:10rem;height:3.5rem;object-fit:contain;background:#fff"></a></strong></div>
                     <?php endforeach; ?>
+                    <?php if ($classSignatures === []): ?><div class="student-reference-row"><span>Class teacher signatures</span><strong>—</strong></div><?php endif; ?>
+                </div>
+            </div>
+            <div class="student-reference-panel" role="tabpanel" id="teacher-panel-documents" aria-labelledby="teacher-tab-documents" data-teacher-panel="documents" hidden>
+                <div class="student-reference-panel-heading"><h2>Documents</h2><p>Files attached to this teacher record</p></div>
+                <div class="student-reference-table-wrap">
+                    <table><thead><tr><th>Document</th><th>File type</th><th>Action</th></tr></thead><tbody>
+                        <?php if (!empty($teacher['teacher_cv'])): ?><tr><td>Curriculum vitae</td><td>PDF</td><td><a href="<?= View::escape($fileUrl($teacher['teacher_cv'])) ?>" target="_blank" rel="noopener">View CV</a></td></tr>
+                        <?php else: ?><tr><td colspan="3" class="student-reference-empty">No documents uploaded.</td></tr><?php endif; ?>
+                    </tbody></table>
                 </div>
             </div>
         </section>
     </div>
 </div>
+<script>
+(() => {
+    const tabs = document.querySelectorAll('[data-teacher-tab]');
+    const panels = document.querySelectorAll('[data-teacher-panel]');
+    tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+            const selected = tab.dataset.teacherTab;
+            tabs.forEach((item) => {
+                const active = item === tab;
+                item.setAttribute('aria-selected', active ? 'true' : 'false');
+                item.tabIndex = active ? 0 : -1;
+            });
+            panels.forEach((panel) => { panel.hidden = panel.dataset.teacherPanel !== selected; });
+        });
+        tab.addEventListener('keydown', (event) => {
+            if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+            event.preventDefault();
+            const list = Array.from(tabs);
+            const offset = event.key === 'ArrowRight' ? 1 : -1;
+            list[(list.indexOf(tab) + offset + list.length) % list.length].focus();
+        });
+    });
+})();
+</script>

@@ -158,7 +158,8 @@ final class Teacher
                 ['name' => 'joining_date', 'label' => 'Joining date', 'type' => 'date', 'displayFormat' => 'd-F-Y'],
                 ['name' => 'photo', 'label' => 'Photo', 'type' => 'file', 'image' => true, 'resizeJpeg' => true, 'maxDimension' => 300, 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-photos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'maxBytes' => 5242880, 'hint' => 'Max 300 × 300 px; saved as JPG.'],
                 ['name' => 'teacher_signature', 'label' => 'Signature', 'type' => 'file', 'image' => true, 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-signatures', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'maxBytes' => 2097152, 'hint' => 'Optional. Upload a clear signature image (JPG, PNG, or WebP · maximum 2 MB).'],
-                ['name' => 'address', 'label' => 'Address', 'type' => 'textarea', 'rows' => 2, 'wide' => true],
+                ['name' => 'address', 'label' => 'Address', 'type' => 'textarea', 'rows' => 2, 'wide' => false, 'widthClass' => 'xl:col-span-2'],
+                ['name' => 'teacher_cv', 'label' => 'CV (PDF)', 'type' => 'file', 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-cvs', 'extensions' => ['pdf'], 'maxBytes' => 5242880, 'hint' => 'PDF only · maximum 5 MB.', 'widthClass' => 'xl:col-span-2'],
             ],
             'search' => ['t.name', 't.employee_id', 'd.name', 'dept.name', 'sh.name'],
             'filters' => [
