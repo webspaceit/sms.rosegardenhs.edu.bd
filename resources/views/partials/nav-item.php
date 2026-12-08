@@ -32,7 +32,7 @@ $isActive = Nav::isActive($item, $path);
     <?php endif; ?>
 
     <?php if (!empty($item['children'])): ?>
-        <ul class="mb-1 ml-5 overflow-hidden rounded-xl border-l border-green-100/15 pl-2">
+        <ul class="mb-1 mt-1.5 ml-5 overflow-hidden rounded-xl border-l border-green-100/15 pl-2">
             <?php foreach ($item['children'] as $child): ?>
                 <?php
                 $sibling = $item;

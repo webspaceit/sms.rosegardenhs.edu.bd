@@ -359,14 +359,27 @@ const initializeDerivedExperiences = () => document.querySelectorAll('[data-deri
     if (!dateValue || !experience) return;
     const update = () => {
         const match = dateValue.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        if (!match) { experience.value = '0'; return; }
+        if (!match) { experience.value = '0 years, 0 months, 0 days'; return; }
         const [, yearText, monthText, dayText] = match;
-        const year = Number(yearText), month = Number(monthText) - 1, day = Number(dayText);
-        const today = new Date();
-        let years = today.getFullYear() - year;
-        const anniversary = new Date(today.getFullYear(), month, day);
-        if (today < anniversary) years--;
-        experience.value = String(Math.max(0, years));
+        const start = new Date(Date.UTC(Number(yearText), Number(monthText) - 1, Number(dayText)));
+        const now = new Date();
+        const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+        if (start > today) { experience.value = '0 years, 0 months, 0 days'; return; }
+        const addMonthsClamped = (date, count) => {
+            const monthIndex = date.getUTCMonth() + count;
+            const year = date.getUTCFullYear() + Math.floor(monthIndex / 12);
+            const month = ((monthIndex % 12) + 12) % 12;
+            const day = Math.min(date.getUTCDate(), new Date(Date.UTC(year, month + 1, 0)).getUTCDate());
+            return new Date(Date.UTC(year, month, day));
+        };
+        let years = today.getUTCFullYear() - start.getUTCFullYear();
+        if (addMonthsClamped(start, years * 12) > today) years--;
+        let cursor = addMonthsClamped(start, years * 12);
+        let months = (today.getUTCFullYear() - cursor.getUTCFullYear()) * 12 + today.getUTCMonth() - cursor.getUTCMonth();
+        if (addMonthsClamped(cursor, months) > today) months--;
+        cursor = addMonthsClamped(cursor, months);
+        const days = Math.floor((today - cursor) / 86400000);
+        experience.value = `${years} years, ${months} months, ${days} days`;
     };
     dateValue.addEventListener('input', update);
     dateValue.addEventListener('change', update);

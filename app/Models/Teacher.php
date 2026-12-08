@@ -152,7 +152,7 @@ final class Teacher
                     'M.Com' => 'M.Com',
                     'Other' => 'Other',
                 ]],
-                ['name' => 'experience_years', 'label' => 'Experience (years)', 'type' => 'number', 'default' => 0, 'readOnly' => true, 'deriveFromDate' => 'joining_date', 'hint' => 'Calculated automatically from the joining date (completed years).'],
+                ['name' => 'experience_years', 'label' => 'Experience (years)', 'type' => 'text', 'default' => '0 years, 0 months, 0 days', 'readOnly' => true, 'deriveFromDate' => 'joining_date', 'hint' => 'Calculated automatically from the joining date through today.'],
                 ['name' => 'joining_date', 'label' => 'Joining date', 'type' => 'date', 'displayFormat' => 'd-F-Y'],
                 ['name' => 'photo', 'label' => 'Photo', 'type' => 'file', 'image' => true, 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-photos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'maxBytes' => 5242880, 'hint' => 'JPG, PNG, or WebP · maximum 5 MB. The original image size is kept.'],
                 ['name' => 'teacher_signature', 'label' => 'Signature', 'type' => 'file', 'image' => true, 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-signatures', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'maxBytes' => 2097152, 'hint' => 'Optional. Upload a clear signature image (JPG, PNG, or WebP · maximum 2 MB).'],
