@@ -44,6 +44,32 @@ final class Teacher
                 . ' LEFT JOIN departments dept ON dept.id = t.department_id AND dept.branch_id = t.branch_id'
                 . ' LEFT JOIN shifts sh ON sh.id = t.shift_id AND sh.branch_id = t.branch_id',
             'select' => 't.*, d.name AS designation_name, dept.name AS department_name, sh.name AS shift_name',
+            'sortableColumns' => [
+                'designation_name' => [
+                    'asc' => "CASE LOWER(TRIM(d.name))"
+                        . " WHEN 'principal' THEN 1"
+                        . " WHEN 'head teacher' THEN 2 WHEN 'headmaster / headmistress' THEN 2 WHEN 'headmaster' THEN 2 WHEN 'headmistress' THEN 2"
+                        . " WHEN 'vice-principal' THEN 3 WHEN 'vice principal' THEN 3"
+                        . " WHEN 'assistant headmaster' THEN 4"
+                        . " WHEN 'academic coordinator' THEN 5"
+                        . " WHEN 'administrative officer' THEN 6"
+                        . " WHEN 'senior teacher' THEN 7 WHEN 'lecturer' THEN 8"
+                        . " WHEN 'assistant teacher' THEN 9 WHEN 'arabic teacher' THEN 10 WHEN 'junior teacher' THEN 11"
+                        . " WHEN 'physical education teacher' THEN 12 WHEN 'co-curricular instructor' THEN 13"
+                        . " WHEN 'part-time / guest teacher' THEN 14 ELSE 99 END ASC, d.name ASC",
+                    'desc' => "CASE LOWER(TRIM(d.name))"
+                        . " WHEN 'principal' THEN 1"
+                        . " WHEN 'head teacher' THEN 2 WHEN 'headmaster / headmistress' THEN 2 WHEN 'headmaster' THEN 2 WHEN 'headmistress' THEN 2"
+                        . " WHEN 'vice-principal' THEN 3 WHEN 'vice principal' THEN 3"
+                        . " WHEN 'assistant headmaster' THEN 4"
+                        . " WHEN 'academic coordinator' THEN 5"
+                        . " WHEN 'administrative officer' THEN 6"
+                        . " WHEN 'senior teacher' THEN 7 WHEN 'lecturer' THEN 8"
+                        . " WHEN 'assistant teacher' THEN 9 WHEN 'arabic teacher' THEN 10 WHEN 'junior teacher' THEN 11"
+                        . " WHEN 'physical education teacher' THEN 12 WHEN 'co-curricular instructor' THEN 13"
+                        . " WHEN 'part-time / guest teacher' THEN 14 ELSE 99 END DESC, d.name ASC",
+                ],
+            ],
             'columns' => [
                 ['name' => '__serial', 'label' => 'Sl.', 'format' => 'serial'],
                 ['name' => 'employee_id', 'label' => 'Employee ID', 'format' => 'muted'],

@@ -52,6 +52,13 @@ final class Crud
 
         $from = (string) ($this->module['from'] ?? $this->table());
         $select = (string) ($this->module['select'] ?? '*');
+        $sortableColumns = $this->module['sortableColumns'] ?? [];
+        $sort = (string) $request->input('sort', '');
+        $sortDirection = strtolower((string) $request->input('direction', 'asc')) === 'desc' ? 'desc' : 'asc';
+        $sortApplied = isset($sortableColumns[$sort][$sortDirection]) && preg_match('/^[a-zA-Z0-9_]+$/', $sort) === 1;
+        $orderBy = $sortApplied
+            ? (string) $sortableColumns[$sort][$sortDirection] . ', t.id DESC'
+            : (string) ($this->module['order'] ?? 'id DESC');
         [$where, $bindings] = $this->searchClause($search);
         $filterDefinitions = [];
         $selectedFilters = [];
@@ -88,7 +95,7 @@ final class Crud
         $total = (int) $countStatement->fetchColumn();
 
         $stmt = Database::read()->prepare(
-            'SELECT ' . $select . ' FROM ' . $from . $where . ' ORDER BY ' . ($this->module['order'] ?? 'id DESC') . ' LIMIT ' . $perPage . ' OFFSET ' . (($page - 1) * $perPage)
+            'SELECT ' . $select . ' FROM ' . $from . $where . ' ORDER BY ' . $orderBy . ' LIMIT ' . $perPage . ' OFFSET ' . (($page - 1) * $perPage)
         );
         $stmt->execute($bindings);
         $records = $stmt->fetchAll();
@@ -98,6 +105,9 @@ final class Crud
             'user' => Auth::user(),
             'module' => $this->module,
             'records' => $records,
+            'sortableColumns' => $sortableColumns,
+            'sort' => $sortApplied ? $sort : '',
+            'sortDirection' => $sortDirection,
             'search' => $search,
             'filters' => $filterDefinitions,
             'selectedFilters' => $selectedFilters,

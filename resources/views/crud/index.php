@@ -21,6 +21,9 @@ $canSearch = $searchable || $filters !== [] || $perPageOptions !== [];
 $hasActiveFilters = $selectedFilters !== [];
 $hasCustomPerPage = $perPageOptions !== [] && $perPage !== (int) ($module['perPage'] ?? 25);
 $selectableRows = !empty($module['selectableRows']);
+$sortableColumns = $sortableColumns ?? [];
+$sort = $sort ?? '';
+$sortDirection = $sortDirection ?? 'asc';
 ?>
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
@@ -32,6 +35,7 @@ $selectableRows = !empty($module['selectableRows']);
 
 <?php if ($canSearch): ?>
 <form method="get" action="<?= Url::to($module['route']) ?>" class="mt-7 flex flex-wrap items-center gap-3 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4">
+    <?php if ($sort !== ''): ?><input type="hidden" name="sort" value="<?= View::escape($sort) ?>"><input type="hidden" name="direction" value="<?= View::escape($sortDirection) ?>"><?php endif; ?>
     <?php if ($searchable): ?>
         <label class="sr-only" for="module-search">Search <?= View::escape($module['singular']) ?> records</label>
         <input id="module-search" name="q" value="<?= View::escape($search) ?>" placeholder="Search <?= View::escape($module['singular']) ?> records" class="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm outline-none focus:border-teal-400">
@@ -96,7 +100,16 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
                 <tr>
                     <?php if ($selectableRows): ?><th class="w-px px-3 py-3 text-center font-medium"><input type="checkbox" data-select-all-rows aria-label="Select all rows on this page" class="h-4 w-4 accent-emerald-400"></th><?php endif; ?>
                     <?php foreach ($columns as $column): ?>
-                        <th class="px-5 py-3 font-medium<?= !empty($column['nowrap']) ? ' w-px whitespace-nowrap' : '' ?>"><?= View::escape($column['label']) ?></th>
+                        <th class="px-5 py-3 font-medium<?= !empty($column['nowrap']) ? ' w-px whitespace-nowrap' : '' ?>">
+                            <?php if (isset($sortableColumns[$column['name']])):
+                                $nextDirection = $sort === $column['name'] && $sortDirection === 'asc' ? 'desc' : 'asc';
+                                $sortQuery = http_build_query(['q' => $search] + $selectedFilters + ($perPageOptions !== [] ? ['per_page' => $perPage] : []) + ['sort' => $column['name'], 'direction' => $nextDirection]);
+                            ?>
+                                <a href="<?= Url::to($module['route'] . '?' . $sortQuery) ?>" class="inline-flex items-center gap-1.5 hover:text-white" aria-label="Sort by <?= View::escape($column['label']) ?><?= $nextDirection === 'asc' ? ' from highest to lowest' : ' from lowest to highest' ?>">
+                                    <?= View::escape($column['label']) ?><span aria-hidden="true"><?= $sort === $column['name'] ? ($sortDirection === 'asc' ? '↓' : '↑') : '↕' ?></span>
+                                </a>
+                            <?php else: ?><?= View::escape($column['label']) ?><?php endif; ?>
+                        </th>
                     <?php endforeach; ?>
                     <th class="px-5 py-3 text-center font-medium">Actions</th>
                 </tr>
@@ -213,11 +226,12 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
 
 <?php $showBottomPerPage = $perPageOptions !== [] && ($module['perPagePosition'] ?? 'top') === 'bottom'; ?>
 <?php if ($pages > 1 || $showBottomPerPage): ?>
-<?php $paginationQuery = http_build_query(['q' => $search] + $selectedFilters + ($perPageOptions !== [] ? ['per_page' => $perPage] : [])); ?>
+<?php $paginationQuery = http_build_query(['q' => $search] + $selectedFilters + ($perPageOptions !== [] ? ['per_page' => $perPage] : []) + ($sort !== '' ? ['sort' => $sort, 'direction' => $sortDirection] : [])); ?>
 <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
     <?php if ($showBottomPerPage): ?>
     <form method="get" action="<?= Url::to($module['route']) ?>" class="flex items-center gap-3">
         <?php if ($search !== ''): ?><input type="hidden" name="q" value="<?= View::escape($search) ?>"><?php endif; ?>
+        <?php if ($sort !== ''): ?><input type="hidden" name="sort" value="<?= View::escape($sort) ?>"><input type="hidden" name="direction" value="<?= View::escape($sortDirection) ?>"><?php endif; ?>
         <?php foreach ($selectedFilters as $filterName => $filterValue): ?><input type="hidden" name="<?= View::escape((string) $filterName) ?>" value="<?= View::escape((string) $filterValue) ?>"><?php endforeach; ?>
         <label for="table-per-page" class="text-sm text-slate-300">Rows per page</label>
         <select id="table-per-page" name="per_page" onchange="this.form.submit()" aria-label="Rows per page" class="min-w-[110px] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-teal-400">
