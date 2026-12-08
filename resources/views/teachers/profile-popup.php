@@ -41,6 +41,11 @@ if (!empty($teacher['joining_date'])) {
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-card,body:has(#teacher-detail-print) #teacher-detail-print .student-reference-details{border:1px solid #cbd5e1!important;border-radius:3mm!important;background:#fff!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-tabs{display:none!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-panel[hidden]{display:block!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-panel{min-height:0!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-layout{gap:2mm!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-identity{padding:3mm!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-facts>div{gap:1mm!important;padding:1.3mm 2mm!important;font-size:8pt!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-panel-heading{padding:2mm 3mm!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-row{min-height:0!important;padding:2mm 3mm!important;border-color:#cbd5e1!important;font-size:9pt!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-row.student-reference-group{background:#ecfdf5!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-identity{break-inside:avoid!important}
