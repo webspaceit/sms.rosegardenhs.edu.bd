@@ -70,7 +70,7 @@ final class Teacher
                     'uniqueMessage' => 'That Employee ID is already assigned to another teacher.',
                     'autoGenerate' => static fn (): string => self::nextEmployeeId(),
                     'readOnlyOnEdit' => true,
-                    'hint' => 'Generated automatically and kept unique across all campuses.',
+                    'hint' => 'Generated automatically as TCH-### and kept unique across all campuses.',
                 ],
                 ['name' => 'name', 'label' => 'Full name', 'type' => 'text', 'required' => true, 'max' => 150],
                 ['name' => 'nid', 'label' => 'National ID (NID)', 'type' => 'text', 'max' => 30, 'placeholder' => 'Enter NID number', 'hint' => 'Optional. Enter as text to preserve leading zeros.'],
