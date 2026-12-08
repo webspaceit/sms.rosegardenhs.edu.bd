@@ -8,6 +8,7 @@ $date = static function (mixed $input): string {
     try { return (new DateTimeImmutable((string) $input))->format('d-F-Y'); } catch (Throwable) { return (string) $input; }
 };
 $imageUrl = static fn (mixed $path): string => $path ? Url::to('/uploads/file?path=' . rawurlencode((string) $path)) : '';
+$classSignatures = array_values(array_filter($signatures, static fn (array $signature): bool => !empty($signature['signature'])));
 $details = [
     'Employee ID' => $teacher['employee_id'] ?? null,
     'Full name' => $teacher['name'] ?? null,
@@ -51,7 +52,7 @@ $details = [
 <body>
     <nav class="toolbar" aria-label="Profile actions"><button type="button" onclick="window.print()">Print / Save PDF</button><button type="button" onclick="window.close()">Close</button></nav>
     <main class="sheet">
-        <header><div><h1>Teacher Profile</h1><p>Staff information and assigned class signature</p></div><div><strong>Employee ID</strong><br><?= $value($teacher['employee_id'] ?? null) ?></div></header>
+        <header><div><h1>Teacher Profile</h1><p>Staff information and teacher signature</p></div><div><strong>Employee ID</strong><br><?= $value($teacher['employee_id'] ?? null) ?></div></header>
         <section class="identity">
             <div><h2><?= $value($teacher['name'] ?? null) ?></h2><p class="employee"><?= $value($teacher['designation_name'] ?? null) ?> · <?= $value($teacher['department_name'] ?? null) ?></p></div>
             <?php if (!empty($teacher['photo'])): ?><img class="photo" src="<?= View::escape($imageUrl($teacher['photo'])) ?>" alt="Photo of <?= $value($teacher['name'] ?? 'teacher') ?>"><?php else: ?><div class="photo no-signature">No photo</div><?php endif; ?>
@@ -62,12 +63,11 @@ $details = [
         <section><h3>Teacher signature</h3><div class="signature-list">
             <?php if (!empty($teacher['teacher_signature'])): ?><div class="signature-card"><strong><?= $value($teacher['name'] ?? 'Teacher') ?></strong><img src="<?= View::escape($imageUrl($teacher['teacher_signature'])) ?>" alt="Signature of <?= $value($teacher['name'] ?? 'teacher') ?>"></div><?php else: ?><div class="signature-card"><strong>Signature</strong><div class="no-signature">No personal signature uploaded</div></div><?php endif; ?>
         </div></section>
-        <section><h3>Class teacher signatures</h3><div class="signature-list">
-            <?php $hasSignature = false; foreach ($signatures as $signature): if (empty($signature['signature'])) continue; $hasSignature = true; ?>
+        <?php if ($classSignatures !== []): ?><section><h3>Class teacher signatures</h3><div class="signature-list">
+            <?php foreach ($classSignatures as $signature): ?>
                 <div class="signature-card"><strong><?= $value($signature['class_name'] ?? null) ?></strong><img src="<?= View::escape($imageUrl($signature['signature'])) ?>" alt="Class teacher signature for <?= $value($signature['class_name'] ?? 'class') ?>"></div>
             <?php endforeach; ?>
-            <?php if (!$hasSignature): ?><div class="signature-card"><strong>Signature</strong><div class="no-signature">No class teacher signature uploaded</div></div><?php endif; ?>
-        </div></section>
+        </div></section><?php endif; ?>
     </main>
 </body>
 </html>
