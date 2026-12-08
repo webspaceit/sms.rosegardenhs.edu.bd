@@ -252,6 +252,7 @@ final class ResultController
         foreach (Database::read()->query('SELECT `key`, value FROM school_settings WHERE branch_id=' . BranchContext::id())->fetchAll() as $setting) {
             $settings[(string) $setting['key']] = (string) ($setting['value'] ?? '');
         }
+        $settings = SchoolSettingController::withCurrentHeadTeacherSignature($settings);
 
         View::render('results/admit-card-list', [
             'title' => 'Admit cards',
@@ -299,6 +300,7 @@ final class ResultController
         foreach (Database::read()->query('SELECT `key`, value FROM school_settings WHERE branch_id=' . BranchContext::id())->fetchAll() as $setting) {
             $schoolSettings[(string) $setting['key']] = (string) ($setting['value'] ?? '');
         }
+        $schoolSettings = SchoolSettingController::withCurrentHeadTeacherSignature($schoolSettings);
 
         View::render($format === 'new' ? 'results/admit-card-print-new' : 'results/admit-card-print', [
             'title' => 'Admit card · ' . (string) $student['name'],
@@ -367,6 +369,7 @@ final class ResultController
         foreach ($settingsRows as $setting) {
             $schoolSettings[(string) $setting['key']] = (string) ($setting['value'] ?? '');
         }
+        $schoolSettings = SchoolSettingController::withCurrentHeadTeacherSignature($schoolSettings);
         View::render('results/admit-card-bulk-print', [
             'title' => 'Bulk admit cards',
             'user' => Auth::user(),
@@ -410,6 +413,7 @@ final class ResultController
             foreach (Database::read()->query('SELECT `key`, value FROM school_settings WHERE branch_id=' . BranchContext::id())->fetchAll() as $setting) {
                 $schoolSettings[(string) $setting['key']] = (string) ($setting['value'] ?? '');
             }
+            $schoolSettings = SchoolSettingController::withCurrentHeadTeacherSignature($schoolSettings);
 
             if ($config !== null && $classId > 0) {
                 $scheduleStatement = Database::read()->prepare(

@@ -1,6 +1,8 @@
 <?php
 /** Shared responsive school navigation drawer. */
 use App\Core\Icon;
+use App\Core\BranchContext;
+use App\Core\Database;
 use App\Core\Nav;
 use App\Core\Url;
 use App\Core\View;
@@ -8,6 +10,13 @@ use App\Core\View;
 $path = Nav::currentPath();
 $groups = Nav::visibleGroups();
 $pendingRegistrationCount = (int) ($pendingRegistrations['count'] ?? 0);
+$sidebarLogo = '';
+try {
+    $logoQuery = Database::connection()->prepare('SELECT value FROM school_settings WHERE `key`=\'school_logo\' AND branch_id=:branch ORDER BY id DESC LIMIT 1');
+    $logoQuery->execute(['branch' => BranchContext::id()]);
+    $sidebarLogo = trim((string) ($logoQuery->fetchColumn() ?: ''));
+} catch (Throwable) {}
+$sidebarLogoUrl = $sidebarLogo !== '' ? Url::to('/uploads/file?path=' . rawurlencode($sidebarLogo)) : Url::to('/favicon.png');
 foreach ($groups as &$navGroup) {
     foreach ($navGroup['items'] as &$navItem) {
         if (($navItem['href'] ?? '') === '/students/incomplete-registrations') {
@@ -23,7 +32,7 @@ unset($navGroup);
         <button type="button" id="nav-toggle" class="grid h-10 w-10 place-items-center rounded-full border border-green-100/30 text-green-100 transition hover:bg-white/10" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
             <?= Icon::render('menu', 'h-5 w-5') ?>
         </button>
-        <a href="<?= Url::to('/dashboard') ?>" class="shrink-0"><img src="<?= Url::to('/favicon.png') ?>" alt="" class="h-9 w-9 rounded-full object-cover shadow-[0_0_12px_rgba(34,197,94,0.28)]"></a>
+        <a href="<?= Url::to('/dashboard') ?>" class="shrink-0"><img src="<?= View::escape($sidebarLogoUrl) ?>" alt="" class="h-9 w-9 rounded-full object-contain shadow-[0_0_12px_rgba(34,197,94,0.28)]"></a>
         <span class="font-semibold tracking-tight text-emerald-50">WSIT School</span>
         <span class="ml-auto text-xs text-emerald-200/60">Management</span>
     </div>
@@ -41,7 +50,7 @@ unset($navGroup);
         <div class="flex items-center gap-3">
             <a href="<?= Url::to('/dashboard') ?>" class="shrink-0 grid h-16 w-16 place-items-center rounded-full border-2 border-green-200/65 bg-emerald-950/25 shadow-[0_0_0_7px_rgba(239,35,60,0.08),0_0_28px_rgba(34,197,94,0.22)] transition hover:scale-105">
                 <div class="grid h-12 w-12 place-items-center overflow-hidden rounded-full border border-green-200/35 bg-emerald-900/70">
-                    <img src="<?= Url::to('/favicon.png') ?>" alt="WSIT School logo" class="h-full w-full object-cover">
+                    <img src="<?= View::escape($sidebarLogoUrl) ?>" alt="WSIT School logo" class="h-full w-full object-contain">
                 </div>
             </a>
             <p class="text-xs font-medium uppercase tracking-[0.24em] text-green-100/75">WSIT School</p>

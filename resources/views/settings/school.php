@@ -15,7 +15,7 @@ use App\Core\View;
     <form method="post" enctype="multipart/form-data" action="<?= Url::to('/settings/school') ?>" class="mt-7 space-y-6">
         <?= \App\Core\Csrf::field() ?>
 
-        <?php foreach ($groups as $group): ?>
+        <?php foreach ($groups as $groupKey => $group): ?>
             <section class="rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-5 sm:p-6">
                 <h2 class="font-semibold"><?= View::escape($group['title']) ?></h2>
                 <p class="mt-1 text-sm text-slate-500"><?= View::escape($group['hint']) ?></p>
@@ -25,12 +25,12 @@ use App\Core\View;
                         <?php if (($field['type'] ?? 'text') === 'file'): ?>
                             <div>
                                 <label for="setting-<?= View::escape($key) ?>" class="mb-1.5 block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
-                                <input id="setting-<?= View::escape($key) ?>" type="file" name="<?= View::escape($key) ?>" accept="image/jpeg,image/png,image/webp" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm">
-                                <p class="mt-1 text-xs text-slate-500">JPG, PNG, or WebP · maximum 2 MB</p>
+                                <input id="setting-<?= View::escape($key) ?>" type="file" name="<?= View::escape($key) ?>" accept="<?= View::escape((string) ($field['accept'] ?? 'image/jpeg,image/png,image/webp')) ?>" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm">
+                                <p class="mt-1 text-xs text-slate-500"><?= View::escape((string) ($field['hint'] ?? 'JPG, PNG, or WebP · maximum 2 MB')) ?></p>
                                 <?php if (!empty($values[$key])): ?>
                                     <div class="mt-2 flex items-center gap-3">
                                         <img src="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $values[$key])) ?>" alt="Current <?= View::escape($field['label']) ?>" class="h-12 max-w-40 rounded border border-green-800/80 bg-white object-contain p-1">
-                                        <label class="flex items-center gap-2 text-xs text-rose-200"><input type="checkbox" name="remove_<?= View::escape($key) ?>" value="1"> Remove signature</label>
+                                        <label class="flex items-center gap-2 text-xs text-rose-200"><input type="checkbox" name="remove_<?= View::escape($key) ?>" value="1"> <?= View::escape((string) ($field['removeLabel'] ?? 'Remove current image')) ?></label>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -57,6 +57,17 @@ use App\Core\View;
                         <?php endif; ?>
                     <?php endforeach; ?>
                 </div>
+                <?php if ($groupKey === 'print_signatures'): ?>
+                    <div class="mt-5 rounded-xl border border-green-800/60 bg-[#062f2d]/60 p-4">
+                        <p class="text-sm font-medium text-slate-300">Head teacher signature</p>
+                        <?php if (!empty($values['head_teacher_signature'])): ?>
+                            <img src="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $values['head_teacher_signature'])) ?>" alt="Current Head Teacher signature" class="mt-2 h-14 max-w-48 rounded border border-green-800/80 bg-white object-contain p-1">
+                            <p class="mt-2 text-xs text-slate-500">Synced from the teacher record designated as Head Teacher.</p>
+                        <?php else: ?>
+                            <p class="mt-1 text-xs text-slate-500">No signature uploaded on the Head Teacher record yet. Upload it from Teachers.</p>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
             </section>
         <?php endforeach; ?>
 

@@ -232,6 +232,7 @@ final class BulkMarkController
         foreach (Database::connection()->query('SELECT `key`, value FROM school_settings WHERE branch_id=' . BranchContext::id())->fetchAll() as $setting) {
             $schoolSettings[(string) $setting['key']] = (string) ($setting['value'] ?? '');
         }
+        $schoolSettings = SchoolSettingController::withCurrentHeadTeacherSignature($schoolSettings);
         $signatureStatement = Database::connection()->prepare(
             'SELECT c.class_teacher_signature FROM classes c WHERE c.id=:class_id AND c.branch_id=:branch LIMIT 1'
         );

@@ -141,7 +141,6 @@ if (!empty($teacher['joining_date'])) {
                     <?php foreach ($classSignatures as $signature): ?>
                         <div class="student-reference-row"><span class="teacher-print-hide"><?= View::escape((string) ($signature['class_name'] ?? 'Class')) ?> teacher signature</span><strong><a href="<?= View::escape($fileUrl($signature['signature'])) ?>" target="_blank" rel="noopener"><img src="<?= View::escape($fileUrl($signature['signature'])) ?>" alt="Class teacher signature for <?= View::escape((string) ($signature['class_name'] ?? 'class')) ?>" class="student-reference-photo" style="width:10rem;height:3.5rem;object-fit:contain;background:#fff"></a></strong></div>
                     <?php endforeach; ?>
-                    <?php if ($classSignatures === []): ?><div class="student-reference-row teacher-print-hide"><span>Class teacher signatures</span><strong>—</strong></div><?php endif; ?>
                 </div>
             </div>
             <div class="student-reference-panel" role="tabpanel" id="teacher-panel-documents" aria-labelledby="teacher-tab-documents" data-teacher-panel="documents" hidden>

@@ -43,6 +43,12 @@ final class UploadController
             $query->execute(['path' => $relative, 'branch' => BranchContext::id()]);
             return (bool) $query->fetchColumn();
         }
+        if (str_starts_with($relative, 'school-logos/')) {
+            if (!Guard::isStaff()) return false;
+            $query = Database::connection()->prepare('SELECT 1 FROM school_settings WHERE `key`=\'school_logo\' AND value=:path AND branch_id=:branch LIMIT 1');
+            $query->execute(['path' => $relative, 'branch' => BranchContext::id()]);
+            return (bool) $query->fetchColumn();
+        }
         if (str_starts_with($relative, 'teacher-photos/')) {
             if (!Guard::can('teachers.view')) return false;
             $query = Database::connection()->prepare('SELECT 1 FROM teachers WHERE photo=:path AND branch_id=:branch LIMIT 1');
@@ -50,7 +56,7 @@ final class UploadController
             return (bool) $query->fetchColumn();
         }
         if (str_starts_with($relative, 'teacher-signatures/')) {
-            if (!Guard::can('teachers.view')) return false;
+            if (!Guard::isStaff() && !Guard::can('reports.view')) return false;
             $query = Database::connection()->prepare('SELECT 1 FROM teachers WHERE teacher_signature=:path AND branch_id=:branch LIMIT 1');
             $query->execute(['path' => $relative, 'branch' => BranchContext::id()]);
             return (bool) $query->fetchColumn();

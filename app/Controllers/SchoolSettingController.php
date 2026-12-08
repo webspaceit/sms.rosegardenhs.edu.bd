@@ -27,7 +27,7 @@ final class SchoolSettingController
     /**
      * The editable settings, grouped for the form.
      *
-     * @return array<string, array{title: string, hint: string, fields: array<string, array{label: string, type: string, max: int}>}>
+     * @return array<string, array{title: string, hint: string, fields: array<string, array<string, mixed>>}>
      */
     public static function groups(): array
     {
@@ -43,6 +43,7 @@ final class SchoolSettingController
                     'school_primary_code' => ['label' => 'Primary Code', 'type' => 'text', 'max' => 50],
                     'school_vocational_code' => ['label' => 'Vocational Code', 'type' => 'text', 'max' => 50],
                     'school_established' => ['label' => 'Established', 'type' => 'text', 'max' => 20],
+                    'school_logo' => ['label' => 'Sidebar logo', 'type' => 'file', 'max' => 2097152, 'directory' => 'school-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'JPG, PNG, or WebP · maximum 2 MB', 'removeLabel' => 'Remove school logo'],
                 ],
             ],
             'contact' => [
@@ -83,12 +84,11 @@ final class SchoolSettingController
             ],
             'print_signatures' => [
                 'title' => 'Print signatures',
-                'hint' => 'Upload JPG, PNG, or WebP signature images. They will appear on admit cards and printable result sheets.',
+                'hint' => 'Head teacher signature is linked to the signature uploaded on the teacher record designated as Head Teacher.',
                 'fields' => [
                     'class_teacher_signature' => ['label' => 'Class teacher signature', 'type' => 'file', 'max' => 2097152],
                     'invigilator_signature' => ['label' => 'Invigilator signature', 'type' => 'file', 'max' => 2097152],
                     'exam_controller_signature' => ['label' => 'Exam controller signature', 'type' => 'file', 'max' => 2097152],
-                    'head_teacher_signature' => ['label' => 'Head teacher signature', 'type' => 'file', 'max' => 2097152],
                     'principal_signature' => ['label' => 'Principal signature', 'type' => 'file', 'max' => 2097152],
                 ],
             ],
@@ -179,7 +179,7 @@ final class SchoolSettingController
                     $value = '';
                     if ($hasUpload) {
                         try {
-                            $value = Upload::store($key, 'school-signatures', ['jpg', 'jpeg', 'png', 'webp'], (int) $field['max']) ?? '';
+                            $value = Upload::store($key, (string) ($field['directory'] ?? 'school-signatures'), $field['extensions'] ?? ['jpg', 'jpeg', 'png', 'webp'], (int) $field['max']) ?? '';
                         } catch (\RuntimeException $exception) {
                             Toast::flash($exception->getMessage(), 'error');
                             header('Location: ' . Url::to('/settings/school'));
@@ -234,7 +234,28 @@ final class SchoolSettingController
         foreach ($rows as $row) {
             $values[(string) $row['key']] = (string) $row['value'];
         }
-        return $values;
+        return self::withCurrentHeadTeacherSignature($values);
+    }
+
+    /** Use the signature stored on the teacher whose designation is Head Teacher. */
+    public static function currentHeadTeacherSignature(?int $branchId = null): string
+    {
+        $statement = Database::read()->prepare(
+            'SELECT t.teacher_signature FROM teachers t'
+            . ' JOIN designations d ON d.id=t.designation_id AND d.branch_id=t.branch_id'
+            . ' WHERE t.branch_id=:branch AND LOWER(TRIM(d.name))=\'head teacher\''
+            . ' AND NULLIF(TRIM(t.teacher_signature), \'\') IS NOT NULL'
+            . ' ORDER BY t.id DESC LIMIT 1'
+        );
+        $statement->execute(['branch' => $branchId ?? BranchContext::id()]);
+        return trim((string) ($statement->fetchColumn() ?: ''));
+    }
+
+    /** @param array<string, string> $settings @return array<string, string> */
+    public static function withCurrentHeadTeacherSignature(array $settings, ?int $branchId = null): array
+    {
+        $settings['head_teacher_signature'] = self::currentHeadTeacherSignature($branchId);
+        return $settings;
     }
 
     /**
