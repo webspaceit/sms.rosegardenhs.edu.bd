@@ -186,20 +186,6 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
     </div>
 </section>
 
-<?php if ($perPageOptions !== [] && ($module['perPagePosition'] ?? 'top') === 'bottom'): ?>
-<form method="get" action="<?= Url::to($module['route']) ?>" class="mt-4 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-green-900/60 bg-[#0b3425]/80 px-4 py-3">
-    <?php if ($search !== ''): ?><input type="hidden" name="q" value="<?= View::escape($search) ?>"><?php endif; ?>
-    <?php foreach ($selectedFilters as $filterName => $filterValue): ?><input type="hidden" name="<?= View::escape((string) $filterName) ?>" value="<?= View::escape((string) $filterValue) ?>"><?php endforeach; ?>
-    <label for="table-per-page" class="text-sm text-slate-300">Rows per page</label>
-    <select id="table-per-page" name="per_page" class="min-w-[130px] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-teal-400">
-        <?php foreach ($perPageOptions as $option): ?>
-            <option value="<?= (int) $option ?>"<?= $perPage === (int) $option ? ' selected' : '' ?>><?= (int) $option ?></option>
-        <?php endforeach; ?>
-    </select>
-    <button class="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium hover:border-teal-400">Apply</button>
-</form>
-<?php endif; ?>
-
 <?php if ($selectableRows): ?>
 <script>
 (() => {
@@ -225,15 +211,32 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
 </script>
 <?php endif; ?>
 
-<?php if ($pages > 1): ?>
+<?php $showBottomPerPage = $perPageOptions !== [] && ($module['perPagePosition'] ?? 'top') === 'bottom'; ?>
+<?php if ($pages > 1 || $showBottomPerPage): ?>
 <?php $paginationQuery = http_build_query(['q' => $search] + $selectedFilters + ($perPageOptions !== [] ? ['per_page' => $perPage] : [])); ?>
-<nav class="mt-5 flex items-center justify-between text-sm" aria-label="Pagination">
-    <?php if ($page > 1): ?>
-        <a href="<?= Url::to($module['route'] . '?' . $paginationQuery . '&page=' . ($page - 1)) ?>" class="rounded-lg border border-slate-700 px-4 py-2 hover:border-teal-400">← Previous</a>
+<div class="mt-5 flex flex-wrap items-center justify-between gap-4">
+    <?php if ($showBottomPerPage): ?>
+    <form method="get" action="<?= Url::to($module['route']) ?>" class="flex items-center gap-3">
+        <?php if ($search !== ''): ?><input type="hidden" name="q" value="<?= View::escape($search) ?>"><?php endif; ?>
+        <?php foreach ($selectedFilters as $filterName => $filterValue): ?><input type="hidden" name="<?= View::escape((string) $filterName) ?>" value="<?= View::escape((string) $filterValue) ?>"><?php endforeach; ?>
+        <label for="table-per-page" class="text-sm text-slate-300">Rows per page</label>
+        <select id="table-per-page" name="per_page" onchange="this.form.submit()" aria-label="Rows per page" class="min-w-[110px] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-teal-400">
+            <?php foreach ($perPageOptions as $option): ?>
+                <option value="<?= (int) $option ?>"<?= $perPage === (int) $option ? ' selected' : '' ?>><?= (int) $option ?></option>
+            <?php endforeach; ?>
+        </select>
+    </form>
     <?php else: ?><span></span><?php endif; ?>
-    <span class="text-slate-500">Page <?= (int) $page ?> of <?= (int) $pages ?></span>
-    <?php if ($page < $pages): ?>
-        <a href="<?= Url::to($module['route'] . '?' . $paginationQuery . '&page=' . ($page + 1)) ?>" class="rounded-lg border border-slate-700 px-4 py-2 hover:border-teal-400">Next →</a>
-    <?php else: ?><span></span><?php endif; ?>
-</nav>
+    <?php if ($pages > 1): ?>
+    <nav class="flex items-center gap-3 text-sm" aria-label="Pagination">
+        <span class="text-slate-500">Page <?= (int) $page ?> of <?= (int) $pages ?></span>
+        <?php if ($page > 1): ?>
+            <a href="<?= Url::to($module['route'] . '?' . $paginationQuery . '&page=' . ($page - 1)) ?>" class="rounded-lg border border-slate-700 px-4 py-2 hover:border-teal-400">← Previous</a>
+        <?php else: ?><span></span><?php endif; ?>
+        <?php if ($page < $pages): ?>
+            <a href="<?= Url::to($module['route'] . '?' . $paginationQuery . '&page=' . ($page + 1)) ?>" class="rounded-lg border border-slate-700 px-4 py-2 hover:border-teal-400">Next →</a>
+        <?php else: ?><span></span><?php endif; ?>
+    </nav>
+    <?php elseif ($showBottomPerPage): ?><span class="text-sm text-slate-500">Page 1 of 1</span><?php endif; ?>
+</div>
 <?php endif; ?>
