@@ -183,7 +183,14 @@ span.flatpickr-weekday{height:31px!important;line-height:31px!important;backgrou
                         <?php if ($current): ?><p id="photo-message-<?= View::escape($name) ?>" class="mt-1.5 text-xs text-slate-400">Current photo. Choose a file to replace it or use the delete icon to remove it from the server.</p><?php endif; ?>
                     <?php else: ?>
                         <input id="field-<?= View::escape($name) ?>" name="<?= View::escape($name) ?>" type="file"<?= $required && !$editing ? ' required' : '' ?> accept="<?= View::escape(implode(',', array_map(static fn ($extension) => '.' . $extension, $field['extensions'] ?? []))) ?>" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm">
-                        <?php if ($current): ?><p class="mt-1.5 text-xs text-slate-400">Current file: <a class="text-teal-300 underline" target="_blank" href="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $current)) ?>">View file</a>. Leave blank to keep it.</p><?php endif; ?>
+                        <?php if ($current): ?>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+                                <p>Current file: <a class="text-teal-300 underline" target="_blank" rel="noopener" href="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $current)) ?>">View file</a>. Leave blank to keep it.</p>
+                                <?php if (!empty($field['deletable'])): ?>
+                                    <label class="inline-flex items-center gap-2 text-rose-200"><input type="checkbox" name="remove_<?= View::escape($name) ?>" value="1" class="h-4 w-4 rounded border-rose-800 bg-[#062f2d] text-rose-400 focus:ring-rose-400"> Delete this file from the server</label>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
                     <?php endif; ?>
                 <?php elseif ($formattedDate): ?>
                     <div class="relative">
