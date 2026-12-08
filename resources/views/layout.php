@@ -5,6 +5,10 @@ use App\Core\View;
 
 $toast = Toast::pull();
 $appUser = Auth::user();
+$dashboardTheme = 'emerald';
+if ($appUser !== null) {
+    try { $dashboardTheme = \App\Controllers\SchoolSettingController::dashboardColorScheme(); } catch (\Throwable) {}
+}
 $pendingRegistrations = ['count' => 0, 'students' => []];
 if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin'], true) || \App\Core\Guard::can('students.view'))) {
     try { $pendingRegistrations = \App\Models\DashboardData::pendingStudentRegistrations(); } catch (\Throwable $error) { error_log('Pending student notification unavailable: ' . $error->getMessage()); }
@@ -25,8 +29,28 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
     <style>
         @media (min-width:1280px){#student-behaviour-field.student-behaviour-class-nine{grid-column:span 1 / span 1}}
         body{font-family:'DM Sans',sans-serif}
-        .dashboard-shell{background:radial-gradient(ellipse at 82% 0%,rgba(34,197,94,.14),transparent 38rem),linear-gradient(135deg,#0b4935 0%,#073d30 42%,#062f2d 100%)}
-        .dashboard-gradient{background:linear-gradient(180deg,#064e3b 0%,#064039 45%,#052e32 100%)}
+        .dashboard-shell{--dash-bg-a:#0b4935;--dash-bg-b:#073d30;--dash-bg-c:#062f2d;--dash-sidebar-a:#064e3b;--dash-sidebar-b:#064039;--dash-sidebar-c:#052e32;--dash-surface:#0b3425;--dash-input:#062f2d;--dash-border:rgba(74,222,128,.23);--dash-accent:#34d399;--dash-accent-light:#bbf7d0;--dash-accent-soft:rgba(52,211,153,.12);--dash-table-a:#087557;--dash-table-b:#066347;--dash-glow:rgba(34,197,94,.14);background:radial-gradient(ellipse at 82% 0%,var(--dash-glow),transparent 38rem),linear-gradient(135deg,var(--dash-bg-a) 0%,var(--dash-bg-b) 42%,var(--dash-bg-c) 100%)}
+        .dashboard-shell[data-dashboard-theme="ocean"]{--dash-bg-a:#123b56;--dash-bg-b:#0b2d46;--dash-bg-c:#071f35;--dash-sidebar-a:#12516c;--dash-sidebar-b:#0e3f5a;--dash-sidebar-c:#092d48;--dash-surface:#0c2e47;--dash-input:#08243c;--dash-border:rgba(56,189,248,.25);--dash-accent:#38bdf8;--dash-accent-light:#bae6fd;--dash-accent-soft:rgba(56,189,248,.13);--dash-table-a:#087eaa;--dash-table-b:#08678d;--dash-glow:rgba(56,189,248,.15)}
+        .dashboard-shell[data-dashboard-theme="violet"]{--dash-bg-a:#34204f;--dash-bg-b:#251b3d;--dash-bg-c:#17162d;--dash-sidebar-a:#4b2d68;--dash-sidebar-b:#38254f;--dash-sidebar-c:#211b3a;--dash-surface:#291e3e;--dash-input:#1b1830;--dash-border:rgba(192,132,252,.25);--dash-accent:#c084fc;--dash-accent-light:#e9d5ff;--dash-accent-soft:rgba(192,132,252,.14);--dash-table-a:#8739b5;--dash-table-b:#6f2c99;--dash-glow:rgba(192,132,252,.14)}
+        .dashboard-shell[data-dashboard-theme="slate"]{--dash-bg-a:#27414a;--dash-bg-b:#1d3039;--dash-bg-c:#111f2a;--dash-sidebar-a:#315963;--dash-sidebar-b:#24444f;--dash-sidebar-c:#172f3a;--dash-surface:#1b3039;--dash-input:#11232d;--dash-border:rgba(45,212,191,.24);--dash-accent:#2dd4bf;--dash-accent-light:#99f6e4;--dash-accent-soft:rgba(45,212,191,.13);--dash-table-a:#117c78;--dash-table-b:#0f6866;--dash-glow:rgba(45,212,191,.13)}
+        .dashboard-shell .dashboard-gradient{background:linear-gradient(180deg,var(--dash-sidebar-a) 0%,var(--dash-sidebar-b) 45%,var(--dash-sidebar-c) 100%)}
+        .dashboard-shell #sidebar{background-image:linear-gradient(180deg,var(--dash-sidebar-a) 0%,var(--dash-sidebar-b) 45%,var(--dash-sidebar-c) 100%)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main [class*="bg-[#0b3425]"]{background-color:var(--dash-surface)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main [class*="bg-[#062f2d]"]{background-color:var(--dash-input)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main [class*="bg-emerald-950"],.dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) #sidebar [class*="bg-emerald-950"]{background-color:var(--dash-input)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=reset]):not([type=range]),textarea,select){background-color:var(--dash-input)!important;border-color:var(--dash-border)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=reset]):not([type=range]),textarea,select):focus{border-color:var(--dash-accent)!important;box-shadow:0 0 0 2px var(--dash-accent-soft)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main select option{background-color:var(--dash-input)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main [class*="border-green-"],.dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main [class*="border-emerald-"]{border-color:var(--dash-border)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) #sidebar [class*="border-green-"],.dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) #sidebar [class*="border-emerald-"]{border-color:var(--dash-border)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) #sidebar [class*="text-green-"],.dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) #sidebar [class*="text-emerald-"]{color:var(--dash-accent-light)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main [class*="text-green-"],.dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main [class*="text-emerald-"]{color:var(--dash-accent-light)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) #sidebar [class*="bg-green-100/"],.dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main [class*="bg-green-100/"]{background-color:var(--dash-accent-soft)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main .form-action-button{border-color:var(--dash-border)!important;background-color:var(--dash-input)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main .form-action-button::before{border-color:var(--dash-border)!important;background:var(--dash-accent-soft)!important;color:var(--dash-accent-light)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main table{background-color:var(--dash-surface)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main table thead th{background:linear-gradient(180deg,var(--dash-table-a),var(--dash-table-b))!important;border-color:var(--dash-border)!important}
+        .dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main table th,.dashboard-shell[data-dashboard-theme]:not([data-dashboard-theme="emerald"]) main table td{border-color:var(--dash-border)!important}
         :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=reset]):not([type=range]),textarea,select){background-color:#062f2d;border-color:rgba(22,101,52,.8);color:#f1f5f9;color-scheme:dark}
         :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=reset]):not([type=file]):not([type=range]),textarea)::placeholder{color:#94a3b8;opacity:1}
         :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=reset]):not([type=range]),textarea,select):focus{border-color:#34d399;outline:none;box-shadow:0 0 0 2px rgba(52,211,153,.18)}
@@ -321,7 +345,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
     <?php if ($appUser !== null && empty($publicPage)): ?>
-    <div class="dashboard-shell min-h-screen lg:flex">
+    <div class="dashboard-shell min-h-screen lg:flex" data-dashboard-theme="<?= View::escape($dashboardTheme) ?>">
         <?php require BASE_PATH . '/resources/views/partials/sidebar.php'; ?>
         <main class="min-w-0 flex-1 p-5 pt-2 sm:p-8 sm:pt-2">
             <div class="mb-1 flex min-h-8 items-center justify-end gap-2">

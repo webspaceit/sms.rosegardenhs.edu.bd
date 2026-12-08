@@ -44,7 +44,7 @@ use App\Core\View;
                                 <label for="setting-<?= View::escape($key) ?>" class="mb-1.5 block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
                                 <select id="setting-<?= View::escape($key) ?>" name="<?= View::escape($key) ?>" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm text-white outline-none focus:border-teal-400">
                                     <?php foreach (($field['options'] ?? []) as $optionValue => $optionLabel): ?>
-                                        <option value="<?= View::escape($optionValue) ?>" <?= ($values[$key] ?? 'd-m-Y') === $optionValue ? 'selected' : '' ?>><?= View::escape($optionLabel) ?></option>
+                                        <option value="<?= View::escape($optionValue) ?>" <?= ($values[$key] ?? (string) ($field['default'] ?? '')) === (string) $optionValue ? 'selected' : '' ?>><?= View::escape($optionLabel) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>

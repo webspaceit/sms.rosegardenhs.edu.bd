@@ -53,8 +53,8 @@ if (!empty($teacher['joining_date'])) {
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-row.student-reference-group{background:#ecfdf5!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-identity{break-inside:avoid!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-avatar{width:30mm!important;height:30mm!important}
-        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-facts>div{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:1mm!important;min-width:0!important}
-        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-facts dt,body:has(#teacher-detail-print) #teacher-detail-print .student-reference-facts dd{min-width:0!important;text-align:left!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-facts>div{display:grid!important;grid-template-columns:minmax(0,1fr)!important;justify-items:center!important;gap:1mm!important;min-width:0!important;text-align:center!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-facts dt,body:has(#teacher-detail-print) #teacher-detail-print .student-reference-facts dd{min-width:0!important;text-align:center!important;overflow-wrap:anywhere!important;word-break:break-word!important}
     }
 </style>
 <div id="teacher-detail-print" class="mx-auto max-w-6xl">

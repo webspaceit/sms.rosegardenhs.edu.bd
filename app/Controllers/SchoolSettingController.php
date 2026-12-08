@@ -68,11 +68,18 @@ final class SchoolSettingController
             ],
             'display' => [
                 'title' => 'Display preferences',
-                'hint' => 'Choose how calendar dates appear across the school system.',
+                'hint' => 'Choose how calendar dates appear and set the dashboard color scheme for this campus.',
                 'fields' => [
+                    'dashboard_color_scheme' => [
+                        'label' => 'Dashboard color scheme',
+                        'type' => 'select',
+                        'default' => 'emerald',
+                        'options' => self::dashboardColorSchemes(),
+                    ],
                     'date_format' => [
                         'label' => 'Date format',
                         'type' => 'select',
+                        'default' => 'd-m-Y',
                         'options' => [
                             'd-m-Y' => 'DD-MM-YYYY (13-11-2026)',
                             'd/m/Y' => 'DD/MM/YYYY (13/11/2026)',
@@ -256,6 +263,27 @@ final class SchoolSettingController
     {
         $settings['head_teacher_signature'] = self::currentHeadTeacherSignature($branchId);
         return $settings;
+    }
+
+    /** @return array<string, string> */
+    public static function dashboardColorSchemes(): array
+    {
+        return [
+            'emerald' => 'Emerald Green',
+            'ocean' => 'Ocean Blue',
+            'violet' => 'Royal Violet',
+            'slate' => 'Slate Teal',
+        ];
+    }
+
+    public static function dashboardColorScheme(?int $branchId = null): string
+    {
+        $statement = Database::read()->prepare(
+            'SELECT value FROM school_settings WHERE `key`=:key AND branch_id=:branch ORDER BY id DESC LIMIT 1'
+        );
+        $statement->execute(['key' => 'dashboard_color_scheme', 'branch' => $branchId ?? BranchContext::id()]);
+        $scheme = (string) ($statement->fetchColumn() ?: 'emerald');
+        return array_key_exists($scheme, self::dashboardColorSchemes()) ? $scheme : 'emerald';
     }
 
     /**
