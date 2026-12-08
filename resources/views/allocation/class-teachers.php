@@ -35,6 +35,7 @@ use App\Core\View;
                         <td class="px-5 py-2">
                             <?php if ((string) $row['teacher_name'] !== ''): ?>
                                 <p class="text-slate-200"><?= View::escape((string) $row['teacher_name']) ?></p>
+                                <?php if ((string) ($row['teacher_employee_id'] ?? '') !== ''): ?><p class="mt-0.5 text-xs text-slate-400"><?= View::escape((string) $row['teacher_employee_id']) ?></p><?php endif; ?>
                                 <?php if ((string) $row['subject_name'] !== ''): ?><p class="mt-0.5 text-xs text-slate-500"><?= View::escape((string) $row['subject_name']) ?> subject assignment</p><?php endif; ?>
                             <?php else: ?>
                                 <span class="text-slate-500">Not assigned</span>
@@ -47,9 +48,9 @@ use App\Core\View;
                                 <label class="sr-only" for="teacher-<?= (int) $row['class_id'] ?>">Class teacher for <?= View::escape((string) $row['class_name']) ?></label>
                                 <select id="teacher-<?= (int) $row['class_id'] ?>" name="teacher_id" class="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
                                     <option value="0">Nobody</option>
-                                    <?php foreach ($teachers as $id => $name): ?>
+                                    <?php foreach ($teachers as $id => $teacher): ?>
                                         <?php $teacherSignaturePath = (string) ($teacherSignatures[$id] ?? ''); $teacherSignatureUrl = $teacherSignaturePath !== '' ? Url::to('/uploads/file?path=' . rawurlencode($teacherSignaturePath)) : ''; ?>
-                                        <option value="<?= (int) $id ?>" data-signature-url="<?= View::escape($teacherSignatureUrl) ?>"<?= (int) $row['teacher_id'] === (int) $id ? ' selected' : '' ?>><?= View::escape($name) ?></option>
+                                        <option value="<?= (int) $id ?>" data-signature-url="<?= View::escape($teacherSignatureUrl) ?>"<?= (int) $row['teacher_id'] === (int) $id ? ' selected' : '' ?>><?= View::escape($teacher['name']) ?><?= $teacher['employee_id'] !== '' ? ' · ' . View::escape($teacher['employee_id']) : '' ?></option>
                                     <?php endforeach; ?>
                                 </select>
                                 <?php $signaturePath = (string) ($row['class_teacher_signature'] ?? ''); ?>

@@ -28,7 +28,7 @@ final class ClassTeacherController
 
         $statement = Database::connection()->query(
             'SELECT c.id AS class_id, c.name AS class_name, c.numeric_level,'
-            . ' c.class_teacher_id AS teacher_id, COALESCE(NULLIF(t.teacher_signature, \'\'), c.class_teacher_signature) AS teacher_signature, t.name AS teacher_name,'
+            . ' c.class_teacher_id AS teacher_id, COALESCE(NULLIF(t.teacher_signature, \'\'), c.class_teacher_signature) AS teacher_signature, t.name AS teacher_name, t.employee_id AS teacher_employee_id,'
             . ' (SELECT s.name FROM teacher_subject ts JOIN subjects s ON s.id=ts.subject_id AND s.branch_id=ts.branch_id'
             . ' WHERE ts.class_id=c.id AND ts.teacher_id=c.class_teacher_id AND ts.branch_id=c.branch_id'
             . ' ORDER BY ts.is_class_teacher DESC, ts.id LIMIT 1) AS subject_name'
@@ -40,11 +40,16 @@ final class ClassTeacherController
 
         $rows = $statement->fetchAll();
 
-        $signatureStatement = Database::connection()->prepare('SELECT id, teacher_signature FROM teachers WHERE branch_id=:branch');
+        $signatureStatement = Database::connection()->prepare('SELECT id, name, employee_id, teacher_signature FROM teachers WHERE branch_id=:branch ORDER BY name');
         $signatureStatement->execute(['branch' => BranchContext::id()]);
         $teacherSignatures = [];
+        $teachers = [];
         foreach ($signatureStatement->fetchAll() as $signatureRow) {
             $teacherSignatures[(int) $signatureRow['id']] = (string) ($signatureRow['teacher_signature'] ?? '');
+            $teachers[(int) $signatureRow['id']] = [
+                'name' => (string) $signatureRow['name'],
+                'employee_id' => (string) $signatureRow['employee_id'],
+            ];
         }
 
         $classes = [];
@@ -57,6 +62,7 @@ final class ClassTeacherController
                     'numeric_level' => (int) $row['numeric_level'],
                     'teacher_id' => $row['teacher_id'] !== null ? (int) $row['teacher_id'] : 0,
                     'teacher_name' => (string) ($row['teacher_name'] ?? ''),
+                    'teacher_employee_id' => (string) ($row['teacher_employee_id'] ?? ''),
                     'subject_name' => (string) ($row['subject_name'] ?? ''),
                     'class_teacher_signature' => (string) ($row['teacher_signature'] ?? ''),
                 ];
@@ -67,7 +73,7 @@ final class ClassTeacherController
             'title' => 'Class teachers',
             'user' => Auth::user(),
             'classes' => array_values($classes),
-            'teachers' => Catalogue::teachers(),
+            'teachers' => $teachers,
             'teacherSignatures' => $teacherSignatures,
         ]);
     }
