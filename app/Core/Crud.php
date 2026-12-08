@@ -446,7 +446,9 @@ final class Crud
 
             if ($type === 'file') {
                 try {
-                    $uploaded = Upload::store($name, (string) ($field['directory'] ?? 'documents'), $field['extensions'] ?? ['pdf'], (int) ($field['maxBytes'] ?? 10485760));
+                    $uploaded = !empty($field['resizeJpeg'])
+                        ? Upload::storeJpegImage($name, (string) ($field['directory'] ?? 'documents'), (int) ($field['maxBytes'] ?? 5242880), (int) ($field['maxDimension'] ?? 300))
+                        : Upload::store($name, (string) ($field['directory'] ?? 'documents'), $field['extensions'] ?? ['pdf'], (int) ($field['maxBytes'] ?? 10485760));
                 } catch (\RuntimeException $error) {
                     Toast::flash($error->getMessage(), 'error');
                     return null;
