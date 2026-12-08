@@ -116,8 +116,8 @@ $studentPhotoRequired = empty($student['photo']) && empty($wizardFiles['photo'])
                             <img id="student-photo-preview" src="<?= View::escape($photoPreviewUrl) ?>" data-original-src="<?= View::escape($photoPreviewUrl) ?>" alt="Student photo thumbnail" class="h-full w-full object-cover">
                         </div>
                         <?php if (!empty($student['photo'])): ?>
-                            <button type="button" id="student-photo-delete" class="student-photo-delete-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-rose-300/25 text-rose-200 transition hover:border-rose-300/60 hover:bg-rose-400/10" title="Delete photo from server when saved" aria-label="Delete student photo from server when saved">
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 2-.9 12H5.9L5 6m4 4v5m6-5v5"/></svg>
+                            <button type="button" id="student-photo-delete" class="student-photo-delete-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-red-400 text-red-200 transition hover:bg-red-700" style="background-color:#dc2626!important;border-color:#f87171!important;color:#fff!important" title="Delete photo from server when saved" aria-label="Delete student photo from server when saved">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 2-.9 12H5.9L5 6m4 4v5m6-5v5"/></svg>
                             </button>
                         <?php endif; ?>
                     </div>
