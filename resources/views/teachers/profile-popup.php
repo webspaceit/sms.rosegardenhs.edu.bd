@@ -27,6 +27,7 @@ if (!empty($teacher['joining_date'])) {
     .teacher-detail-tabs [role=tab]{display:block;padding:.9rem .8rem .75rem;border-bottom:2px solid transparent;color:#bbf7d0;font-size:.84rem;white-space:nowrap}
     .teacher-detail-tabs [aria-selected=true]{border-bottom-color:#4ade80;color:#86efac}
     .teacher-reference-layout{grid-template-columns:17rem minmax(0,1fr)}
+    .teacher-signature-image-row{grid-template-columns:minmax(0,1fr)}
     @media(max-width:900px){.teacher-reference-layout{grid-template-columns:14rem minmax(0,1fr)}}
     @media(max-width:640px){.teacher-reference-layout{grid-template-columns:minmax(0,1fr)}}
     @page{size:A4 portrait;margin:10mm}
@@ -132,9 +133,9 @@ if (!empty($teacher['joining_date'])) {
                 <div class="student-reference-rows"><div class="student-reference-row<?= trim((string) ($teacher['address'] ?? '')) === '' ? ' teacher-print-hide' : '' ?>"><span class="teacher-print-hide">Address</span><strong><?= nl2br($value($teacher['address'] ?? null)) ?></strong></div></div>
             </div>
             <div class="student-reference-panel" role="tabpanel" id="teacher-panel-signatures" aria-labelledby="teacher-tab-signatures" data-teacher-panel="signatures" hidden>
-                <div class="student-reference-panel-heading"><h2>Signatures</h2><p>Teacher and assigned class signatures</p></div>
+                <div class="student-reference-panel-heading"><h2>Signatures</h2></div>
                 <div class="student-reference-rows">
-                    <div class="student-reference-row<?= empty($teacher['teacher_signature']) ? ' teacher-print-hide' : '' ?>"><span class="teacher-print-hide">Teacher signature</span><strong>
+                    <div class="student-reference-row teacher-signature-image-row<?= empty($teacher['teacher_signature']) ? ' teacher-print-hide' : '' ?>"><strong>
                         <?php if (!empty($teacher['teacher_signature'])): ?><a href="<?= View::escape($fileUrl($teacher['teacher_signature'])) ?>" target="_blank" rel="noopener"><img src="<?= View::escape($fileUrl($teacher['teacher_signature'])) ?>" alt="Signature of <?= $value($teacher['name'] ?? 'teacher') ?>" class="student-reference-photo" style="width:10rem;height:3.5rem;object-fit:contain;background:#fff"></a>
                         <?php else: ?>—<?php endif; ?>
                     </strong></div>
