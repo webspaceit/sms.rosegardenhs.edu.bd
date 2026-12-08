@@ -1,0 +1,212 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Auth;
+use App\Core\Csrf;
+use App\Core\Database;
+use App\Core\Guard;
+use App\Core\Request;
+use App\Core\Toast;
+use App\Core\Url;
+use App\Core\View;
+
+final class MediaLibraryController
+{
+    private const PER_PAGE_OPTIONS = [25, 50, 100];
+
+    public function index(Request $request): void
+    {
+        Guard::requireAdmin();
+
+        $allFiles = $this->files();
+        $referencedPaths = $this->referencedPaths();
+        foreach ($allFiles as &$file) {
+            $file['in_use'] = isset($referencedPaths[$file['path']]);
+        }
+        unset($file);
+
+        $query = trim((string) $request->input('q', ''));
+        $type = strtolower(trim((string) $request->input('type', 'all')));
+        $folder = trim((string) $request->input('folder', 'all'));
+        $perPage = (int) $request->input('per_page', 25);
+        if (!in_array($perPage, self::PER_PAGE_OPTIONS, true)) $perPage = 25;
+        $files = array_values(array_filter($allFiles, static function (array $file) use ($query, $type, $folder): bool {
+            if ($query !== '' && stripos($file['path'], $query) === false) return false;
+            if ($folder !== 'all' && $file['folder'] !== $folder) return false;
+            if ($type === 'images' && !str_starts_with($file['mime'], 'image/')) return false;
+            if ($type === 'documents' && !in_array($file['extension'], ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'], true)) return false;
+            if ($type === 'videos' && !str_starts_with($file['mime'], 'video/')) return false;
+            if ($type === 'other' && (str_starts_with($file['mime'], 'image/') || str_starts_with($file['mime'], 'video/') || in_array($file['extension'], ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'], true))) return false;
+            return true;
+        }));
+
+        $total = count($files);
+        $pageCount = max(1, (int) ceil($total / $perPage));
+        $page = max(1, min($pageCount, (int) $request->input('page', 1)));
+        $visibleFiles = array_slice($files, ($page - 1) * $perPage, $perPage);
+        $folders = array_values(array_unique(array_column($allFiles, 'folder')));
+        sort($folders, SORT_NATURAL | SORT_FLAG_CASE);
+
+        View::render('media-library/index', [
+            'title' => 'Media Library',
+            'user' => Auth::user(),
+            'files' => $visibleFiles,
+            'totalFiles' => count($allFiles),
+            'filteredTotal' => $total,
+            'folders' => $folders,
+            'query' => $query,
+            'type' => $type,
+            'folder' => $folder,
+            'page' => $page,
+            'pageCount' => $pageCount,
+            'perPage' => $perPage,
+            'perPageOptions' => self::PER_PAGE_OPTIONS,
+        ]);
+    }
+
+    public function delete(Request $request): void
+    {
+        Guard::requireAdmin();
+        parse_str(trim((string) $request->input('return_query', '')), $returnParams);
+        $returnQuery = http_build_query([
+            'q' => is_string($returnParams['q'] ?? null) ? substr($returnParams['q'], 0, 120) : '',
+            'type' => in_array($returnParams['type'] ?? '', ['all', 'images', 'documents', 'videos', 'other'], true) ? $returnParams['type'] : 'all',
+            'folder' => is_string($returnParams['folder'] ?? null) ? substr($returnParams['folder'], 0, 255) : 'all',
+            'per_page' => in_array((int) ($returnParams['per_page'] ?? 25), self::PER_PAGE_OPTIONS, true) ? (int) $returnParams['per_page'] : 25,
+            'page' => max(1, (int) ($returnParams['page'] ?? 1)),
+        ]);
+        $redirect = Url::to('/media-library?' . $returnQuery);
+        if (!Csrf::verify($request)) {
+            Toast::flash('Your session expired. Refresh the Media Library and try again.', 'error');
+            header('Location: ' . $redirect, true, 419);
+            exit;
+        }
+
+        $relative = str_replace('\\', '/', trim((string) $request->input('path', '')));
+        if (!$this->validRelativePath($relative)) {
+            Toast::flash('That file path is not valid.', 'error');
+            header('Location: ' . $redirect);
+            exit;
+        }
+        if (isset($this->referencedPaths()[$relative])) {
+            Toast::flash('This file is linked to a school record and cannot be deleted from the Media Library.', 'error');
+            header('Location: ' . $redirect);
+            exit;
+        }
+
+        $root = realpath(BASE_PATH . '/storage/uploads');
+        if ($root === false) {
+            Toast::flash('The upload storage folder is unavailable.', 'error');
+            header('Location: ' . $redirect);
+            exit;
+        }
+        $candidate = $root;
+        foreach (explode('/', $relative) as $segment) {
+            $candidate .= DIRECTORY_SEPARATOR . $segment;
+            if (is_link($candidate)) {
+                Toast::flash('Symbolic links cannot be deleted from the Media Library.', 'error');
+                header('Location: ' . $redirect);
+                exit;
+            }
+        }
+        $path = realpath($candidate);
+        if ($path === false || !str_starts_with($path, $root . DIRECTORY_SEPARATOR) || !is_file($path)) {
+            Toast::flash('The file could not be found on the server.', 'error');
+            header('Location: ' . $redirect);
+            exit;
+        }
+        if (!@unlink($path)) {
+            Toast::flash('The file could not be deleted. Check the server storage permissions.', 'error');
+            header('Location: ' . $redirect);
+            exit;
+        }
+
+        Toast::flash('File deleted from the server.');
+        header('Location: ' . $redirect);
+        exit;
+    }
+
+    /** @return list<array{path:string,folder:string,name:string,extension:string,mime:string,size:int,modified:int}> */
+    private function files(): array
+    {
+        $root = realpath(BASE_PATH . '/storage/uploads');
+        if ($root === false || !is_dir($root)) return [];
+        $files = [];
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::LEAVES_ONLY
+        );
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        foreach ($iterator as $entry) {
+            if (!$entry->isFile() || $entry->isLink()) continue;
+            $absolute = $entry->getRealPath();
+            if ($absolute === false || !str_starts_with($absolute, $root . DIRECTORY_SEPARATOR)) continue;
+            $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($absolute, strlen($root) + 1));
+            $extension = strtolower(pathinfo($entry->getFilename(), PATHINFO_EXTENSION));
+            $files[] = [
+                'path' => $relative,
+                'folder' => dirname($relative) === '.' ? 'uploads root' : dirname($relative),
+                'name' => $entry->getFilename(),
+                'extension' => $extension,
+                'mime' => (string) ($finfo->file($absolute) ?: 'application/octet-stream'),
+                'size' => $entry->getSize(),
+                'modified' => $entry->getMTime(),
+            ];
+        }
+        usort($files, static fn (array $a, array $b): int => strnatcasecmp($a['path'], $b['path']));
+        return $files;
+    }
+
+    /**
+     * Collect known file-path columns across all campuses. Paths are shared on
+     * disk, so a file in use by any campus must remain protected from deletion.
+     * @return array<string, true>
+     */
+    private function referencedPaths(): array
+    {
+        $known = [
+            'school_settings' => ['value'],
+            'teachers' => ['photo', 'teacher_signature', 'teacher_cv'],
+            'students' => ['photo', 'father_photo', 'mother_photo'],
+            'guardians' => ['photo'],
+            'student_documents' => ['file_path'],
+            'classes' => ['class_teacher_signature'],
+            'teacher_subject' => ['class_teacher_signature'],
+            'study_materials' => ['file_path'],
+            'exam_suggestions' => ['file_path'],
+        ];
+        $db = Database::connection();
+        $columns = $db->query(
+            'SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()'
+        )->fetchAll();
+        $existing = [];
+        foreach ($columns as $column) {
+            $table = (string) $column['TABLE_NAME'];
+            $name = (string) $column['COLUMN_NAME'];
+            if (isset($known[$table]) && in_array($name, $known[$table], true)) $existing[$table][$name] = true;
+        }
+
+        $referenced = [];
+        foreach ($known as $table => $names) {
+            foreach ($names as $name) {
+                if (empty($existing[$table][$name])) continue;
+                $statement = $db->query('SELECT `' . $name . '` FROM `' . $table . '` WHERE `' . $name . '` IS NOT NULL AND `' . $name . '` <> \'\'');
+                foreach ($statement->fetchAll(\PDO::FETCH_COLUMN) as $path) {
+                    if (is_string($path) && $path !== '') $referenced[$path] = true;
+                }
+            }
+        }
+        return $referenced;
+    }
+
+    private function validRelativePath(string $path): bool
+    {
+        if ($path === '' || str_starts_with($path, '/') || str_contains($path, "\0")) return false;
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..') return false;
+        }
+        return true;
+    }
+}

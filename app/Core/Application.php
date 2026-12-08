@@ -21,6 +21,7 @@ use App\Controllers\PortalController;
 use App\Controllers\PublicController;
 use App\Controllers\ResultController;
 use App\Controllers\SchoolSettingController;
+use App\Controllers\MediaLibraryController;
 use App\Controllers\SeatingChartController;
 use App\Controllers\SetupController;
 use App\Controllers\StudentController;
@@ -113,6 +114,7 @@ final class Application
         $bulkMarks = new BulkMarkController();
         $users = new UserController();
         $uploads = new UploadController();
+        $mediaLibrary = new MediaLibraryController();
         $feeGeneration = new FeeGenerationController();
         $studentPayments = new StudentPaymentController();
         $auditLogs = new AuditLogController();
@@ -303,6 +305,8 @@ final class Application
 
         // Settings
         $router->get('/settings/school', [$schoolSettings, 'index']);
+        $router->get('/media-library', [$mediaLibrary, 'index']);
+        $router->post('/media-library/delete', [$mediaLibrary, 'delete']);
         $router->get('/audit-logs', [$auditLogs, 'index']);
         $router->post('/branches/active', [$branchContext, 'switch']);
         $router->post('/settings/school', [$schoolSettings, 'update']);

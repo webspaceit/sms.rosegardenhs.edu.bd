@@ -19,7 +19,7 @@ final class UploadController
         if ($relative === '' || str_contains($relative, '..') || str_starts_with($relative, '/') || str_contains($relative, "\\")) {
             http_response_code(404); exit;
         }
-        if (!$this->mayRead($relative)) { http_response_code(403); exit; }
+        if (!$this->mayRead($relative) && !Guard::isStaff()) { http_response_code(403); exit; }
         $root = realpath(BASE_PATH . '/storage/uploads');
         $path = realpath(BASE_PATH . '/storage/uploads/' . $relative);
         if ($root === false || $path === false || !str_starts_with($path, $root . DIRECTORY_SEPARATOR) || !is_file($path)) {
