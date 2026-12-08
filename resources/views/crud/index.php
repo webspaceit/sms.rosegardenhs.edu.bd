@@ -22,6 +22,7 @@ $hasActiveFilters = $selectedFilters !== [];
 $hasCustomPerPage = $perPageOptions !== [] && $perPage !== (int) ($module['perPage'] ?? 25);
 $selectableRows = !empty($module['selectableRows']);
 $bulkDeleteEnabled = !empty($module['bulkDelete']);
+$compactActions = !empty($module['compactActions']);
 $bulkDeleteFormId = 'bulk-delete-' . trim(str_replace('/', '-', (string) ($module['route'] ?? 'records')), '-');
 $sortableColumns = $sortableColumns ?? [];
 $sort = $sort ?? '';
@@ -101,12 +102,12 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
 
 <section class="mt-5 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80">
     <div class="overflow-x-auto">
-        <table class="admit-list-table w-full min-w-[640px] text-left text-sm">
+        <table class="admit-list-table w-full min-w-[640px] text-left text-sm<?= !empty($module['tableClass']) ? ' ' . View::escape((string) $module['tableClass']) : '' ?>">
             <thead class="bg-green-950/40 text-sm uppercase tracking-wide text-green-100/60">
                 <tr>
-                    <?php if ($selectableRows): ?><th class="w-px px-3 py-3 text-center font-medium"><input type="checkbox" data-select-all-rows aria-label="Select all rows on this page" class="h-4 w-4 accent-emerald-400"></th><?php endif; ?>
+                    <?php if ($selectableRows): ?><th class="w-px whitespace-nowrap px-2 py-3 text-center font-medium"><input type="checkbox" data-select-all-rows aria-label="Select all rows on this page" class="h-4 w-4 accent-emerald-400"></th><?php endif; ?>
                     <?php foreach ($columns as $column): ?>
-                        <th class="px-5 py-3 font-medium<?= !empty($column['nowrap']) ? ' w-px whitespace-nowrap' : '' ?>">
+                        <th class="<?= !empty($column['compact']) ? 'w-px whitespace-nowrap px-2' : 'px-5' ?> py-3 font-medium<?= !empty($column['nowrap']) ? ' w-px whitespace-nowrap' : '' ?><?= ($column['align'] ?? '') === 'center' ? ' text-center' : '' ?>">
                             <?php if (isset($sortableColumns[$column['name']])):
                                 $nextDirection = $sort === $column['name'] && $sortDirection === 'asc' ? 'desc' : 'asc';
                                 $sortQuery = http_build_query(['q' => $search] + $selectedFilters + ($perPageOptions !== [] ? ['per_page' => $perPage] : []) + ['sort' => $column['name'], 'direction' => $nextDirection]);
@@ -117,7 +118,7 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
                             <?php else: ?><?= View::escape($column['label']) ?><?php endif; ?>
                         </th>
                     <?php endforeach; ?>
-                    <th class="px-5 py-3 text-center font-medium">Actions</th>
+                    <th class="<?= $compactActions ? 'w-px whitespace-nowrap px-2' : 'px-5' ?> py-3 text-center font-medium">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-green-900/50">
@@ -128,7 +129,7 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
                 </td></tr>
             <?php else: foreach ($records as $recordIndex => $record): ?>
                 <tr class="hover:bg-green-400/[0.06]">
-                <?php if ($selectableRows): ?><td class="px-3 py-2 text-center"><input type="checkbox"<?= $bulkDeleteEnabled ? ' form="' . View::escape($bulkDeleteFormId) . '" name="' . View::escape((string) ($module['bulkDeleteInput'] ?? 'routine_ids')) . '[]"' : ' name="selected_ids[]"' ?> value="<?= (int) ($record['id'] ?? 0) ?>" data-row-select class="h-4 w-4 accent-emerald-400" aria-label="Select <?= View::escape($module['singular']) ?> <?= (int) ($record['id'] ?? 0) ?>"></td><?php endif; ?>
+                <?php if ($selectableRows): ?><td class="w-px whitespace-nowrap px-2 py-2 text-center"><input type="checkbox"<?= $bulkDeleteEnabled ? ' form="' . View::escape($bulkDeleteFormId) . '" name="' . View::escape((string) ($module['bulkDeleteInput'] ?? 'routine_ids')) . '[]"' : ' name="selected_ids[]"' ?> value="<?= (int) ($record['id'] ?? 0) ?>" data-row-select class="h-4 w-4 accent-emerald-400" aria-label="Select <?= View::escape($module['singular']) ?> <?= (int) ($record['id'] ?? 0) ?>"></td><?php endif; ?>
                 <?php foreach ($columns as $column): ?>
                     <?php
                     $value = $record[$column['name']] ?? null;
@@ -160,7 +161,8 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
                         }
                     }
                     ?>
-                    <td class="px-5 py-2<?= !empty($column['nowrap']) ? ' w-px whitespace-nowrap' : '' ?><?= !empty($column['wrap']) ? ' w-[100px] max-w-[100px] whitespace-normal' : '' ?>">
+                    <?php $wrapWidth = max(48, min(300, (int) ($column['wrapWidth'] ?? 100))); ?>
+                    <td class="<?= !empty($column['compact']) ? 'w-px whitespace-nowrap px-2' : 'px-5' ?> py-2<?= !empty($column['nowrap']) ? ' w-px whitespace-nowrap' : '' ?><?= !empty($column['wrap']) ? ' whitespace-normal' : '' ?><?= ($column['align'] ?? '') === 'center' ? ' text-center' : '' ?>"<?= !empty($column['wrap']) ? ' style="width:' . $wrapWidth . 'px;max-width:' . $wrapWidth . 'px;overflow-wrap:anywhere"' : '' ?>>
                     <?php if ($format === 'serial'): ?>
                         <span class="text-slate-300"><?= (int) (($page - 1) * $perPage + $recordIndex + 1) ?></span>
                     <?php elseif ($format === 'bool'): ?>
@@ -168,8 +170,8 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
                     <?php elseif ($format === 'badge'): ?>
                         <span class="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300"><?= View::escape((string) ($value ?? '—')) ?></span>
                     <?php elseif ($format === 'image'): ?>
-                        <?php if ($value): ?><a href="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $value)) ?>" target="_blank" title="View photo"><img src="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $value)) ?>" alt="<?= View::escape($module['singular'] . ' photo') ?>" loading="lazy" class="h-10 w-10 rounded-lg border border-green-100/20 object-cover"></a>
-                        <?php elseif (!empty($column['avatarFallback'])): $avatarGender = (string) ($record['gender'] ?? ''); $avatarName = (string) ($record['name'] ?? ucfirst($module['singular'])); $avatarClass = 'h-10 w-10 rounded-lg border border-green-100/20'; require BASE_PATH . '/resources/views/results/partials/student-avatar.php'; ?>
+                        <?php if ($value): ?><a href="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $value)) ?>" target="_blank" title="View photo" class="<?= ($column['align'] ?? '') === 'center' ? 'mx-auto block w-fit' : 'inline-block' ?>"><img src="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $value)) ?>" alt="<?= View::escape($module['singular'] . ' photo') ?>" loading="lazy" class="h-10 w-10 rounded-lg border border-green-100/20 object-cover"></a>
+                        <?php elseif (!empty($column['avatarFallback'])): $avatarGender = (string) ($record['gender'] ?? ''); $avatarName = (string) ($record['name'] ?? ucfirst($module['singular'])); $avatarClass = 'h-10 w-10 rounded-lg border border-green-100/20' . (($column['align'] ?? '') === 'center' ? ' mx-auto' : ''); require BASE_PATH . '/resources/views/results/partials/student-avatar.php'; ?>
                         <?php else: ?><span class="text-slate-500">—</span><?php endif; ?>
                     <?php elseif ($format === 'date_age'): ?>
                         <span class="block text-slate-200"><?= View::escape((string) ($value ?? '—')) ?></span>
@@ -179,7 +181,7 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
                     <?php endif; ?>
                     </td>
                 <?php endforeach; ?>
-                    <td class="px-5 py-2 text-center">
+                    <td class="<?= $compactActions ? 'w-px whitespace-nowrap px-2' : 'px-5' ?> py-2 text-center">
                         <details class="student-actions group inline-flex items-center justify-center" aria-label="Actions">
                             <summary class="grid h-9 w-9 place-items-center rounded-lg border border-green-100/20 text-green-100/75 transition hover:bg-green-100/10 hover:text-white" aria-label="Show actions" title="Actions">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="19" cy="12" r="1.7"></circle></svg>

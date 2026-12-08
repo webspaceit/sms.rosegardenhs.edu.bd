@@ -264,6 +264,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
         .admit-list-clear{background:transparent;color:#a7c7bb}
         .admit-list-per-page{max-width:110px}.admit-bulk-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}.admit-list-table-wrap{width:100%;overflow-x:auto}
         .dashboard-shell main table.admit-list-table{width:100%;min-width:980px;border:0;border-radius:0;background:transparent;box-shadow:none;border-collapse:separate;border-spacing:0;color:#d8e8df}
+        .dashboard-shell main table.admit-list-table.teacher-data-width{width:max-content!important;min-width:100%!important;table-layout:auto!important}
         .dashboard-shell main table.admit-list-table th{border-right:1px solid rgba(167,243,208,.16);border-bottom:1px solid rgba(167,243,208,.26);background:linear-gradient(180deg,#087557,#066347);padding:.5rem .8rem;color:#eafff3;font-size:.85rem;font-weight:700;letter-spacing:.07em;white-space:nowrap}
         .dashboard-shell main table.admit-list-table td{border-right:1px solid rgba(134,239,172,.11);border-bottom:1px solid rgba(134,239,172,.13);padding:.4rem .8rem;color:#bfd4ca;font-size:.78rem;line-height:1.35;vertical-align:middle}
         .dashboard-shell main table.admit-list-table th:last-child,.dashboard-shell main table.admit-list-table td:last-child{border-right:0}
