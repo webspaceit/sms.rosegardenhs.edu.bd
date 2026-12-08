@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Database;
+use DateTimeImmutable;
 
 /**
  * The teacher register.
@@ -21,6 +22,19 @@ final class Teacher
             'formFullWidth' => true,
             'formColumns' => 4,
             'detailRoute' => '/teachers/view',
+            'beforeSave' => static function (array $data, ?array $existing = null): array {
+                $joiningDate = (string) ($data['joining_date'] ?? '');
+                if ($joiningDate === '') {
+                    $data['experience_years'] = 0;
+                    return $data;
+                }
+                $joined = DateTimeImmutable::createFromFormat('!Y-m-d', $joiningDate);
+                if ($joined !== false) {
+                    $today = new DateTimeImmutable('today');
+                    $data['experience_years'] = $joined > $today ? 0 : $joined->diff($today)->y;
+                }
+                return $data;
+            },
             'permission' => 'teachers.view',
             'managePermission' => 'teachers.create',
             'from' => 'teachers t LEFT JOIN designations d ON d.id = t.designation_id AND d.branch_id = t.branch_id'
@@ -92,7 +106,7 @@ final class Teacher
                     'M.Com' => 'M.Com',
                     'Other' => 'Other',
                 ]],
-                ['name' => 'experience_years', 'label' => 'Experience (years)', 'type' => 'number', 'default' => 0],
+                ['name' => 'experience_years', 'label' => 'Experience (years)', 'type' => 'number', 'default' => 0, 'readOnly' => true, 'deriveFromDate' => 'joining_date', 'hint' => 'Calculated automatically from the joining date (completed years).'],
                 ['name' => 'joining_date', 'label' => 'Joining date', 'type' => 'date', 'displayFormat' => 'd-F-Y'],
                 ['name' => 'address', 'label' => 'Address', 'type' => 'textarea', 'rows' => 2, 'wide' => false],
                 ['name' => 'photo', 'label' => 'Photo', 'type' => 'file', 'image' => true, 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-photos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'maxBytes' => 5242880, 'hint' => 'JPG, PNG, or WebP · maximum 5 MB. The original image size is kept.'],

@@ -118,7 +118,7 @@ span.flatpickr-weekday{height:31px!important;line-height:31px!important;backgrou
             $inputValue = $type === 'time' && is_string($current) ? substr($current, 0, 5) : (string) $current;
             $wide = (bool) ($field['wide'] ?? in_array($type, ['textarea', 'multiselect'], true));
             ?>
-            <div class="<?= $wide ? $wideSpan : '' ?>">
+            <div class="<?= $wide ? $wideSpan : '' ?>"<?= !empty($field['deriveFromDate']) ? ' data-derived-experience="' . View::escape((string) $field['deriveFromDate']) . '"' : '' ?>>
                 <label for="field-<?= View::escape($name) ?>" class="mb-1.5 block text-sm text-slate-300">
                     <?= View::escape($label) ?><?= $required ? ' <span class="text-rose-300">*</span>' : '' ?>
                 </label>
@@ -235,6 +235,7 @@ span.flatpickr-weekday{height:31px!important;line-height:31px!important;backgrou
     </form>
 </div>
 <script>
+(() => {
 document.querySelectorAll('input[data-image-preview]').forEach(input => {
     const preview = document.getElementById(input.dataset.imagePreview);
     const deleteButton = document.querySelector(`[data-image-delete-button="${input.dataset.imagePreview}"]`);
@@ -350,6 +351,27 @@ document.querySelectorAll('[data-time-picker]').forEach(picker => {
     document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
 });
 
+const initializeDerivedExperiences = () => document.querySelectorAll('[data-derived-experience]').forEach(container => {
+    const joinField = container.dataset.derivedExperience;
+    const dateValue = document.querySelector(`[data-date-value="${joinField}"]`);
+    const experience = container.querySelector('input[name="experience_years"]');
+    if (!dateValue || !experience) return;
+    const update = () => {
+        const match = dateValue.value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!match) { experience.value = '0'; return; }
+        const [, yearText, monthText, dayText] = match;
+        const year = Number(yearText), month = Number(monthText) - 1, day = Number(dayText);
+        const today = new Date();
+        let years = today.getFullYear() - year;
+        const anniversary = new Date(today.getFullYear(), month, day);
+        if (today < anniversary) years--;
+        experience.value = String(Math.max(0, years));
+    };
+    dateValue.addEventListener('input', update);
+    dateValue.addEventListener('change', update);
+    update();
+});
+
 const initializeFormattedDatePickers = () => document.querySelectorAll('input[data-formatted-date]').forEach(display => {
     const name = display.dataset.formattedDate;
     const value = document.querySelector(`[data-date-value="${name}"]`);
@@ -362,6 +384,8 @@ const initializeFormattedDatePickers = () => document.querySelectorAll('input[da
         onChange: dates => {
             value.value = dates.length ? picker.formatDate(dates[0], 'Y-m-d') : '';
             display.setCustomValidity('');
+            value.dispatchEvent(new Event('input', { bubbles: true }));
+            value.dispatchEvent(new Event('change', { bubbles: true }));
         },
     });
     if (value.value) picker.setDate(value.value, false, 'Y-m-d');
@@ -369,6 +393,8 @@ const initializeFormattedDatePickers = () => document.querySelectorAll('input[da
         if (!display.value.trim()) {
             value.value = '';
             display.setCustomValidity('');
+            value.dispatchEvent(new Event('input', { bubbles: true }));
+            value.dispatchEvent(new Event('change', { bubbles: true }));
             return;
         }
         const parsed = picker.parseDate(display.value, 'd-F-Y');
@@ -376,6 +402,8 @@ const initializeFormattedDatePickers = () => document.querySelectorAll('input[da
             value.value = picker.formatDate(parsed, 'Y-m-d');
             display.value = picker.formatDate(parsed, 'd-F-Y');
             display.setCustomValidity('');
+            value.dispatchEvent(new Event('input', { bubbles: true }));
+            value.dispatchEvent(new Event('change', { bubbles: true }));
         } else {
             value.value = '';
             display.setCustomValidity('Enter the date as DD-Month-YYYY, for example 26-November-2026.');
@@ -385,9 +413,11 @@ const initializeFormattedDatePickers = () => document.querySelectorAll('input[da
     display.addEventListener('blur', syncTypedDate);
     document.querySelector(`[data-open-date-picker="${name}"]`)?.addEventListener('click', () => picker.open());
 });
+initializeDerivedExperiences();
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initializeFormattedDatePickers, { once: true });
 } else {
     initializeFormattedDatePickers();
 }
+})();
 </script>
