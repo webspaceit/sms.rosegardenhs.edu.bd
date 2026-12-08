@@ -41,11 +41,13 @@ if (!empty($teacher['joining_date'])) {
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-card,body:has(#teacher-detail-print) #teacher-detail-print .student-reference-details{border:1px solid #cbd5e1!important;border-radius:3mm!important;background:#fff!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-tabs{display:none!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-panel[hidden]{display:block!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-panel[data-teacher-panel="documents"]{display:none!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-panel{min-height:0!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-layout{gap:2mm!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-identity{padding:3mm!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-facts>div{gap:1mm!important;padding:1.3mm 2mm!important;font-size:8pt!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-panel-heading{padding:2mm 3mm!important}
+        body:has(#teacher-detail-print) #teacher-detail-print .student-reference-panel-heading p{display:none!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-row{min-height:0!important;padding:2mm 3mm!important;border-color:#cbd5e1!important;font-size:9pt!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-row.student-reference-group{background:#ecfdf5!important}
         body:has(#teacher-detail-print) #teacher-detail-print .student-reference-identity{break-inside:avoid!important}
@@ -127,19 +129,19 @@ if (!empty($teacher['joining_date'])) {
             </div>
             <div class="student-reference-panel" role="tabpanel" id="teacher-panel-address" aria-labelledby="teacher-tab-address" data-teacher-panel="address" hidden>
                 <div class="student-reference-panel-heading"><h2>Address</h2><p>Contact address for this teacher</p></div>
-                <div class="student-reference-rows"><div class="student-reference-row"><span>Address</span><strong><?= nl2br($value($teacher['address'] ?? null)) ?></strong></div></div>
+                <div class="student-reference-rows"><div class="student-reference-row<?= trim((string) ($teacher['address'] ?? '')) === '' ? ' teacher-print-hide' : '' ?>"><span class="teacher-print-hide">Address</span><strong><?= nl2br($value($teacher['address'] ?? null)) ?></strong></div></div>
             </div>
             <div class="student-reference-panel" role="tabpanel" id="teacher-panel-signatures" aria-labelledby="teacher-tab-signatures" data-teacher-panel="signatures" hidden>
                 <div class="student-reference-panel-heading"><h2>Signatures</h2><p>Teacher and assigned class signatures</p></div>
                 <div class="student-reference-rows">
-                    <div class="student-reference-row"><span>Teacher signature</span><strong>
+                    <div class="student-reference-row<?= empty($teacher['teacher_signature']) ? ' teacher-print-hide' : '' ?>"><span class="teacher-print-hide">Teacher signature</span><strong>
                         <?php if (!empty($teacher['teacher_signature'])): ?><a href="<?= View::escape($fileUrl($teacher['teacher_signature'])) ?>" target="_blank" rel="noopener"><img src="<?= View::escape($fileUrl($teacher['teacher_signature'])) ?>" alt="Signature of <?= $value($teacher['name'] ?? 'teacher') ?>" class="student-reference-photo" style="width:10rem;height:3.5rem;object-fit:contain;background:#fff"></a>
                         <?php else: ?>—<?php endif; ?>
                     </strong></div>
                     <?php foreach ($classSignatures as $signature): ?>
-                        <div class="student-reference-row"><span><?= View::escape((string) ($signature['class_name'] ?? 'Class')) ?> teacher signature</span><strong><a href="<?= View::escape($fileUrl($signature['signature'])) ?>" target="_blank" rel="noopener"><img src="<?= View::escape($fileUrl($signature['signature'])) ?>" alt="Class teacher signature for <?= View::escape((string) ($signature['class_name'] ?? 'class')) ?>" class="student-reference-photo" style="width:10rem;height:3.5rem;object-fit:contain;background:#fff"></a></strong></div>
+                        <div class="student-reference-row"><span class="teacher-print-hide"><?= View::escape((string) ($signature['class_name'] ?? 'Class')) ?> teacher signature</span><strong><a href="<?= View::escape($fileUrl($signature['signature'])) ?>" target="_blank" rel="noopener"><img src="<?= View::escape($fileUrl($signature['signature'])) ?>" alt="Class teacher signature for <?= View::escape((string) ($signature['class_name'] ?? 'class')) ?>" class="student-reference-photo" style="width:10rem;height:3.5rem;object-fit:contain;background:#fff"></a></strong></div>
                     <?php endforeach; ?>
-                    <?php if ($classSignatures === []): ?><div class="student-reference-row"><span>Class teacher signatures</span><strong>—</strong></div><?php endif; ?>
+                    <?php if ($classSignatures === []): ?><div class="student-reference-row teacher-print-hide"><span>Class teacher signatures</span><strong>—</strong></div><?php endif; ?>
                 </div>
             </div>
             <div class="student-reference-panel" role="tabpanel" id="teacher-panel-documents" aria-labelledby="teacher-tab-documents" data-teacher-panel="documents" hidden>
