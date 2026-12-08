@@ -537,7 +537,10 @@ final class Crud
                         $data[$name] = $otherValue;
                         break;
                     }
-                    if (!array_key_exists((string) $value, $options)) {
+                    $isUnchangedExistingOption = !empty($field['preserveExisting'])
+                        && $existing !== null
+                        && (string) ($existing[$name] ?? '') === (string) $value;
+                    if (!array_key_exists((string) $value, $options) && !$isUnchangedExistingOption) {
                         $errors[] = $field['label'] . ' is not a valid choice.';
                     }
                     $data[$name] = (string) $value;
