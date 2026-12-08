@@ -195,7 +195,9 @@ final class Application
         $this->crud($router, new Crud(Complaint::module()), '/complaints');
 
         // People and academic
-        $this->crud($router, new Crud(Teacher::module()), '/teachers');
+        $teachers = new Crud(Teacher::module());
+        $this->crud($router, $teachers, '/teachers');
+        $router->post('/teachers/delete-selected', [$teachers, 'deleteSelected']);
         $router->get('/teachers/view', [new TeacherProfileController(), 'show']);
         $this->crud($router, new Crud(Designation::module()), '/designations');
         $this->crud($router, new Crud(Guardian::module()), '/guardians');

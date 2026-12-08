@@ -26,6 +26,10 @@ final class Teacher
             'perPageOptions' => [10, 25, 50, 100],
             'perPagePosition' => 'bottom',
             'selectableRows' => true,
+            'bulkDelete' => true,
+            'bulkDeleteInput' => 'teacher_ids',
+            'bulkDeleteConfirm' => 'Permanently delete the selected teacher records? This cannot be undone.',
+            'bulkDeleteButtonLabel' => 'Delete selected teachers',
             'beforeSave' => static function (array $data, ?array $existing = null): array {
                 $joiningDate = (string) ($data['joining_date'] ?? '');
                 if ($joiningDate === '') {

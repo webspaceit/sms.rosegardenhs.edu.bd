@@ -277,12 +277,15 @@ final class Crud
             return;
         }
 
-        $rawIds = $request->input('routine_ids', []);
+        $idInputName = (string) ($this->module['bulkDeleteInput'] ?? 'routine_ids');
+        $itemSingular = strtolower((string) ($this->module['singular'] ?? 'record'));
+        $itemPlural = $itemSingular . 's';
+        $rawIds = $request->input($idInputName, []);
         $ids = [];
         if (is_array($rawIds)) {
             foreach ($rawIds as $rawId) {
                 if (!is_scalar($rawId) || filter_var((string) $rawId, FILTER_VALIDATE_INT) === false || (int) $rawId < 1) {
-                    Toast::flash('The selected routines are invalid. No records were deleted.', 'error');
+                    Toast::flash('The selected ' . strtolower($itemPlural) . ' are invalid. No records were deleted.', 'error');
                     header('Location: ' . Url::to($this->route()));
                     exit;
                 }
@@ -291,7 +294,7 @@ final class Crud
         }
         $ids = array_values(array_unique($ids));
         if ($ids === [] || count($ids) > 100) {
-            Toast::flash($ids === [] ? 'Select at least one routine to delete.' : 'Select no more than 100 routines at a time.', 'error');
+            Toast::flash($ids === [] ? 'Select at least one ' . $itemSingular . ' to delete.' : 'Select no more than 100 records at a time.', 'error');
             header('Location: ' . Url::to($this->route()));
             exit;
         }
@@ -318,7 +321,7 @@ final class Crud
                 }
             }
             $connection->commit();
-            Toast::flash(count($ids) . ' routine ' . (count($ids) === 1 ? 'was' : 'records were') . ' deleted.');
+            Toast::flash(count($ids) . ' ' . (count($ids) === 1 ? $itemSingular : $itemPlural) . ' ' . (count($ids) === 1 ? 'was' : 'were') . ' deleted.');
         } catch (\Throwable $error) {
             if ($connection->inTransaction()) $connection->rollBack();
             error_log((string) $error);
