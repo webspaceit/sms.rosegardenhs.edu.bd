@@ -21,6 +21,7 @@ $canSearch = $searchable || $filters !== [] || $perPageOptions !== [];
 $hasActiveFilters = $selectedFilters !== [];
 $hasCustomPerPage = $perPageOptions !== [] && $perPage !== (int) ($module['perPage'] ?? 25);
 $selectableRows = !empty($module['selectableRows']);
+$bulkDeleteEnabled = !empty($module['bulkDelete']);
 $sortableColumns = $sortableColumns ?? [];
 $sort = $sort ?? '';
 $sortDirection = $sortDirection ?? 'asc';
@@ -82,7 +83,7 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
 </script>
 <?php endif; ?>
 
-<?php if ($selectableRows): ?>
+<?php if ($selectableRows && $bulkDeleteEnabled): ?>
 <form id="class-routine-bulk-delete" method="post" action="<?= Url::to($module['route'] . '/delete-selected') ?>" data-no-ajax data-confirm="Delete the selected class routines? This cannot be undone." class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-900/60 bg-[#0b3425]/80 px-4 py-3">
     <?= \App\Core\Csrf::field() ?>
     <?php foreach (['q', 'class_id', 'section_id', 'per_page', 'page'] as $queryKey): $queryValue = $queryKey === 'q' ? $search : ($queryKey === 'per_page' ? ($perPageOptions !== [] ? $perPage : null) : ($queryKey === 'page' ? $page : ($selectedFilters[$queryKey] ?? null))); ?>
@@ -91,6 +92,10 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
     <span data-selection-count class="text-sm text-slate-300" aria-live="polite">0 selected</span>
     <button type="submit" data-delete-selected disabled class="rounded-lg border border-red-300/30 px-4 py-2 text-sm font-semibold text-red-100 transition hover:border-red-300 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40">Delete selected</button>
 </form>
+<?php elseif ($selectableRows): ?>
+<div class="mt-5 flex items-center justify-end rounded-xl border border-green-900/60 bg-[#0b3425]/80 px-4 py-3">
+    <span data-selection-count class="text-sm text-slate-300" aria-live="polite">0 selected</span>
+</div>
 <?php endif; ?>
 
 <section class="mt-5 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80">
@@ -122,7 +127,7 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
                 </td></tr>
             <?php else: foreach ($records as $recordIndex => $record): ?>
                 <tr class="hover:bg-green-400/[0.06]">
-                <?php if ($selectableRows): ?><td class="px-3 py-2 text-center"><input type="checkbox" form="class-routine-bulk-delete" name="routine_ids[]" value="<?= (int) ($record['id'] ?? 0) ?>" data-row-select class="h-4 w-4 accent-emerald-400" aria-label="Select routine <?= (int) ($record['id'] ?? 0) ?>"></td><?php endif; ?>
+                <?php if ($selectableRows): ?><td class="px-3 py-2 text-center"><input type="checkbox"<?= $bulkDeleteEnabled ? ' form="class-routine-bulk-delete" name="routine_ids[]"' : ' name="selected_ids[]"' ?> value="<?= (int) ($record['id'] ?? 0) ?>" data-row-select class="h-4 w-4 accent-emerald-400" aria-label="Select <?= View::escape($module['singular']) ?> <?= (int) ($record['id'] ?? 0) ?>"></td><?php endif; ?>
                 <?php foreach ($columns as $column): ?>
                     <?php
                     $value = $record[$column['name']] ?? null;

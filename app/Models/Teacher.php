@@ -25,6 +25,7 @@ final class Teacher
             'perPage' => 25,
             'perPageOptions' => [10, 25, 50, 100],
             'perPagePosition' => 'bottom',
+            'selectableRows' => true,
             'beforeSave' => static function (array $data, ?array $existing = null): array {
                 $joiningDate = (string) ($data['joining_date'] ?? '');
                 if ($joiningDate === '') {
