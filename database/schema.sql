@@ -361,6 +361,7 @@ CREATE TABLE IF NOT EXISTS teachers (
     qualification TEXT NULL,
     experience_years INT UNSIGNED NOT NULL DEFAULT 0,
     photo VARCHAR(255) NULL,
+    teacher_signature VARCHAR(255) NULL,
     user_id BIGINT UNSIGNED NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NULL,

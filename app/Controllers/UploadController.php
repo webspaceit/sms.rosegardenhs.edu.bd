@@ -49,6 +49,12 @@ final class UploadController
             $query->execute(['path' => $relative, 'branch' => BranchContext::id()]);
             return (bool) $query->fetchColumn();
         }
+        if (str_starts_with($relative, 'teacher-signatures/')) {
+            if (!Guard::can('teachers.view')) return false;
+            $query = Database::connection()->prepare('SELECT 1 FROM teachers WHERE teacher_signature=:path AND branch_id=:branch LIMIT 1');
+            $query->execute(['path' => $relative, 'branch' => BranchContext::id()]);
+            return (bool) $query->fetchColumn();
+        }
         if (str_starts_with($relative, 'class-teacher-signatures/')) {
             if (!Guard::can('teachers.view')) return false;
             $db = Database::connection();

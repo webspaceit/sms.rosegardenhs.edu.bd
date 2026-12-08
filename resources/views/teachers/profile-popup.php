@@ -59,7 +59,10 @@ $details = [
         <dl class="details">
             <?php foreach ($details as $label => $detail): ?><div class="detail<?= $label === 'Address' ? ' address' : '' ?>"><dt><?= View::escape($label) ?></dt><dd><?= $label === 'Date of birth' || $label === 'Joining date' ? View::escape((string) $detail) : $value($detail) ?></dd></div><?php endforeach; ?>
         </dl>
-        <section><h3>Class teacher signature</h3><div class="signature-list">
+        <section><h3>Teacher signature</h3><div class="signature-list">
+            <?php if (!empty($teacher['teacher_signature'])): ?><div class="signature-card"><strong><?= $value($teacher['name'] ?? 'Teacher') ?></strong><img src="<?= View::escape($imageUrl($teacher['teacher_signature'])) ?>" alt="Signature of <?= $value($teacher['name'] ?? 'teacher') ?>"></div><?php else: ?><div class="signature-card"><strong>Signature</strong><div class="no-signature">No personal signature uploaded</div></div><?php endif; ?>
+        </div></section>
+        <section><h3>Class teacher signatures</h3><div class="signature-list">
             <?php $hasSignature = false; foreach ($signatures as $signature): if (empty($signature['signature'])) continue; $hasSignature = true; ?>
                 <div class="signature-card"><strong><?= $value($signature['class_name'] ?? null) ?></strong><img src="<?= View::escape($imageUrl($signature['signature'])) ?>" alt="Class teacher signature for <?= $value($signature['class_name'] ?? 'class') ?>"></div>
             <?php endforeach; ?>
