@@ -5,6 +5,7 @@
 /storage/logs/*.log
 /storage/cache/*
 /storage/backups/*.sql
+/storage/backups/teacher-profile-photos-2026-12-08.zip
 /storage/uploads/*
 /storage/sessions/*
 !/storage/sessions/.gitkeep
