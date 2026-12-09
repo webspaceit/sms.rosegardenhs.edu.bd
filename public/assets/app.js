@@ -401,13 +401,68 @@
     if (event.target instanceof HTMLSelectElement) event.target.setCustomValidity('');
   });
 
+  document.querySelectorAll('[data-setting-file-control]').forEach((control) => {
+    const input = control.querySelector('[data-setting-file-input]');
+    const preview = control.querySelector('[data-setting-file-preview]');
+    const image = control.querySelector('[data-setting-preview]');
+    const removeButton = control.querySelector('[data-remove-setting-image]');
+    const removeCheckbox = control.querySelector('[data-remove-setting-value]');
+    if (!(input instanceof HTMLInputElement) || !(image instanceof HTMLImageElement)) return;
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Choose an image file for this setting.');
+        input.value = '';
+        return;
+      }
+      if (image.dataset.previewObjectUrl) URL.revokeObjectURL(image.dataset.previewObjectUrl);
+      image.dataset.previewObjectUrl = URL.createObjectURL(file);
+      image.src = image.dataset.previewObjectUrl;
+      image.alt = `Selected ${file.name}`;
+      if (preview) preview.hidden = false;
+      if (removeButton) {
+        removeButton.hidden = false;
+        removeButton.title = 'Clear selected image';
+        removeButton.setAttribute('aria-label', 'Clear selected image');
+      }
+      if (removeCheckbox) removeCheckbox.checked = false;
+    });
+  });
+
   document.addEventListener('click', event => {
     if (!(event.target instanceof Element)) return;
     const removeImage = event.target.closest('[data-remove-setting-image]');
     if (removeImage) {
       event.preventDefault();
       const form = removeImage.closest('form');
-      const checkbox = form?.querySelector('[data-remove-setting-value]');
+      const control = removeImage.closest('[data-setting-file-control]');
+      const input = control?.querySelector('[data-setting-file-input]');
+      const image = control?.querySelector('[data-setting-preview]');
+      const preview = control?.querySelector('[data-setting-file-preview]');
+      const checkbox = control?.querySelector('[data-remove-setting-value]');
+      if (input instanceof HTMLInputElement && input.files?.length) {
+        input.value = '';
+        if (image instanceof HTMLImageElement && image.dataset.previewObjectUrl) {
+          URL.revokeObjectURL(image.dataset.previewObjectUrl);
+          delete image.dataset.previewObjectUrl;
+        }
+        const currentSrc = control?.dataset.currentSrc || '';
+        if (image instanceof HTMLImageElement && currentSrc) {
+          image.src = currentSrc;
+          image.alt = 'Current image';
+          if (preview) preview.hidden = false;
+          removeImage.hidden = false;
+          removeImage.title = 'Remove current image';
+          removeImage.setAttribute('aria-label', 'Remove current image');
+        } else {
+          image?.removeAttribute('src');
+          if (preview) preview.hidden = true;
+          removeImage.hidden = true;
+        }
+        if (checkbox instanceof HTMLInputElement) checkbox.checked = false;
+        return;
+      }
       if (!form || !(checkbox instanceof HTMLInputElement)) return;
       checkbox.checked = true;
       form.requestSubmit();
@@ -435,22 +490,25 @@
   const mediaBulkForm = document.getElementById('media-bulk-delete');
   const mediaSelectAll = document.getElementById('media-select-all');
   const mediaDeleteSelected = document.getElementById('media-delete-selected');
-  const mediaFileCheckboxes = [...document.querySelectorAll('[data-media-file-checkbox]')];
+  const mediaFileCheckboxes = () => [...document.querySelectorAll('[data-media-file-checkbox]')];
   const syncMediaSelection = () => {
-    const selectedCount = mediaFileCheckboxes.filter((checkbox) => checkbox.checked).length;
+    const checkboxes = mediaFileCheckboxes();
+    const selectedCount = checkboxes.filter((checkbox) => checkbox.checked).length;
     if (mediaDeleteSelected) mediaDeleteSelected.disabled = selectedCount === 0;
     if (mediaSelectAll) {
-      mediaSelectAll.checked = mediaFileCheckboxes.length > 0 && selectedCount === mediaFileCheckboxes.length;
-      mediaSelectAll.indeterminate = selectedCount > 0 && selectedCount < mediaFileCheckboxes.length;
+      mediaSelectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+      mediaSelectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
     }
   };
   mediaSelectAll?.addEventListener('change', () => {
-    mediaFileCheckboxes.forEach((checkbox) => { checkbox.checked = mediaSelectAll.checked; });
+    mediaFileCheckboxes().forEach((checkbox) => { checkbox.checked = mediaSelectAll.checked; });
     syncMediaSelection();
   });
-  mediaFileCheckboxes.forEach((checkbox) => checkbox.addEventListener('change', syncMediaSelection));
+  document.addEventListener('change', (event) => {
+    if (event.target instanceof HTMLInputElement && event.target.matches('[data-media-file-checkbox]')) syncMediaSelection();
+  });
   mediaBulkForm?.addEventListener('submit', (event) => {
-    const selectedCount = mediaFileCheckboxes.filter((checkbox) => checkbox.checked).length;
+    const selectedCount = mediaFileCheckboxes().filter((checkbox) => checkbox.checked).length;
     if (selectedCount === 0) {
       event.preventDefault();
       showToast('Select at least one unused file to delete.');

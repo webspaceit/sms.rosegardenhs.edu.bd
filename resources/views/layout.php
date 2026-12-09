@@ -296,9 +296,14 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
         .dashboard-shell main form button:not([class*="text-red-200"]):not([class*="text-rose-200"]):disabled{cursor:not-allowed;opacity:.4}
         .dashboard-shell main form button.student-photo-delete-icon{display:grid;min-width:2.5rem;width:2.5rem;height:2.5rem;min-height:2.5rem;align-self:center;margin-top:0;place-items:center;gap:0;padding:0}
         .dashboard-shell main form button.student-photo-delete-icon::before,.dashboard-shell main form button.student-photo-delete-icon::after{display:none!important;content:none!important}
+        .dashboard-shell main [data-setting-file-preview][hidden],.dashboard-shell main button.student-photo-delete-icon[hidden]{display:none!important}
         .dashboard-shell main a[class*="rounded-lg"],.dashboard-shell main a[class*="rounded-md"]{display:inline-flex;min-height:44px;align-items:center;gap:.7rem;border:1px solid rgba(187,247,208,.28);border-radius:.85rem;background:rgba(2,44,34,.5);padding:.4rem .85rem;color:#f0fdf4;font-size:.875rem;font-weight:600;text-decoration:none;transition:background-color .18s,border-color .18s,box-shadow .18s}
         .dashboard-shell main a[class*="rounded-lg"]::before,.dashboard-shell main a[class*="rounded-md"]::before{content:"＋";display:grid;height:2rem;width:2rem;flex:none;place-items:center;border:1px solid rgba(187,247,208,.24);border-radius:.65rem;background:rgba(134,239,172,.08);color:#bbf7d0;font-size:1rem}
         .dashboard-shell main a[class*="rounded-lg"]::after,.dashboard-shell main a[class*="rounded-md"]::after{content:"";height:.5rem;width:.5rem;flex:none;border-radius:999px;background:#f87171;box-shadow:0 0 9px rgba(239,35,60,.65)}
+        .dashboard-shell main .media-library-view-toggle a{display:grid;min-height:2rem;align-items:center;gap:0;border:0;border-radius:.375rem;background:transparent;padding:.25rem .5rem;color:#94a3b8;font-size:.75rem;font-weight:600;box-shadow:none}
+        .dashboard-shell main .media-library-view-toggle a::before,.dashboard-shell main .media-library-view-toggle a::after{display:none!important;content:none!important}
+        .dashboard-shell main .media-library-view-toggle a[aria-current="page"]{background:#047857;color:#fff}
+        .dashboard-shell main .media-library-view-toggle a:hover{border:0;background:rgba(134,239,172,.1);box-shadow:none}
         .dashboard-shell main a[class*="rounded-lg"]:hover,.dashboard-shell main a[class*="rounded-md"]:hover{border-color:rgba(187,247,208,.48);background:rgba(134,239,172,.1);box-shadow:inset 0 0 18px rgba(34,197,94,.06),0 0 0 1px rgba(34,197,94,.08)}
         .dashboard-shell main a[class*="rounded-lg"]:focus-visible,.dashboard-shell main a[class*="rounded-md"]:focus-visible{outline:2px solid #86efac;outline-offset:2px}
         .dashboard-shell main table{background-color:rgba(11,52,37,.8)}
@@ -374,7 +379,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-media-library-eight-columns') ?>" defer></script>
+    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-settings-upload-previews') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased" data-csrf-token="<?= View::escape(\App\Core\Csrf::token()) ?>" data-media-library-picker="<?= in_array((string) ($appUser['role'] ?? ''), ['admin', 'superadmin'], true) ? 'true' : 'false' ?>" data-media-library-picker-url="<?= View::escape(\App\Core\Url::to('/media-library/picker')) ?>" data-media-library-upload-url="<?= View::escape(\App\Core\Url::to('/media-library/upload')) ?>" data-media-library-delete-images-url="<?= View::escape(\App\Core\Url::to('/media-library/picker/delete-images')) ?>">
     <?php if ($appUser !== null && empty($publicPage)): ?>

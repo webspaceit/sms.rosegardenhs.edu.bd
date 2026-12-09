@@ -50,14 +50,14 @@ $formatSize = static function (int $bytes): string {
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-green-900/60 px-4 py-3">
             <div class="flex items-center gap-3 font-semibold">
                 <span>Server files</span>
-                <?php if ($view === 'grid'): ?><label class="flex items-center gap-2 text-xs font-normal text-slate-400"><input id="media-select-all" type="checkbox" aria-label="Select all unused files on this page" class="rounded border-green-700 bg-[#062f2d] text-rose-400"> Select all</label><?php endif; ?>
+                <?php if ($view === 'grid'): ?><label class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-normal text-slate-300 hover:bg-white/5"><input id="media-select-all" type="checkbox" aria-label="Select all unused files on this page" class="h-4 w-4 cursor-pointer rounded border-green-700 bg-[#062f2d] text-rose-400"> Select all unused</label><?php endif; ?>
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 <div class="text-sm text-slate-400">Showing <?= $filteredTotal > 0 ? (($page - 1) * $perPage + 1) : 0 ?>–<?= min($page * $perPage, $filteredTotal) ?> of <?= number_format((int) $filteredTotal) ?></div>
                 <?php $viewUrl = static fn (string $mode): string => Url::to('/media-library?' . http_build_query(['q' => $query, 'type' => $type, 'date' => $dateFilter, 'folder' => $folder, 'view' => $mode, 'per_page' => $perPage])); ?>
-                <nav class="flex items-center rounded-lg border border-green-800/80 p-1" aria-label="Media view">
-                    <a href="<?= View::escape($viewUrl('grid')) ?>" aria-label="Thumbnail view" title="Thumbnail view" class="grid h-8 w-9 place-items-center rounded-md <?= $view === 'grid' ? 'bg-emerald-700 text-white' : 'text-slate-400 hover:bg-green-100/5' ?>"><svg aria-hidden="true" viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor"><path d="M2 2h7v7H2zm9 0h7v7h-7zM2 11h7v7H2zm9 0h7v7h-7z"/></svg></a>
-                    <a href="<?= View::escape($viewUrl('list')) ?>" aria-label="List view" title="List view" class="grid h-8 w-9 place-items-center rounded-md <?= $view === 'list' ? 'bg-emerald-700 text-white' : 'text-slate-400 hover:bg-green-100/5' ?>"><svg aria-hidden="true" viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor"><path d="M2 3h3v3H2zm5 0h11v3H7zM2 8.5h3v3H2zm5 0h11v3H7zM2 14h3v3H2zm5 0h11v3H7z"/></svg></a>
+                <nav class="media-library-view-toggle flex items-center gap-1 rounded-lg border border-green-800/80 p-1" aria-label="Media view">
+                    <a href="<?= View::escape($viewUrl('list')) ?>" aria-current="<?= $view === 'list' ? 'page' : 'false' ?>" aria-label="List view" title="List view" class="grid h-8 min-w-16 place-items-center rounded-md px-2 text-xs font-medium <?= $view === 'list' ? 'bg-emerald-700 text-white' : 'text-slate-400 hover:bg-green-100/5' ?>">List</a>
+                    <a href="<?= View::escape($viewUrl('grid')) ?>" aria-current="<?= $view === 'grid' ? 'page' : 'false' ?>" aria-label="Thumbnail view" title="Thumbnail view" class="grid h-8 min-w-20 place-items-center rounded-md px-2 text-xs font-medium <?= $view === 'grid' ? 'bg-emerald-700 text-white' : 'text-slate-400 hover:bg-green-100/5' ?>">Thumbnails</a>
                 </nav>
                 <form id="media-bulk-delete" method="post" action="<?= Url::to('/media-library/delete-selected') ?>" data-no-ajax data-confirm="Permanently delete the selected files from the server? This cannot be undone.">
                     <?= Csrf::field() ?><input type="hidden" name="return_query" value="<?= View::escape($returnQuery) ?>">

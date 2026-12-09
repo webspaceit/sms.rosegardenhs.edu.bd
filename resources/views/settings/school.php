@@ -8,34 +8,34 @@
 use App\Core\Url;
 use App\Core\View;
 ?>
-<div class="mx-auto max-w-3xl">
+<div class="<?= !empty($wideLayout) ? 'w-full' : 'mx-auto max-w-3xl' ?>">
     <h1 class="text-3xl font-semibold"><?= View::escape($title ?? 'School Settings') ?></h1>
     <p class="mt-1 text-sm text-white"><?= View::escape($pageDescription ?? 'Manage school-wide settings.') ?></p>
 
-    <form method="post" enctype="multipart/form-data" action="<?= Url::to($formAction ?? '/settings/school') ?>" class="mt-7 space-y-6">
+    <form method="post" enctype="multipart/form-data" action="<?= Url::to($formAction ?? '/settings/school') ?>" class="mt-7">
         <?= \App\Core\Csrf::field() ?>
 
+        <div class="<?= !empty($wideLayout) ? 'grid gap-6 lg:grid-cols-2' : 'space-y-6' ?>">
         <?php foreach ($groups as $groupKey => $group): ?>
-            <section class="rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-5 sm:p-6">
+            <section class="rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-5 sm:p-6 <?= !empty($wideLayout) && (count($groups) === 1 || $groupKey === 'print_signatures') ? 'lg:col-span-2' : '' ?>">
                 <h2 class="font-semibold"><?= View::escape($group['title']) ?></h2>
                 <p class="mt-1 text-sm text-slate-500"><?= View::escape($group['hint']) ?></p>
 
                 <div class="mt-5 grid gap-5 sm:grid-cols-2">
                     <?php foreach ($group['fields'] as $key => $field): ?>
                         <?php if (($field['type'] ?? 'text') === 'file'): ?>
-                            <div>
+                            <?php $existingSettingFile = (string) ($values[$key] ?? ''); ?>
+                            <div data-setting-file-control data-current-src="<?= View::escape($existingSettingFile !== '' ? Url::to('/uploads/file?path=' . rawurlencode($existingSettingFile)) : '') ?>">
                                 <label for="setting-<?= View::escape($key) ?>" class="mb-1.5 block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
-                                <input id="setting-<?= View::escape($key) ?>" type="file" name="<?= View::escape($key) ?>" accept="<?= View::escape((string) ($field['accept'] ?? 'image/jpeg,image/png,image/webp')) ?>" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm">
+                                <input id="setting-<?= View::escape($key) ?>" type="file" name="<?= View::escape($key) ?>" accept="<?= View::escape((string) ($field['accept'] ?? 'image/jpeg,image/png,image/webp')) ?>" data-setting-file-input class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm">
                                 <p class="mt-1 text-xs text-slate-500"><?= View::escape((string) ($field['hint'] ?? 'JPG, PNG, or WebP · maximum 2 MB')) ?></p>
-                                <?php if (!empty($values[$key])): ?>
-                                    <div class="mt-2 flex items-center gap-3">
-                                        <img src="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $values[$key])) ?>" alt="Current <?= View::escape($field['label']) ?>" class="h-12 max-w-40 rounded border border-green-800/80 bg-white object-contain p-1">
-                                        <input type="checkbox" name="remove_<?= View::escape($key) ?>" value="1" class="hidden" data-remove-setting-value>
-                                        <button type="button" data-remove-setting-image class="student-photo-delete-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-red-400 text-red-200 transition hover:bg-red-700" style="background-color:#dc2626!important;border-color:#f87171!important;color:#fff!important" title="<?= View::escape((string) ($field['removeLabel'] ?? 'Remove current image')) ?>" aria-label="<?= View::escape((string) ($field['removeLabel'] ?? 'Remove current image')) ?>">
+                                <div data-setting-file-preview <?= $existingSettingFile === '' ? 'hidden' : '' ?> class="mt-2 flex items-center gap-3">
+                                    <img data-setting-preview <?= $existingSettingFile !== '' ? 'src="' . View::escape(Url::to('/uploads/file?path=' . rawurlencode($existingSettingFile))) . '"' : '' ?> alt="Current <?= View::escape($field['label']) ?>" class="h-12 max-w-40 rounded border border-green-800/80 bg-white object-contain p-1">
+                                    <input type="checkbox" name="remove_<?= View::escape($key) ?>" value="1" class="hidden" data-remove-setting-value>
+                                    <button type="button" data-remove-setting-image <?= $existingSettingFile === '' ? 'hidden' : '' ?> class="student-photo-delete-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-red-400 text-red-200 transition hover:bg-red-700" style="background-color:#dc2626!important;border-color:#f87171!important;color:#fff!important" title="<?= View::escape((string) ($field['removeLabel'] ?? 'Remove current image')) ?>" aria-label="<?= View::escape((string) ($field['removeLabel'] ?? 'Remove current image')) ?>">
                                             <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3" /></svg>
                                         </button>
-                                    </div>
-                                <?php endif; ?>
+                                </div>
                             </div>
                         <?php elseif (($field['type'] ?? 'text') === 'checkbox'): ?>
                             <label class="flex items-center gap-3 rounded-lg border border-green-800/80 bg-[#062f2d] px-4 py-3 text-sm text-slate-300">
@@ -69,9 +69,8 @@ use App\Core\View;
                             </div>
                         <?php endif; ?>
                     <?php endforeach; ?>
-                </div>
                 <?php if ($groupKey === 'print_signatures'): ?>
-                    <div class="mt-5 rounded-xl border border-green-800/60 bg-[#062f2d]/60 p-4">
+                    <div class="rounded-xl border border-green-800/60 bg-[#062f2d]/60 p-4 sm:col-start-2">
                         <p class="text-sm font-medium text-slate-300">Head teacher signature</p>
                         <?php if (!empty($values['head_teacher_signature'])): ?>
                             <img src="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $values['head_teacher_signature'])) ?>" alt="Current Head Teacher signature" class="mt-2 h-14 max-w-48 rounded border border-green-800/80 bg-white object-contain p-1">
@@ -81,10 +80,12 @@ use App\Core\View;
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
+                </div>
             </section>
         <?php endforeach; ?>
+        </div>
 
-        <div class="flex justify-end gap-3">
+        <div class="mt-6 flex justify-end gap-3">
             <a href="<?= Url::to('/dashboard') ?>" class="rounded-lg border border-slate-700 px-4 py-2.5 text-sm text-slate-300 hover:border-slate-500">Cancel</a>
             <button class="rounded-lg bg-teal-400 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-teal-300">Save settings</button>
         </div>

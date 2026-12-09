@@ -64,11 +64,22 @@ final class SchoolSettingController
                     'currency' => ['label' => 'Currency code', 'type' => 'text', 'max' => 10],
                     'school_footer' => ['label' => 'Footer text', 'type' => 'text', 'max' => 255],
                     'school_footer_url' => ['label' => 'Footer link', 'type' => 'text', 'max' => 255],
+                    'date_format' => [
+                        'label' => 'Date format',
+                        'type' => 'select',
+                        'default' => 'd-m-Y',
+                        'options' => [
+                            'd-m-Y' => 'DD-MM-YYYY (13-11-2026)',
+                            'd/m/Y' => 'DD/MM/YYYY (13/11/2026)',
+                            'Y-m-d' => 'YYYY-MM-DD (2026-11-13)',
+                            'M j, Y' => 'Month day, year (Nov 13, 2026)',
+                        ],
+                    ],
                 ],
             ],
             'display' => [
                 'title' => 'Display preferences',
-                'hint' => 'Choose how calendar dates appear and customize the dashboard colors for this campus.',
+                'hint' => 'Customize the dashboard colors for this campus.',
                 'fields' => [
                     'dashboard_color_scheme' => [
                         'label' => 'Dashboard color scheme',
@@ -95,17 +106,6 @@ final class SchoolSettingController
                     'dashboard_table_color' => ['label' => 'Table headers', 'type' => 'color', 'default' => '#087557'],
                     'dashboard_border_color' => ['label' => 'Borders', 'type' => 'color', 'default' => '#1b6b50'],
                     'dashboard_button_color' => ['label' => 'Buttons', 'type' => 'color', 'default' => '#062f2d'],
-                    'date_format' => [
-                        'label' => 'Date format',
-                        'type' => 'select',
-                        'default' => 'd-m-Y',
-                        'options' => [
-                            'd-m-Y' => 'DD-MM-YYYY (13-11-2026)',
-                            'd/m/Y' => 'DD/MM/YYYY (13/11/2026)',
-                            'Y-m-d' => 'YYYY-MM-DD (2026-11-13)',
-                            'M j, Y' => 'Month day, year (Nov 13, 2026)',
-                        ],
-                    ],
                 ],
             ],
             'print_signatures' => [
@@ -132,7 +132,7 @@ final class SchoolSettingController
     {
         $groups = self::groups();
         unset($groups['identity'], $groups['contact'], $groups['display'], $groups['print_signatures']);
-        $this->renderSettings($groups, 'School Settings', 'Academic defaults and admission form settings.', '/settings/school');
+        $this->renderSettings($groups, 'School Settings', 'Academic defaults and admission form settings.', '/settings/school', true);
     }
 
     public function identity(Request $request): void
@@ -142,15 +142,15 @@ final class SchoolSettingController
             'identity' => $groups['identity'],
             'contact' => $groups['contact'],
             'print_signatures' => $groups['print_signatures'],
-        ], 'School Identity', 'School name, contact details, logo, and signatures used on printed documents.', '/settings/identity');
+        ], 'School Identity', 'School name, contact details, logo, and signatures used on printed documents.', '/settings/identity', true);
     }
 
     public function display(Request $request): void
     {
-        $this->renderSettings(['display' => self::groups()['display']], 'Display Preferences', 'Choose date formatting and dashboard colors for this campus.', '/settings/display');
+        $this->renderSettings(['display' => self::groups()['display']], 'Display Preferences', 'Customize the dashboard colors for this campus.', '/settings/display', true);
     }
 
-    private function renderSettings(array $groups, string $title, string $description, string $formAction): void
+    private function renderSettings(array $groups, string $title, string $description, string $formAction, bool $wideLayout = false): void
     {
         Guard::requireAdmin();
         View::render('settings/school', [
@@ -160,6 +160,7 @@ final class SchoolSettingController
             'values' => $this->values(),
             'pageDescription' => $description,
             'formAction' => $formAction,
+            'wideLayout' => $wideLayout,
         ]);
     }
 
