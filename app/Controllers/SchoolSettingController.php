@@ -131,13 +131,18 @@ final class SchoolSettingController
     public function index(Request $request): void
     {
         $groups = self::groups();
-        unset($groups['identity'], $groups['display']);
-        $this->renderSettings($groups, 'School Settings', 'Contact, academic, print signature, and admission form settings.', '/settings/school');
+        unset($groups['identity'], $groups['contact'], $groups['display'], $groups['print_signatures']);
+        $this->renderSettings($groups, 'School Settings', 'Academic defaults and admission form settings.', '/settings/school');
     }
 
     public function identity(Request $request): void
     {
-        $this->renderSettings(['identity' => self::groups()['identity']], 'School Identity', 'School name, codes, logo, and institution details.', '/settings/identity');
+        $groups = self::groups();
+        $this->renderSettings([
+            'identity' => $groups['identity'],
+            'contact' => $groups['contact'],
+            'print_signatures' => $groups['print_signatures'],
+        ], 'School Identity', 'School name, contact details, logo, and signatures used on printed documents.', '/settings/identity');
     }
 
     public function display(Request $request): void
@@ -160,12 +165,12 @@ final class SchoolSettingController
 
     public function update(Request $request): void
     {
-        $this->save($request, ['contact', 'academic', 'print_signatures', 'modules'], '/settings/school');
+        $this->save($request, ['academic', 'modules'], '/settings/school');
     }
 
     public function updateIdentity(Request $request): void
     {
-        $this->save($request, ['identity'], '/settings/identity');
+        $this->save($request, ['identity', 'contact', 'print_signatures'], '/settings/identity');
     }
 
     public function updateDisplay(Request $request): void

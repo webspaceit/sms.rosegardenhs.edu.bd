@@ -30,11 +30,15 @@ final class MediaLibraryController
         $query = trim((string) $request->input('q', ''));
         $type = strtolower(trim((string) $request->input('type', 'all')));
         $folder = trim((string) $request->input('folder', 'all'));
+        $dateFilter = trim((string) $request->input('date', 'all'));
+        if ($dateFilter !== 'all' && !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $dateFilter)) $dateFilter = 'all';
+        $view = in_array($request->input('view', 'grid'), ['grid', 'list'], true) ? (string) $request->input('view', 'grid') : 'grid';
         $perPage = (int) $request->input('per_page', 25);
         if (!in_array($perPage, self::PER_PAGE_OPTIONS, true)) $perPage = 25;
-        $files = array_values(array_filter($allFiles, static function (array $file) use ($query, $type, $folder): bool {
+        $files = array_values(array_filter($allFiles, static function (array $file) use ($query, $type, $folder, $dateFilter): bool {
             if ($query !== '' && stripos($file['path'], $query) === false) return false;
             if ($folder !== 'all' && $file['folder'] !== $folder) return false;
+            if ($dateFilter !== 'all' && date('Y-m', $file['modified']) !== $dateFilter) return false;
             if ($type === 'images' && !str_starts_with($file['mime'], 'image/')) return false;
             if ($type === 'documents' && !in_array($file['extension'], ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'], true)) return false;
             if ($type === 'videos' && !str_starts_with($file['mime'], 'video/')) return false;
@@ -48,6 +52,12 @@ final class MediaLibraryController
         $visibleFiles = array_slice($files, ($page - 1) * $perPage, $perPage);
         $folders = array_values(array_unique(array_column($allFiles, 'folder')));
         sort($folders, SORT_NATURAL | SORT_FLAG_CASE);
+        $dateOptions = [];
+        foreach ($allFiles as $file) {
+            $month = date('Y-m', $file['modified']);
+            $dateOptions[$month] = date('F Y', $file['modified']);
+        }
+        krsort($dateOptions);
 
         View::render('media-library/index', [
             'title' => 'Media Library',
@@ -59,6 +69,9 @@ final class MediaLibraryController
             'query' => $query,
             'type' => $type,
             'folder' => $folder,
+            'dateFilter' => $dateFilter,
+            'dateOptions' => $dateOptions,
+            'view' => $view,
             'page' => $page,
             'pageCount' => $pageCount,
             'perPage' => $perPage,
@@ -207,7 +220,9 @@ final class MediaLibraryController
         $returnQuery = http_build_query([
             'q' => is_string($returnParams['q'] ?? null) ? substr($returnParams['q'], 0, 120) : '',
             'type' => in_array($returnParams['type'] ?? '', ['all', 'images', 'documents', 'videos', 'other'], true) ? $returnParams['type'] : 'all',
+            'date' => is_string($returnParams['date'] ?? null) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $returnParams['date']) ? $returnParams['date'] : 'all',
             'folder' => is_string($returnParams['folder'] ?? null) ? substr($returnParams['folder'], 0, 255) : 'all',
+            'view' => in_array($returnParams['view'] ?? '', ['grid', 'list'], true) ? $returnParams['view'] : 'grid',
             'per_page' => in_array((int) ($returnParams['per_page'] ?? 25), self::PER_PAGE_OPTIONS, true) ? (int) $returnParams['per_page'] : 25,
             'page' => max(1, (int) ($returnParams['page'] ?? 1)),
         ]);
@@ -269,7 +284,9 @@ final class MediaLibraryController
         $returnQuery = http_build_query([
             'q' => is_string($params['q'] ?? null) ? substr($params['q'], 0, 120) : '',
             'type' => in_array($params['type'] ?? '', ['all', 'images', 'documents', 'videos', 'other'], true) ? $params['type'] : 'all',
+            'date' => is_string($params['date'] ?? null) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $params['date']) ? $params['date'] : 'all',
             'folder' => is_string($params['folder'] ?? null) ? substr($params['folder'], 0, 255) : 'all',
+            'view' => in_array($params['view'] ?? '', ['grid', 'list'], true) ? $params['view'] : 'grid',
             'per_page' => in_array((int) ($params['per_page'] ?? 25), self::PER_PAGE_OPTIONS, true) ? (int) $params['per_page'] : 25,
             'page' => max(1, (int) ($params['page'] ?? 1)),
         ]);
