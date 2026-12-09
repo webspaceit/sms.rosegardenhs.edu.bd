@@ -563,6 +563,10 @@ final class Crud
             if (!empty($field['unique']) && isset($data[$name]) && $data[$name] !== null && (string) $data[$name] !== '') {
                 $sql = 'SELECT id FROM ' . $this->table() . ' WHERE ' . $name . ' = :unique_value';
                 $bindings = ['unique_value' => $data[$name]];
+                if (($field['uniqueScope'] ?? '') === 'branch' && ($branch = $this->branchScope($this->table())) !== null) {
+                    $sql .= ' AND branch_id = :unique_branch_id';
+                    $bindings['unique_branch_id'] = $branch['id'];
+                }
                 if ($existing !== null && isset($existing['id'])) {
                     $sql .= ' AND id <> :existing_id';
                     $bindings['existing_id'] = (int) $existing['id'];

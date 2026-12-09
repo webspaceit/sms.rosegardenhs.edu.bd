@@ -31,7 +31,7 @@ final class FeeHead
                     'one-time' => 'One time',
                 ]],
                 ['name' => 'is_optional', 'label' => 'Optional', 'type' => 'checkbox', 'checkboxLabel' => 'Students may opt out of this fee', 'default' => 0],
-                ['name' => 'sort_order', 'label' => 'Sort order', 'type' => 'number', 'default' => 0],
+                ['name' => 'sort_order', 'label' => 'Sort order', 'type' => 'number', 'default' => 0, 'unique' => true, 'uniqueScope' => 'branch', 'uniqueMessage' => 'This order is already used by another fee head in this campus.'],
             ],
             'search' => ['name'],
             'order' => 'sort_order ASC, name ASC',
