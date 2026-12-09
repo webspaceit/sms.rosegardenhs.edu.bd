@@ -17,6 +17,12 @@ $field = static fn (mixed $value): string => ($value !== null && trim((string) $
     .admission-slip-page{max-width:900px;margin:0 auto;color:#e2f5ec}
     .admission-slip-actions{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.25rem}
     .admission-slip-paper{background:#fff;color:#17211c;border:1px solid #aab8b0;border-radius:12px;padding:34px;box-shadow:0 18px 48px rgba(0,0,0,.2)}
+    .admission-slip-paper,.admission-slip-paper *{color:#17211c!important}
+    .dashboard-shell[data-dashboard-theme="custom"] main .admission-slip-paper :not(svg):not(path):not(input):not(select):not(textarea):not(option){color:#17211c!important}
+    .admission-slip-paper .admission-slip-school h2,.admission-slip-paper .admission-slip-table .admission-slip-table-section th{color:#064e3b!important}
+    .dashboard-shell[data-dashboard-theme="custom"] main .admission-slip-paper .admission-slip-school h2,.dashboard-shell[data-dashboard-theme="custom"] main .admission-slip-paper .admission-slip-table .admission-slip-table-section th{color:#064e3b!important}
+    .admission-slip-paper .admission-slip-table .admission-slip-table-section span{color:#fff!important}
+    .dashboard-shell[data-dashboard-theme="custom"] main .admission-slip-paper .admission-slip-table .admission-slip-table-section span{color:#fff!important}
     .admission-slip-school{display:flex;align-items:center;gap:18px;text-align:center;border-bottom:2px solid #0b6d50;padding-bottom:18px}
     .admission-slip-school img{width:70px;height:70px;object-fit:contain;flex:none}
     .admission-slip-school-copy{flex:1}.admission-slip-school h2{font-size:25px;line-height:1.2;font-weight:800;color:#064e3b}.admission-slip-school p{margin-top:4px;font-size:12px;color:#475569}
