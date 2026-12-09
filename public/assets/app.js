@@ -431,11 +431,11 @@
     const trash = document.createElement('button');
     trash.type = 'button';
     trash.hidden = !currentLink && !input.files?.length;
-    trash.className = 'student-photo-delete-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-red-400 text-white transition hover:bg-red-700';
+    trash.className = 'student-photo-delete-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-red-400 text-red-200 transition hover:bg-red-700';
     trash.style.cssText = 'background-color:#dc2626!important;border-color:#f87171!important;color:#fff!important';
     trash.title = 'Remove image';
     trash.setAttribute('aria-label', 'Remove image');
-    trash.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 2-.9 12H5.9L5 6m4 4v5m6-5v5"/></svg>';
+    trash.innerHTML = '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 2-.9 12H5.9L5 6m4 4v5m6-5v5"/></svg>';
     row.append(preview, trash);
 
     input.addEventListener('change', () => {
