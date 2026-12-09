@@ -84,7 +84,7 @@ $portalRole = (string) ($portalUser['role'] ?? '');
             <span class="text-sm"><?= View::escape($toast['message']) ?></span>
             <button type="button" onclick="this.parentElement.remove()" class="ml-2 text-emerald-100/50 hover:text-white" aria-label="Dismiss">×</button>
         </div>
-        <script>setTimeout(()=>document.getElementById('app-toast')?.remove(),3000)</script>
+<script>setTimeout(()=>document.getElementById('app-toast')?.remove(),7000)</script>
     <?php endif; ?>
 </body>
 </html>

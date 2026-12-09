@@ -80,7 +80,7 @@
   });
 
   document.querySelectorAll('#app-toast[data-autodismiss-ms]').forEach((toast) => {
-    window.setTimeout(() => toast.remove(), Number(toast.dataset.autodismissMs) || 3000);
+        window.setTimeout(() => toast.remove(), Number(toast.dataset.autodismissMs) || 7000);
   });
 
   const progressStyle = document.createElement('style');
@@ -108,7 +108,7 @@
     dismiss.addEventListener('click', () => toast.remove());
     toast.append(icon, text, dismiss);
     document.body.append(toast);
-    window.setTimeout(() => toast.remove(), 3000);
+    window.setTimeout(() => toast.remove(), 7000);
   }
 
   function confirmInToast(message, onConfirm, options = {}) {
