@@ -50,8 +50,12 @@ use App\Core\View;
                             </div>
                         <?php elseif (($field['type'] ?? 'text') === 'color'): ?>
                             <div>
-                                <label for="setting-<?= View::escape($key) ?>" class="mb-1.5 block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
-                                <input id="setting-<?= View::escape($key) ?>" type="color" name="<?= View::escape($key) ?>" value="<?= View::escape($values[$key] ?? (string) ($field['default'] ?? '#34d399')) ?>" class="h-11 w-full cursor-pointer rounded-lg border border-green-800/80 bg-[#062f2d] p-1.5">
+                                <?php $defaultColor = (string) ($field['default'] ?? '#34d399'); ?>
+                                <div class="mb-1.5 flex items-center justify-between gap-3">
+                                    <label for="setting-<?= View::escape($key) ?>" class="block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
+                                    <button type="button" data-reset-color="setting-<?= View::escape($key) ?>" data-default-color="<?= View::escape($defaultColor) ?>" class="shrink-0 rounded-md border border-green-100/15 px-2.5 py-1 text-xs font-medium text-green-100/75 transition hover:border-emerald-300/40 hover:bg-emerald-300/10 hover:text-white">Restore default</button>
+                                </div>
+                                <input id="setting-<?= View::escape($key) ?>" type="color" name="<?= View::escape($key) ?>" value="<?= View::escape($values[$key] ?? $defaultColor) ?>" class="h-11 w-full cursor-pointer rounded-lg border border-green-800/80 bg-[#062f2d] p-1.5">
                                 <p class="mt-1 text-xs text-slate-500"><?= View::escape((string) ($field['hint'] ?? 'Choose a color.')) ?></p>
                             </div>
                         <?php else: ?>

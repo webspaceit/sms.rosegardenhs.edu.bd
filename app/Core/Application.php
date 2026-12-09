@@ -310,6 +310,7 @@ final class Application
         $router->post('/settings/display', [$schoolSettings, 'updateDisplay']);
         $router->get('/settings/school', [$schoolSettings, 'index']);
         $router->get('/media-library', [$mediaLibrary, 'index']);
+        $router->get('/media-library/picker', [$mediaLibrary, 'picker']);
         $router->post('/media-library/delete', [$mediaLibrary, 'delete']);
         $router->post('/media-library/delete-selected', [$mediaLibrary, 'deleteSelected']);
         $router->get('/audit-logs', [$auditLogs, 'index']);

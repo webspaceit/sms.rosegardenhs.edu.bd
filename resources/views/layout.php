@@ -371,9 +371,9 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-confirm-polish') ?>" defer></script>
+    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-color-default-buttons') ?>" defer></script>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased" data-media-library-picker="<?= in_array((string) ($appUser['role'] ?? ''), ['admin', 'superadmin'], true) ? 'true' : 'false' ?>" data-media-library-picker-url="<?= View::escape(\App\Core\Url::to('/media-library/picker')) ?>">
     <?php if ($appUser !== null && empty($publicPage)): ?>
     <div class="dashboard-shell min-h-screen lg:flex" data-dashboard-theme="<?= View::escape($dashboardTheme) ?>" style="--dash-custom-accent:<?= View::escape($dashboardCustomColor) ?>;--dash-custom-font:<?= View::escape($dashboardCustomFontColor) ?>;--dash-custom-page:<?= View::escape($dashboardCustomColors['page'] ?? '#073D30') ?>;--dash-custom-sidebar:<?= View::escape($dashboardCustomColors['sidebar'] ?? '#064039') ?>;--dash-custom-surface:<?= View::escape($dashboardCustomColors['surface'] ?? '#0B3425') ?>;--dash-custom-control:<?= View::escape($dashboardCustomColors['control'] ?? '#062F2D') ?>;--dash-custom-table:<?= View::escape($dashboardCustomColors['table'] ?? '#087557') ?>;--dash-custom-border:<?= View::escape($dashboardCustomColors['border'] ?? '#1B6B50') ?>;--dash-custom-button:<?= View::escape($dashboardCustomColors['button'] ?? '#062F2D') ?>">
         <?php require BASE_PATH . '/resources/views/partials/sidebar.php'; ?>

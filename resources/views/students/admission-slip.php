@@ -6,6 +6,10 @@ use App\Core\Url;
 use App\Core\View;
 
 $schoolName = trim((string) ($schoolSettings['school_name'] ?? '')) ?: 'WSIT School';
+$schoolLogo = trim((string) ($schoolSettings['school_logo'] ?? ''));
+$schoolLogoUrl = $schoolLogo !== ''
+    ? Url::to('/uploads/file?path=' . rawurlencode($schoolLogo))
+    : Url::to('/favicon.png');
 $admissionDate = !empty($student['admission_date']) ? DateFormatter::format((string) $student['admission_date']) : DateFormatter::format((string) $student['created_at']);
 $field = static fn (mixed $value): string => ($value !== null && trim((string) $value) !== '') ? View::escape($value) : '—';
 ?>
@@ -40,7 +44,7 @@ $field = static fn (mixed $value): string => ($value !== null && trim((string) $
     </div>
     <main class="admission-slip-paper">
         <header class="admission-slip-school">
-            <img src="<?= Url::to('/favicon.png') ?>" alt="School logo">
+            <img src="<?= View::escape($schoolLogoUrl) ?>" alt="School logo">
             <div class="admission-slip-school-copy"><h2><?= View::escape($schoolName) ?></h2><?php if (!empty($schoolSettings['school_name_bn'])): ?><p><?= View::escape($schoolSettings['school_name_bn']) ?></p><?php endif; ?><p><?= $field($schoolSettings['school_address'] ?? '') ?><?= !empty($schoolSettings['school_phone']) ? ' · ' . View::escape($schoolSettings['school_phone']) : '' ?></p></div>
         </header>
         <div class="admission-slip-title"><h1>Student Admission Slip</h1><p>Keep this slip for your admission record.</p></div>

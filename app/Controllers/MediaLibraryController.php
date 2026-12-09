@@ -66,6 +66,24 @@ final class MediaLibraryController
         ]);
     }
 
+    public function picker(Request $request): void
+    {
+        Guard::requireAdmin();
+        $files = array_map(static fn (array $file): array => [
+            'name' => $file['name'],
+            'path' => $file['path'],
+            'folder' => $file['folder'],
+            'extension' => $file['extension'],
+            'mime' => $file['mime'],
+            'size' => $file['size'],
+            'url' => Url::to('/uploads/file?path=' . rawurlencode($file['path'])),
+        ], $this->files());
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode(['files' => $files], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
+
     public function delete(Request $request): void
     {
         Guard::requireAdmin();

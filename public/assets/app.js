@@ -66,6 +66,147 @@
 
   initializeDatePickers();
 
+  function initializeMediaLibraryPickers(root = document) {
+    if (document.body?.dataset.mediaLibraryPicker !== 'true') return;
+    const pickerUrl = document.body.dataset.mediaLibraryPickerUrl;
+    if (!pickerUrl) return;
+
+    let dialog = document.getElementById('media-library-picker-dialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'media-library-picker-dialog';
+      dialog.className = 'w-[min(58rem,calc(100vw-2rem))] max-h-[min(80vh,52rem)] overflow-hidden rounded-2xl border border-emerald-200/15 bg-[#082b23] p-0 text-slate-100 shadow-2xl backdrop:bg-slate-950/70';
+      dialog.innerHTML = '<div class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4"><div><h2 class="text-lg font-semibold text-white">Choose from Media Library</h2><p class="mt-1 text-sm text-slate-400">Select a file already stored on the server.</p></div><button type="button" data-media-picker-close aria-label="Close" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/5">×</button></div><div class="grid gap-3 border-b border-white/10 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_12rem]"><input type="search" data-media-picker-search placeholder="Search file name or folder" class="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white placeholder:text-slate-500"><select data-media-picker-type class="w-full rounded-lg border border-white/10 bg-[#062f2d] px-3 py-2.5 text-sm text-white"><option value="all">All compatible files</option><option value="images">Images</option><option value="documents">Documents</option><option value="videos">Videos</option><option value="other">Other files</option></select></div><div data-media-picker-status class="px-5 py-3 text-sm text-slate-400" role="status">Loading files…</div><div data-media-picker-grid class="grid max-h-[55vh] grid-cols-2 gap-3 overflow-y-auto px-5 pb-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"></div><div class="flex justify-end border-t border-white/10 bg-black/10 px-5 py-3"><button type="button" data-media-picker-close class="rounded-lg border border-white/15 px-4 py-2 text-sm text-slate-300 hover:bg-white/5">Close</button></div>';
+      document.body.append(dialog);
+      dialog.querySelectorAll('[data-media-picker-close]').forEach((button) => button.addEventListener('click', () => dialog.close()));
+      dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+    }
+
+    const accepts = (input, file) => {
+      const accepted = (input.accept || '').split(',').map((part) => part.trim().toLowerCase()).filter(Boolean);
+      if (accepted.length === 0) return true;
+      const extension = `.${(file.extension || '').toLowerCase()}`;
+      return accepted.some((rule) => rule === extension || (rule.endsWith('/*') && file.mime.startsWith(rule.slice(0, -1))) || rule === file.mime.toLowerCase());
+    };
+
+    let targetInput = null;
+    let files = [];
+    const search = dialog.querySelector('[data-media-picker-search]');
+    const type = dialog.querySelector('[data-media-picker-type]');
+    const status = dialog.querySelector('[data-media-picker-status]');
+    const grid = dialog.querySelector('[data-media-picker-grid]');
+    const render = () => {
+      const query = search.value.trim().toLowerCase();
+      const mode = type.value;
+      const shown = files.filter((file) => {
+        if (!accepts(targetInput, file)) return false;
+        const image = file.mime.startsWith('image/');
+        const video = file.mime.startsWith('video/');
+        const documentFile = ['pdf','doc','docx','xls','xlsx','ppt','pptx','txt'].includes(file.extension);
+        if (mode === 'images' && !image) return false;
+        if (mode === 'videos' && !video) return false;
+        if (mode === 'documents' && !documentFile) return false;
+        if (mode === 'other' && (image || video || documentFile)) return false;
+        return !query || `${file.name} ${file.path} ${file.folder}`.toLowerCase().includes(query);
+      });
+      grid.replaceChildren();
+      status.textContent = shown.length ? `${shown.length} file${shown.length === 1 ? '' : 's'} available` : 'No compatible files found.';
+      shown.forEach((file) => {
+        const choose = document.createElement('button');
+        choose.type = 'button';
+        choose.className = 'group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[.03] text-left transition hover:border-emerald-300/40 hover:bg-emerald-300/[.06] focus:outline-none focus:ring-2 focus:ring-emerald-300/50';
+        const preview = document.createElement('div');
+        preview.className = 'grid h-28 place-items-center overflow-hidden bg-black/20';
+        if (file.mime.startsWith('image/')) {
+          const image = document.createElement('img');
+          image.src = file.url;
+          image.alt = '';
+          image.loading = 'lazy';
+          image.className = 'h-full w-full object-contain p-2';
+          preview.append(image);
+        } else {
+          const badge = document.createElement('span');
+          badge.className = 'rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold uppercase tracking-wider text-emerald-100';
+          badge.textContent = file.extension || 'FILE';
+          preview.append(badge);
+        }
+        const details = document.createElement('span');
+        details.className = 'block min-w-0 p-2.5';
+        const name = document.createElement('span');
+        name.className = 'block truncate text-xs font-medium text-slate-100';
+        name.textContent = file.name;
+        const folder = document.createElement('span');
+        folder.className = 'mt-1 block truncate text-[11px] text-slate-500';
+        folder.textContent = file.folder;
+        details.append(name, folder);
+        choose.append(preview, details);
+        choose.addEventListener('click', async () => {
+          choose.disabled = true;
+          status.textContent = 'Loading selected file…';
+          try {
+            const response = await fetch(file.url, { credentials: 'same-origin' });
+            if (!response.ok) throw new Error(response.status === 403 ? 'You do not have access to this file.' : 'Could not load this file from the server.');
+            const blob = await response.blob();
+            const selected = new File([blob], file.name, { type: blob.type || file.mime, lastModified: file.modified ? file.modified * 1000 : Date.now() });
+            const transfer = new DataTransfer();
+            transfer.items.add(selected);
+            targetInput.files = transfer.files;
+            targetInput.dispatchEvent(new Event('change', { bubbles: true }));
+            dialog.close();
+          } catch (error) {
+            showToast(error.message || 'Could not select this file.');
+            choose.disabled = false;
+            status.textContent = 'Choose another file or check file access.';
+          }
+        });
+        grid.append(choose);
+      });
+    };
+    search.oninput = render;
+    type.onchange = render;
+
+    root.querySelectorAll('input[type="file"]:not([data-no-media-picker])').forEach((input) => {
+      if (input.dataset.mediaPickerReady === 'true' || /\.csv|text\/csv/i.test(input.accept || '')) return;
+      input.dataset.mediaPickerReady = 'true';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-emerald-300/25 bg-emerald-400/10 px-3 py-2 text-xs font-medium text-emerald-100 transition hover:border-emerald-200/50 hover:bg-emerald-400/15';
+      button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 21"/></svg><span>Choose from Media Library</span>';
+      button.addEventListener('click', async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        targetInput = input;
+        files = [];
+        grid.replaceChildren();
+        status.textContent = 'Loading files…';
+        type.value = 'all';
+        search.value = '';
+        dialog.showModal();
+        try {
+          const response = await fetch(pickerUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+          if (!response.ok) throw new Error('Could not load the Media Library.');
+          const result = await response.json();
+          files = Array.isArray(result.files) ? result.files : [];
+          render();
+        } catch (error) {
+          status.textContent = error.message || 'Could not load the Media Library.';
+        }
+      });
+      const parent = input.parentElement;
+      const parentIsFlex = parent && getComputedStyle(parent).display.includes('flex');
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex min-w-0 items-center gap-2';
+      wrapper.style.flex = parentIsFlex ? '1 1 14rem' : 'none';
+      wrapper.style.width = parentIsFlex ? 'auto' : '100%';
+      input.classList.remove('w-full');
+      input.classList.add('min-w-0', 'flex-1');
+      input.parentNode.insertBefore(wrapper, input);
+      wrapper.append(input, button);
+    });
+  }
+
+  initializeMediaLibraryPickers();
+
   function setRequiredSelectMessage(field) {
     if (!(field instanceof HTMLSelectElement) || !field.required || !field.validity.valueMissing) return;
     const label = field.labels?.[0];
@@ -77,6 +218,16 @@
   document.addEventListener('invalid', event => setRequiredSelectMessage(event.target), true);
   document.addEventListener('change', event => {
     if (event.target instanceof HTMLSelectElement) event.target.setCustomValidity('');
+  });
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-reset-color]');
+    if (!button) return;
+    const color = document.getElementById(button.dataset.resetColor);
+    if (!(color instanceof HTMLInputElement) || color.type !== 'color') return;
+    color.value = button.dataset.defaultColor || '#34d399';
+    color.dispatchEvent(new Event('input', { bubbles: true }));
+    color.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
   document.querySelectorAll('#app-toast[data-autodismiss-ms]').forEach((toast) => {
@@ -295,6 +446,7 @@
     runInsertedScripts(document.body);
     addMissingSerialColumns();
     initializeDatePickers(document.body);
+    initializeMediaLibraryPickers(document.body);
   }
 
   async function loadPage(url, { method = 'GET', body = undefined, push = true, scroll = true } = {}) {
