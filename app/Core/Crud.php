@@ -35,6 +35,8 @@ final class Crud
     public function index(Request $request): void
     {
         $this->guardView();
+        $beforeIndex = $this->module['beforeIndex'] ?? null;
+        if (is_callable($beforeIndex)) $beforeIndex();
 
         $search = trim((string) $request->input('q', ''));
         $page = max(1, (int) $request->input('page', 1));
