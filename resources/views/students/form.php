@@ -115,11 +115,9 @@ $studentPhotoRequired = empty($student['photo']) && empty($wizardFiles['photo'])
                         <div id="student-photo-current" class="h-[38px] w-[38px] shrink-0 overflow-hidden rounded-lg border border-green-100/20 bg-slate-900 <?= $photoPreviewUrl === '' ? 'hidden' : '' ?>">
                             <img id="student-photo-preview" src="<?= View::escape($photoPreviewUrl) ?>" data-original-src="<?= View::escape($photoPreviewUrl) ?>" alt="Student photo thumbnail" class="h-full w-full object-cover">
                         </div>
-                        <?php if (!empty($student['photo'])): ?>
-                            <button type="button" id="student-photo-delete" class="student-photo-delete-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-red-400 text-red-200 transition hover:bg-red-700" style="background-color:#dc2626!important;border-color:#f87171!important;color:#fff!important" title="Delete photo from server when saved" aria-label="Delete student photo from server when saved">
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 2-.9 12H5.9L5 6m4 4v5m6-5v5"/></svg>
-                            </button>
-                        <?php endif; ?>
+                        <button type="button" id="student-photo-delete" <?= $photoPreviewUrl === '' ? 'hidden' : '' ?> class="student-photo-delete-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-red-400 text-red-200 transition hover:bg-red-700" style="background-color:#dc2626!important;border-color:#f87171!important;color:#fff!important" title="Clear selected or delete current photo" aria-label="Clear selected or delete current photo">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 2-.9 12H5.9L5 6m4 4v5m6-5v5"/></svg>
+                        </button>
                     </div>
                     <span class="mt-1 block text-xs text-slate-400">Max 300 × 300 px; saved as JPG.</span>
                     <?php if (!$editing && !empty($wizardFiles['photo'])): ?><span class="wizard-file-saved mt-1 block text-xs text-green-300">Photo saved for this admission.</span><?php endif; ?>
@@ -563,6 +561,7 @@ $studentPhotoRequired = empty($student['photo']) && empty($wizardFiles['photo'])
     const removalPending = Boolean(studentPhotoRemoveField?.checked);
     if (removalPending && !replacementSelected) {
       studentPhotoPreviewFrame?.classList.add('hidden');
+      if (studentPhotoDeleteButton) studentPhotoDeleteButton.hidden = false;
       studentPhotoInput.required = true;
       if (studentPhotoStatus) studentPhotoStatus.textContent = 'Photo marked for deletion when saved. Upload a replacement photo before saving.';
       if (studentPhotoDeleteButton) {
@@ -592,12 +591,22 @@ $studentPhotoRequired = empty($student['photo']) && empty($wizardFiles['photo'])
       if (studentPhotoStatus) studentPhotoStatus.textContent = '';
     }
     if (studentPhotoDeleteButton) {
-      studentPhotoDeleteButton.title = 'Delete photo from server when saved';
-      studentPhotoDeleteButton.setAttribute('aria-label', 'Delete student photo from server when saved');
+      const hasPreview = replacementSelected || Boolean(studentPhotoPreview.dataset.originalSrc);
+      studentPhotoDeleteButton.hidden = !hasPreview;
+      studentPhotoDeleteButton.title = replacementSelected ? 'Clear selected replacement photo' : 'Delete photo from server when saved';
+      studentPhotoDeleteButton.setAttribute('aria-label', replacementSelected ? 'Clear selected replacement photo' : 'Delete student photo from server when saved');
       studentPhotoDeleteButton.innerHTML = '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 2-.9 12H5.9L5 6m4 4v5m6-5v5"/></svg>';
     }
   };
   studentPhotoDeleteButton?.addEventListener('click', () => {
+    if (studentPhotoInput?.files.length) {
+      studentPhotoInput.value = '';
+      if (temporaryStudentPhotoUrl) URL.revokeObjectURL(temporaryStudentPhotoUrl);
+      temporaryStudentPhotoUrl = '';
+      if (studentPhotoRemoveField) studentPhotoRemoveField.checked = false;
+      renderStudentPhotoState();
+      return;
+    }
     if (!studentPhotoRemoveField) return;
     studentPhotoRemoveField.checked = !studentPhotoRemoveField.checked;
     renderStudentPhotoState();
