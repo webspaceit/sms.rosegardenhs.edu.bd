@@ -20,6 +20,7 @@ final class Teacher
             'title' => 'Teachers',
             'singular' => 'teacher',
             'createLabel' => 'Add New Teacher',
+            'secondaryHeaderAction' => ['url' => '/teachers/import', 'label' => 'Import teachers'],
             'formFullWidth' => true,
             'formColumns' => 4,
             'detailRoute' => '/teachers/view',
@@ -124,6 +125,7 @@ final class Teacher
                 ['name' => 'shift_id', 'label' => 'Shift', 'type' => 'select', 'options' => static fn (): array => Catalogue::shifts(), 'hint' => 'Optional. Assign the teacher to a school shift for filtering and staff organization.'],
                 ['name' => 'phone', 'label' => 'Phone', 'type' => 'tel', 'max' => 14],
                 ['name' => 'email', 'label' => 'Email', 'type' => 'text', 'max' => 190],
+                ['name' => 'expertise_subject', 'label' => 'Expertise subject(s)', 'type' => 'text', 'max' => 255, 'placeholder' => 'e.g. English, Mathematics'],
                 ['name' => 'gender', 'label' => 'Gender', 'type' => 'select', 'options' => ['Male' => 'Male', 'Female' => 'Female', 'Other' => 'Other']],
                 ['name' => 'date_of_birth', 'label' => 'Date of birth', 'type' => 'date', 'displayFormat' => 'd-F-Y'],
                 ['name' => 'blood_group', 'label' => 'Blood Group', 'type' => 'select', 'options' => [
@@ -161,7 +163,7 @@ final class Teacher
                 ['name' => 'address', 'label' => 'Address', 'type' => 'textarea', 'rows' => 2, 'wide' => false, 'widthClass' => 'xl:col-span-2'],
                 ['name' => 'teacher_cv', 'label' => 'CV (PDF)', 'type' => 'file', 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-cvs', 'extensions' => ['pdf'], 'maxBytes' => 5242880, 'hint' => 'PDF only · maximum 5 MB.', 'widthClass' => 'xl:col-span-2'],
             ],
-            'search' => ['t.name', 't.employee_id', 'd.name', 'dept.name', 'sh.name'],
+            'search' => ['t.name', 't.employee_id', 't.expertise_subject', 'd.name', 'dept.name', 'sh.name'],
             'filters' => [
                 ['name' => 'department_id', 'label' => 'Department', 'column' => 't.department_id', 'options' => static fn (): array => Catalogue::departments()],
                 ['name' => 'designation_id', 'label' => 'Designation', 'column' => 't.designation_id', 'options' => static fn (): array => Catalogue::designations()],

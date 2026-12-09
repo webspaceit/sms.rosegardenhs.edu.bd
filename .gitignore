@@ -7,5 +7,6 @@
 /storage/backups/*.sql
 /storage/backups/teacher-profile-photos-2026-12-08.zip
 /storage/uploads/*
+/storage/teacher-import/
 /storage/sessions/*
 !/storage/sessions/.gitkeep

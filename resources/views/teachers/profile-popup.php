@@ -114,6 +114,7 @@ if (!empty($teacher['joining_date'])) {
                         'National ID (NID)' => $teacher['nid'] ?? null,
                         'Designation' => $teacher['designation_name'] ?? null,
                         'Department' => $teacher['department_name'] ?? null,
+                        'Expertise subject(s)' => $teacher['expertise_subject'] ?? null,
                         'Shift' => $teacher['shift_name'] ?? null,
                         'Phone' => $teacher['phone'] ?? null,
                         'Email' => $teacher['email'] ?? null,

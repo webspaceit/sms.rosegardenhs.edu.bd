@@ -89,6 +89,13 @@ final class Catalogue
                 $options[$idsByName[$name]] = $name;
             }
         }
+        $custom = Database::connection()->prepare(
+            'SELECT id, name FROM designations WHERE branch_id = ? AND is_active = 1 AND name NOT IN (' . $placeholders . ') ORDER BY name'
+        );
+        $custom->execute([$branchId, ...self::TEACHER_DESIGNATIONS]);
+        foreach ($custom->fetchAll() as $row) {
+            $options[(int) $row['id']] = (string) $row['name'];
+        }
         return $options;
     }
 

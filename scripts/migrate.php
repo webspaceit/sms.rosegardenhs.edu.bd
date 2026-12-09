@@ -195,6 +195,7 @@ $columns = [
         'shift_id' => 'BIGINT UNSIGNED NULL AFTER department_id',
         'teacher_signature' => 'VARCHAR(255) NULL AFTER photo',
         'teacher_cv' => 'VARCHAR(255) NULL AFTER teacher_signature',
+        'expertise_subject' => 'VARCHAR(255) NULL AFTER teacher_cv',
     ],
     'academic_report_marks' => [
         'obtained' => 'SMALLINT UNSIGNED NOT NULL DEFAULT 0 AFTER ca_marks',

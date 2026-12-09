@@ -363,6 +363,7 @@ CREATE TABLE IF NOT EXISTS teachers (
     photo VARCHAR(255) NULL,
     teacher_signature VARCHAR(255) NULL,
     teacher_cv VARCHAR(255) NULL,
+    expertise_subject VARCHAR(255) NULL,
     user_id BIGINT UNSIGNED NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NULL,

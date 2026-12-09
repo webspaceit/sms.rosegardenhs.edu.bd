@@ -30,6 +30,7 @@ use App\Controllers\SmsController;
 use App\Controllers\StudentImportController;
 use App\Controllers\TimetableController;
 use App\Controllers\TeacherProfileController;
+use App\Controllers\TeacherImportController;
 use App\Controllers\UploadController;
 use App\Controllers\FeeGenerationController;
 use App\Controllers\UserController;
@@ -199,6 +200,10 @@ final class Application
         // People and academic
         $teachers = new Crud(Teacher::module());
         $this->crud($router, $teachers, '/teachers');
+        $teacherImport = new TeacherImportController();
+        $router->get('/teachers/import', [$teacherImport, 'show']);
+        $router->get('/teachers/import/example', [$teacherImport, 'example']);
+        $router->post('/teachers/import', [$teacherImport, 'store']);
         $router->post('/teachers/delete-selected', [$teachers, 'deleteSelected']);
         $router->get('/teachers/view', [new TeacherProfileController(), 'show']);
         $this->crud($router, new Crud(Designation::module()), '/designations');
