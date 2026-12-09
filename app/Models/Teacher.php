@@ -15,8 +15,10 @@ final class Teacher
     public static function module(): array
     {
         $searchColumns = ['t.name', 't.employee_id'];
+        $hasExpertiseColumn = false;
         try {
             if (Database::read()->query("SHOW COLUMNS FROM teachers LIKE 'expertise_subject'")->fetch()) {
+                $hasExpertiseColumn = true;
                 $searchColumns[] = 't.expertise_subject';
             }
         } catch (\Throwable) {
@@ -115,7 +117,7 @@ final class Teacher
                 ['name' => 'joining_date', 'label' => 'Joined', 'dateFormat' => 'd-F-Y', 'wrap' => true, 'wrapWidth' => 90],
                 ['name' => 'photo', 'label' => 'Photo', 'format' => 'image', 'avatarFallback' => true, 'nowrap' => true, 'align' => 'center', 'compact' => true],
             ],
-            'fields' => [
+            'fields' => array_values(array_filter([
                 [
                     'name' => 'employee_id',
                     'label' => 'Employee ID',
@@ -172,7 +174,7 @@ final class Teacher
                 ['name' => 'teacher_signature', 'label' => 'Signature', 'type' => 'file', 'image' => true, 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-signatures', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'maxBytes' => 2097152, 'hint' => 'Optional. Upload a clear signature image (JPG, PNG, or WebP · maximum 2 MB).'],
                 ['name' => 'address', 'label' => 'Address', 'type' => 'textarea', 'rows' => 2, 'wide' => false, 'widthClass' => 'xl:col-span-2'],
                 ['name' => 'teacher_cv', 'label' => 'CV (PDF)', 'type' => 'file', 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-cvs', 'extensions' => ['pdf'], 'maxBytes' => 5242880, 'hint' => 'PDF only · maximum 5 MB.', 'widthClass' => 'xl:col-span-2'],
-            ],
+            ], static fn (array $field): bool => $hasExpertiseColumn || ($field['name'] ?? '') !== 'expertise_subject')),
             'search' => $searchColumns,
             'filters' => [
                 ['name' => 'department_id', 'label' => 'Department', 'column' => 't.department_id', 'options' => static fn (): array => Catalogue::departments()],

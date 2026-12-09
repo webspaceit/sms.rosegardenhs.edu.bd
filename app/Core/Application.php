@@ -317,8 +317,10 @@ final class Application
         $router->get('/settings/school', [$schoolSettings, 'index']);
         $router->get('/media-library', [$mediaLibrary, 'index']);
         $router->get('/media-library/picker', [$mediaLibrary, 'picker']);
+        $router->post('/media-library/upload', [$mediaLibrary, 'upload']);
         $router->post('/media-library/delete', [$mediaLibrary, 'delete']);
         $router->post('/media-library/delete-selected', [$mediaLibrary, 'deleteSelected']);
+        $router->post('/media-library/picker/delete-images', [$mediaLibrary, 'deletePickerImages']);
         $router->get('/audit-logs', [$auditLogs, 'index']);
         $router->post('/branches/active', [$branchContext, 'switch']);
         $router->post('/settings/school', [$schoolSettings, 'update']);

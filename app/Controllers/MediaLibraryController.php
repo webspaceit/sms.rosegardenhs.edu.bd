@@ -84,6 +84,122 @@ final class MediaLibraryController
         exit;
     }
 
+    public function upload(Request $request): void
+    {
+        Guard::requireAdmin();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        if (!Csrf::verify($request)) {
+            http_response_code(419);
+            echo json_encode(['error' => 'Your session expired. Refresh the page and try again.']);
+            exit;
+        }
+        $file = $_FILES['file'] ?? null;
+        if (!is_array($file) || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Choose a file to upload.']);
+            exit;
+        }
+        if ((int) ($file['size'] ?? 0) < 1 || (int) $file['size'] > 25 * 1024 * 1024) {
+            http_response_code(413);
+            echo json_encode(['error' => 'Files must be smaller than 25 MB.']);
+            exit;
+        }
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file((string) $file['tmp_name']) ?: '';
+        $extensions = [
+            'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif',
+            'application/pdf' => 'pdf', 'text/plain' => 'txt', 'application/msword' => 'doc',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+            'application/vnd.ms-excel' => 'xls', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+            'application/vnd.ms-powerpoint' => 'ppt', 'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'pptx',
+            'video/mp4' => 'mp4', 'video/webm' => 'webm', 'video/quicktime' => 'mov',
+        ];
+        if (!isset($extensions[$mime])) {
+            http_response_code(415);
+            echo json_encode(['error' => 'This file type is not supported by the Media Library.']);
+            exit;
+        }
+        $relative = 'media-library/' . bin2hex(random_bytes(16)) . '.' . $extensions[$mime];
+        $directory = BASE_PATH . '/storage/uploads/media-library';
+        if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) {
+            http_response_code(500);
+            echo json_encode(['error' => 'The server upload folder is unavailable.']);
+            exit;
+        }
+        if (!move_uploaded_file((string) $file['tmp_name'], BASE_PATH . '/storage/uploads/' . $relative)) {
+            http_response_code(500);
+            echo json_encode(['error' => 'The file could not be saved on the server.']);
+            exit;
+        }
+        echo json_encode(['file' => [
+            'name' => basename((string) ($file['name'] ?? $relative)),
+            'path' => $relative,
+            'folder' => 'media-library',
+            'extension' => $extensions[$mime],
+            'mime' => $mime,
+            'size' => (int) $file['size'],
+            'modified' => time(),
+            'url' => Url::to('/uploads/file?path=' . rawurlencode($relative)),
+        ]], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
+
+    public function deletePickerImages(Request $request): void
+    {
+        Guard::requireAdmin();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        if (!Csrf::verify($request)) {
+            http_response_code(419);
+            echo json_encode(['error' => 'Your session expired. Refresh the page and try again.']);
+            exit;
+        }
+        $submitted = $request->input('paths', []);
+        if (!is_array($submitted) || $submitted === []) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Select at least one image to delete.']);
+            exit;
+        }
+        $root = realpath(BASE_PATH . '/storage/uploads');
+        if ($root === false) {
+            http_response_code(500);
+            echo json_encode(['error' => 'The upload storage folder is unavailable.']);
+            exit;
+        }
+        $imagePaths = [];
+        foreach ($this->files() as $file) {
+            if (str_starts_with($file['mime'], 'image/')) $imagePaths[$file['path']] = true;
+        }
+        $referenced = $this->referencedPaths();
+        $deleted = 0;
+        $protected = 0;
+        $failed = 0;
+        $deletedPaths = [];
+        $paths = [];
+        foreach ($submitted as $rawPath) {
+            if (is_string($rawPath)) $paths[] = str_replace('\\', '/', trim($rawPath));
+        }
+        foreach (array_slice(array_unique($paths), 0, 100) as $relative) {
+            if (!$this->validRelativePath($relative) || !isset($imagePaths[$relative])) { $failed++; continue; }
+            if (isset($referenced[$relative])) { $protected++; continue; }
+            $candidate = $root;
+            foreach (explode('/', $relative) as $segment) {
+                $candidate .= DIRECTORY_SEPARATOR . $segment;
+                if (is_link($candidate)) { $candidate = ''; break; }
+            }
+            if ($candidate === '') { $failed++; continue; }
+            $path = realpath($candidate);
+            if ($path === false || !str_starts_with($path, $root . DIRECTORY_SEPARATOR) || !is_file($path) || !@unlink($path)) {
+                $failed++;
+                continue;
+            }
+            $deleted++;
+            $deletedPaths[] = $relative;
+        }
+        echo json_encode(['deleted' => $deleted, 'protected' => $protected, 'failed' => $failed, 'paths' => $deletedPaths]);
+        exit;
+    }
+
     public function delete(Request $request): void
     {
         Guard::requireAdmin();

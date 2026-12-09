@@ -76,7 +76,7 @@
       dialog = document.createElement('dialog');
       dialog.id = 'media-library-picker-dialog';
       dialog.className = 'w-[min(58rem,calc(100vw-2rem))] max-h-[min(80vh,52rem)] overflow-hidden rounded-2xl border border-emerald-200/15 bg-[#082b23] p-0 text-slate-100 shadow-2xl backdrop:bg-slate-950/70';
-      dialog.innerHTML = '<div class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4"><div><h2 class="text-lg font-semibold text-white">Choose from Media Library</h2><p class="mt-1 text-sm text-slate-400">Select a file already stored on the server.</p></div><button type="button" data-media-picker-close aria-label="Close" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/5">×</button></div><div class="grid gap-3 border-b border-white/10 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_12rem]"><input type="search" data-media-picker-search placeholder="Search file name or folder" class="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white placeholder:text-slate-500"><select data-media-picker-type class="w-full rounded-lg border border-white/10 bg-[#062f2d] px-3 py-2.5 text-sm text-white"><option value="all">All compatible files</option><option value="images">Images</option><option value="documents">Documents</option><option value="videos">Videos</option><option value="other">Other files</option></select></div><div data-media-picker-status class="px-5 py-3 text-sm text-slate-400" role="status">Loading files…</div><div data-media-picker-grid class="grid max-h-[55vh] grid-cols-2 gap-3 overflow-y-auto px-5 pb-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"></div><div class="flex justify-end border-t border-white/10 bg-black/10 px-5 py-3"><button type="button" data-media-picker-close class="rounded-lg border border-white/15 px-4 py-2 text-sm text-slate-300 hover:bg-white/5">Close</button></div>';
+      dialog.innerHTML = '<div class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4"><div><h2 class="text-lg font-semibold text-white">Choose a file</h2><p class="mt-1 text-sm text-slate-400">Upload a new file or select one already stored on the server.</p></div><button type="button" data-media-picker-close aria-label="Close" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-300 hover:bg-white/5">×</button></div><div class="flex gap-2 border-b border-white/10 px-5 pt-3" role="tablist" aria-label="Choose file source"><button type="button" data-media-picker-tab="library" role="tab" aria-selected="true" class="rounded-t-lg border border-white/10 border-b-0 bg-emerald-400/10 px-4 py-2 text-sm font-medium text-emerald-100">Media Library</button><button type="button" data-media-picker-tab="upload" role="tab" aria-selected="false" class="rounded-t-lg border border-transparent px-4 py-2 text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-white">Upload Files</button></div><section data-media-picker-panel="library" role="tabpanel"><div class="grid gap-3 border-b border-white/10 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_12rem]"><input type="search" data-media-picker-search placeholder="Search file name or folder" class="w-full rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white placeholder:text-slate-500"><select data-media-picker-type class="w-full rounded-lg border border-white/10 bg-[#062f2d] px-3 py-2.5 text-sm text-white"><option value="all">All compatible files</option><option value="images">Images</option><option value="documents">Documents</option><option value="videos">Videos</option><option value="other">Other files</option></select></div><div data-media-picker-status class="px-5 py-3 text-sm text-slate-400" role="status">Loading files…</div><div data-media-picker-bulkbar hidden class="flex items-center justify-between gap-3 border-b border-white/10 bg-black/10 px-5 py-2.5"><span data-media-picker-bulk-count class="text-sm text-slate-300">0 images selected</span><button type="button" data-media-picker-delete-images disabled class="rounded-lg border border-rose-300/25 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40">Delete selected images</button></div><div class="grid gap-4 px-5 pb-5 lg:grid-cols-[minmax(0,1fr)_15rem]"><div data-media-picker-grid class="grid max-h-[55vh] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6 lg:grid-cols-8"></div><aside data-media-picker-selection class="hidden rounded-xl border border-white/10 bg-black/10 p-3"><div data-media-picker-preview class="mb-3 grid h-36 place-items-center overflow-hidden rounded-lg bg-black/20 text-sm text-slate-500">Select a file</div><div data-media-picker-file-name class="break-words text-sm font-medium text-white"></div><div data-media-picker-file-info class="mt-1 text-xs text-slate-400"></div><button type="button" data-media-picker-use disabled class="mt-4 w-full rounded-lg border border-emerald-200/20 bg-emerald-400/10 px-3 py-2 text-sm font-medium text-emerald-100 disabled:cursor-not-allowed disabled:opacity-40">Use selected file</button></aside></div></section><section data-media-picker-panel="upload" role="tabpanel" hidden class="px-5 py-6"><label data-media-picker-dropzone for="media-picker-local-file" class="grid min-h-60 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-emerald-200/25 bg-emerald-400/[.03] p-6 text-center transition hover:border-emerald-200/50 hover:bg-emerald-400/[.06]"><span><span class="mb-3 block text-lg font-semibold text-white">Drop files here to upload</span><span class="mb-4 block text-sm text-slate-400">or</span><span class="inline-flex rounded-lg border border-emerald-200/20 bg-emerald-400/10 px-4 py-2 text-sm font-medium text-emerald-100">Select Files</span><span class="mt-3 block text-xs text-slate-500">Supported images, documents, and videos · Maximum 25 MB</span></span></label><input id="media-picker-local-file" type="file" data-no-media-picker data-media-picker-local-input class="sr-only"><p data-media-picker-local-status class="mt-3 text-sm text-slate-400" role="status">Files upload to the server and then appear in Media Library.</p></section><div class="flex justify-end border-t border-white/10 bg-black/10 px-5 py-3"><button type="button" data-media-picker-close class="rounded-lg border border-white/15 px-4 py-2 text-sm text-slate-300 hover:bg-white/5">Close</button></div>';
       document.body.append(dialog);
       dialog.querySelectorAll('[data-media-picker-close]').forEach((button) => button.addEventListener('click', () => dialog.close()));
       dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
@@ -91,10 +91,95 @@
 
     let targetInput = null;
     let files = [];
+    let selectedFile = null;
     const search = dialog.querySelector('[data-media-picker-search]');
     const type = dialog.querySelector('[data-media-picker-type]');
     const status = dialog.querySelector('[data-media-picker-status]');
     const grid = dialog.querySelector('[data-media-picker-grid]');
+    const localInput = dialog.querySelector('[data-media-picker-local-input]');
+    const localStatus = dialog.querySelector('[data-media-picker-local-status]');
+    const uploadUrl = document.body.dataset.mediaLibraryUploadUrl;
+    const deleteImagesUrl = document.body.dataset.mediaLibraryDeleteImagesUrl;
+    const dropzone = dialog.querySelector('[data-media-picker-dropzone]');
+    const bulkSelection = new Set();
+    const bulkbar = dialog.querySelector('[data-media-picker-bulkbar]');
+    const bulkCount = dialog.querySelector('[data-media-picker-bulk-count]');
+    const deleteImagesButton = dialog.querySelector('[data-media-picker-delete-images]');
+    const selection = dialog.querySelector('[data-media-picker-selection]');
+    const selectedPreview = dialog.querySelector('[data-media-picker-preview]');
+    const selectedName = dialog.querySelector('[data-media-picker-file-name]');
+    const selectedInfo = dialog.querySelector('[data-media-picker-file-info]');
+    const useSelectedButton = dialog.querySelector('[data-media-picker-use]');
+    const libraryPanel = dialog.querySelector('[data-media-picker-panel="library"]');
+    const uploadPanel = dialog.querySelector('[data-media-picker-panel="upload"]');
+    const setPickerTab = (tab) => {
+      const upload = tab === 'upload';
+      libraryPanel.hidden = upload;
+      uploadPanel.hidden = !upload;
+      dialog.querySelectorAll('[data-media-picker-tab]').forEach((button) => {
+        const selected = button.dataset.mediaPickerTab === tab;
+        button.setAttribute('aria-selected', selected ? 'true' : 'false');
+        button.className = selected
+          ? 'rounded-t-lg border border-white/10 border-b-0 bg-emerald-400/10 px-4 py-2 text-sm font-medium text-emerald-100'
+          : 'rounded-t-lg border border-transparent px-4 py-2 text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-white';
+      });
+    };
+    const updateBulkBar = () => {
+      const count = bulkSelection.size;
+      bulkbar.hidden = count === 0;
+      bulkCount.textContent = `${count} image${count === 1 ? '' : 's'} selected`;
+      deleteImagesButton.disabled = count === 0;
+      deleteImagesButton.textContent = count ? `Delete ${count} selected image${count === 1 ? '' : 's'}` : 'Delete selected images';
+    };
+    dialog.querySelectorAll('[data-media-picker-tab]').forEach((button) => {
+      button.addEventListener('click', () => setPickerTab(button.dataset.mediaPickerTab));
+    });
+    localInput.addEventListener('change', () => {
+      const selected = localInput.files?.[0];
+      if (!selected || !targetInput) return;
+      const extension = selected.name.includes('.') ? selected.name.split('.').pop().toLowerCase() : '';
+      if (!accepts(targetInput, { extension, mime: selected.type || '' })) {
+        localStatus.textContent = 'This field does not accept that file type. Choose a compatible file.';
+        localInput.value = '';
+        return;
+      }
+      const form = new FormData();
+      form.append('_token', document.body.dataset.csrfToken || '');
+      form.append('file', selected);
+      localInput.disabled = true;
+      localStatus.textContent = `Uploading ${selected.name}…`;
+      fetch(uploadUrl, { method: 'POST', body: form, credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then(async (response) => {
+          const result = await response.json();
+          if (!response.ok || !result.file) throw new Error(result.error || 'The file could not be uploaded.');
+          files.unshift(result.file);
+          selectedFile = result.file;
+          type.value = 'all';
+          search.value = '';
+          render();
+          updateSelection();
+          setPickerTab('library');
+          localStatus.textContent = `${selected.name} uploaded. Select it from Media Library to attach it.`;
+          status.textContent = 'File uploaded. Select it to attach it to this record.';
+        })
+        .catch((error) => { localStatus.textContent = error.message || 'The file could not be uploaded.'; })
+        .finally(() => { localInput.disabled = false; localInput.value = ''; });
+    });
+    dropzone.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      dropzone.classList.add('border-emerald-300', 'bg-emerald-400/10');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-emerald-300', 'bg-emerald-400/10'));
+    dropzone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dropzone.classList.remove('border-emerald-300', 'bg-emerald-400/10');
+      const dropped = event.dataTransfer?.files?.[0];
+      if (!dropped || localInput.disabled) return;
+      const transfer = new DataTransfer();
+      transfer.items.add(dropped);
+      localInput.files = transfer.files;
+      localInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     const render = () => {
       const query = search.value.trim().toLowerCase();
       const mode = type.value;
@@ -114,16 +199,38 @@
       shown.forEach((file) => {
         const choose = document.createElement('button');
         choose.type = 'button';
-        choose.className = 'group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[.03] text-left transition hover:border-emerald-300/40 hover:bg-emerald-300/[.06] focus:outline-none focus:ring-2 focus:ring-emerald-300/50';
+        choose.setAttribute('aria-pressed', selectedFile?.path === file.path ? 'true' : 'false');
+        choose.className = `group min-w-0 overflow-hidden rounded-xl border ${selectedFile?.path === file.path ? 'border-emerald-300 ring-2 ring-emerald-300/40' : 'border-white/10'} bg-white/[.03] text-left transition hover:border-emerald-300/40 hover:bg-emerald-300/[.06] focus:outline-none focus:ring-2 focus:ring-emerald-300/50`;
+        choose.style.display = 'block';
+        choose.style.width = '100%';
+        choose.style.minHeight = '118px';
         const preview = document.createElement('div');
         preview.className = 'grid h-28 place-items-center overflow-hidden bg-black/20';
+        preview.style.height = '67px';
+        preview.style.minHeight = '67px';
+        preview.style.position = 'relative';
         if (file.mime.startsWith('image/')) {
           const image = document.createElement('img');
           image.src = file.url;
           image.alt = '';
-          image.loading = 'lazy';
+          image.loading = 'eager';
           image.className = 'h-full w-full object-contain p-2';
+          image.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;padding:8px';
           preview.append(image);
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = bulkSelection.has(file.path);
+          checkbox.setAttribute('aria-label', `Select ${file.name} for deletion`);
+          checkbox.title = 'Select image for bulk deletion';
+          checkbox.style.cssText = 'position:absolute;top:6px;right:6px;z-index:1;width:16px;height:16px;accent-color:#34d399;cursor:pointer';
+          checkbox.addEventListener('click', (event) => event.stopPropagation());
+          checkbox.addEventListener('change', (event) => {
+            event.stopPropagation();
+            if (checkbox.checked) bulkSelection.add(file.path);
+            else bulkSelection.delete(file.path);
+            updateBulkBar();
+          });
+          preview.append(checkbox);
         } else {
           const badge = document.createElement('span');
           badge.className = 'rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold uppercase tracking-wider text-emerald-100';
@@ -140,28 +247,87 @@
         folder.textContent = file.folder;
         details.append(name, folder);
         choose.append(preview, details);
-        choose.addEventListener('click', async () => {
-          choose.disabled = true;
-          status.textContent = 'Loading selected file…';
-          try {
-            const response = await fetch(file.url, { credentials: 'same-origin' });
-            if (!response.ok) throw new Error(response.status === 403 ? 'You do not have access to this file.' : 'Could not load this file from the server.');
-            const blob = await response.blob();
-            const selected = new File([blob], file.name, { type: blob.type || file.mime, lastModified: file.modified ? file.modified * 1000 : Date.now() });
-            const transfer = new DataTransfer();
-            transfer.items.add(selected);
-            targetInput.files = transfer.files;
-            targetInput.dispatchEvent(new Event('change', { bubbles: true }));
-            dialog.close();
-          } catch (error) {
-            showToast(error.message || 'Could not select this file.');
-            choose.disabled = false;
-            status.textContent = 'Choose another file or check file access.';
-          }
+        choose.addEventListener('click', () => {
+          selectedFile = file;
+          render();
+          updateSelection();
         });
         grid.append(choose);
       });
+      updateBulkBar();
     };
+    const updateSelection = () => {
+      selection.classList.toggle('hidden', !selectedFile);
+      useSelectedButton.disabled = !selectedFile;
+      selectedName.textContent = selectedFile?.name || '';
+      selectedInfo.textContent = selectedFile ? `${selectedFile.folder} · ${selectedFile.extension.toUpperCase()} · ${(selectedFile.size / 1024).toFixed(1)} KB` : '';
+      selectedPreview.replaceChildren();
+      if (!selectedFile) {
+        selectedPreview.textContent = 'Select a file';
+        return;
+      }
+      if (selectedFile.mime.startsWith('image/')) {
+        const image = document.createElement('img');
+        image.src = selectedFile.url;
+        image.alt = selectedFile.name;
+        image.className = 'h-full w-full object-contain p-2';
+        selectedPreview.append(image);
+      } else {
+        const badge = document.createElement('span');
+        badge.className = 'rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold uppercase text-emerald-100';
+        badge.textContent = selectedFile.extension || 'FILE';
+        selectedPreview.append(badge);
+      }
+    };
+    useSelectedButton.addEventListener('click', async () => {
+      if (!selectedFile || !targetInput) return;
+      useSelectedButton.disabled = true;
+      status.textContent = 'Loading selected file…';
+      try {
+        const response = await fetch(selectedFile.url, { credentials: 'same-origin' });
+        if (!response.ok) throw new Error(response.status === 403 ? 'You do not have access to this file.' : 'Could not load this file from the server.');
+        const blob = await response.blob();
+        const selected = new File([blob], selectedFile.name, { type: blob.type || selectedFile.mime, lastModified: selectedFile.modified ? selectedFile.modified * 1000 : Date.now() });
+        const transfer = new DataTransfer();
+        transfer.items.add(selected);
+        targetInput.files = transfer.files;
+        targetInput.dispatchEvent(new Event('change', { bubbles: true }));
+        dialog.close();
+      } catch (error) {
+        showToast(error.message || 'Could not select this file.');
+        useSelectedButton.disabled = false;
+        status.textContent = 'Choose another file or check file access.';
+      }
+    });
+    deleteImagesButton.addEventListener('click', () => {
+      if (!bulkSelection.size) return;
+      const paths = [...bulkSelection];
+      confirmInToast(`Permanently delete ${paths.length} selected image${paths.length === 1 ? '' : 's'} from the server? Images linked to school records will be kept.`, async () => {
+        deleteImagesButton.disabled = true;
+        const form = new FormData();
+        form.append('_token', document.body.dataset.csrfToken || '');
+        paths.forEach((path) => form.append('paths[]', path));
+        try {
+          const response = await fetch(deleteImagesUrl, { method: 'POST', body: form, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Selected images could not be deleted.');
+          const deletedPaths = new Set(result.paths || []);
+          files = files.filter((file) => !deletedPaths.has(file.path));
+          deletedPaths.forEach((path) => bulkSelection.delete(path));
+          if (selectedFile && deletedPaths.has(selectedFile.path)) selectedFile = null;
+          if (result.protected || result.failed) {
+            status.textContent = `${result.deleted} image${result.deleted === 1 ? '' : 's'} deleted; ${result.protected || 0} in-use and ${result.failed || 0} unavailable.`;
+          } else {
+            status.textContent = `${result.deleted} image${result.deleted === 1 ? '' : 's'} deleted from the server.`;
+          }
+          render();
+          updateSelection();
+        } catch (error) {
+          showToast(error.message || 'Selected images could not be deleted.');
+          deleteImagesButton.disabled = false;
+        }
+      });
+    });
     search.oninput = render;
     type.onchange = render;
 
@@ -177,11 +343,18 @@
         event.preventDefault();
         event.stopPropagation();
         targetInput = input;
+        localInput.value = '';
+        localInput.accept = input.accept || '';
+        localStatus.textContent = 'Files upload to the server and then appear in Media Library.';
+        localInput.accept = input.accept || '';
         files = [];
+        selectedFile = null;
         grid.replaceChildren();
+        updateSelection();
         status.textContent = 'Loading files…';
         type.value = 'all';
         search.value = '';
+        setPickerTab('upload');
         dialog.showModal();
         try {
           const response = await fetch(pickerUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
