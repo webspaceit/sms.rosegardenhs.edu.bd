@@ -382,11 +382,107 @@
       wrapper.style.flex = parentIsFlex ? '1 1 14rem' : 'none';
       wrapper.style.width = parentIsFlex ? 'auto' : '100%';
       input.parentNode.insertBefore(wrapper, input);
-      wrapper.append(input, button);
+      const mediaTriggerTarget = input.dataset.mediaTriggerTarget
+        ? document.querySelector(input.dataset.mediaTriggerTarget)
+        : null;
+      wrapper.append(input);
+      if (mediaTriggerTarget) mediaTriggerTarget.append(button);
+      else wrapper.append(button);
     });
   }
 
   initializeMediaLibraryPickers();
+
+  const enhanceImageUpload = (input) => {
+    if (!(input instanceof HTMLInputElement) || input.type !== 'file' || input.dataset.imageUploadEnhanced === 'true') return;
+    if (input.dataset.imagePreview || input.dataset.settingFileInput || input.dataset.mediaTriggerTarget) return;
+    if (!/(?:image\/|\.jpe?g|\.png|\.webp|\.gif|\.bmp|\.svg)/i.test(input.accept || '')) return;
+    const field = input.closest('label') || input.parentElement;
+    if (!field) return;
+    input.dataset.imageUploadEnhanced = 'true';
+    const currentLink = [...field.querySelectorAll('a[href]')].find(link => /\/uploads\/file\?path=/i.test(link.href));
+    const removeCheckbox = input.name
+      ? field.querySelector(`input[type="checkbox"][name="remove_${CSS.escape(input.name)}"]`)
+      : null;
+    if (removeCheckbox instanceof HTMLInputElement) {
+      removeCheckbox.classList.add('hidden');
+      removeCheckbox.closest('label')?.classList.add('hidden');
+    }
+    currentLink?.classList.add('hidden');
+
+    let row = input.parentElement;
+    if (!row || !getComputedStyle(row).display.includes('flex')) {
+      row = document.createElement('div');
+      row.className = 'flex min-w-0 flex-wrap items-center gap-2';
+      input.parentNode.insertBefore(row, input);
+      row.append(input);
+    }
+    row.classList.add('image-upload-control-row');
+    input.classList.add('min-w-0', 'flex-1');
+
+    const preview = document.createElement('img');
+    preview.alt = 'Image thumbnail';
+    preview.className = 'h-10 w-10 shrink-0 rounded-lg border border-green-100/20 bg-white object-contain p-0.5';
+    preview.hidden = true;
+    if (currentLink) {
+      preview.src = currentLink.href;
+      preview.hidden = Boolean(removeCheckbox?.checked);
+    }
+    const trash = document.createElement('button');
+    trash.type = 'button';
+    trash.hidden = !currentLink && !input.files?.length;
+    trash.className = 'student-photo-delete-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-red-400 text-white transition hover:bg-red-700';
+    trash.style.cssText = 'background-color:#dc2626!important;border-color:#f87171!important;color:#fff!important';
+    trash.title = 'Remove image';
+    trash.setAttribute('aria-label', 'Remove image');
+    trash.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 2-.9 12H5.9L5 6m4 4v5m6-5v5"/></svg>';
+    row.append(preview, trash);
+
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (file && !file.type.startsWith('image/')) {
+        showToast('Choose an image file.');
+        input.value = '';
+        return;
+      }
+      if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+      if (removeCheckbox instanceof HTMLInputElement) removeCheckbox.checked = false;
+      if (file) {
+        preview.dataset.objectUrl = URL.createObjectURL(file);
+        preview.src = preview.dataset.objectUrl;
+        preview.hidden = false;
+      } else {
+        preview.removeAttribute('src');
+        preview.hidden = true;
+      }
+      trash.hidden = !file && !currentLink;
+    });
+
+    trash.addEventListener('click', () => {
+      if (input.files?.length) {
+        input.value = '';
+        if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+        delete preview.dataset.objectUrl;
+        if (removeCheckbox instanceof HTMLInputElement) removeCheckbox.checked = false;
+        if (currentLink) {
+          preview.src = currentLink.href;
+          preview.hidden = false;
+        } else {
+          preview.removeAttribute('src');
+          preview.hidden = true;
+          trash.hidden = true;
+        }
+        return;
+      }
+      if (removeCheckbox instanceof HTMLInputElement && currentLink) {
+        removeCheckbox.checked = !removeCheckbox.checked;
+        preview.hidden = removeCheckbox.checked;
+        trash.title = removeCheckbox.checked ? 'Undo image deletion' : 'Remove image';
+        trash.setAttribute('aria-label', trash.title);
+      }
+    });
+  };
+  document.querySelectorAll('input[type="file"][accept*="image"], input[type="file"][accept*=".jpg"], input[type="file"][accept*=".png"], input[type="file"][accept*=".webp"]').forEach(enhanceImageUpload);
 
   function setRequiredSelectMessage(field) {
     if (!(field instanceof HTMLSelectElement) || !field.required || !field.validity.valueMissing) return;
