@@ -14,6 +14,16 @@ final class Teacher
 {
     public static function module(): array
     {
+        $searchColumns = ['t.name', 't.employee_id'];
+        try {
+            if (Database::read()->query("SHOW COLUMNS FROM teachers LIKE 'expertise_subject'")->fetch()) {
+                $searchColumns[] = 't.expertise_subject';
+            }
+        } catch (\Throwable) {
+            // Keep the teacher register usable while older server schemas are being migrated.
+        }
+        array_push($searchColumns, 'd.name', 'dept.name', 'sh.name');
+
         return [
             'table' => 'teachers',
             'route' => '/teachers',
@@ -163,7 +173,7 @@ final class Teacher
                 ['name' => 'address', 'label' => 'Address', 'type' => 'textarea', 'rows' => 2, 'wide' => false, 'widthClass' => 'xl:col-span-2'],
                 ['name' => 'teacher_cv', 'label' => 'CV (PDF)', 'type' => 'file', 'deletable' => true, 'deleteOldOnReplace' => true, 'directory' => 'teacher-cvs', 'extensions' => ['pdf'], 'maxBytes' => 5242880, 'hint' => 'PDF only · maximum 5 MB.', 'widthClass' => 'xl:col-span-2'],
             ],
-            'search' => ['t.name', 't.employee_id', 't.expertise_subject', 'd.name', 'dept.name', 'sh.name'],
+            'search' => $searchColumns,
             'filters' => [
                 ['name' => 'department_id', 'label' => 'Department', 'column' => 't.department_id', 'options' => static fn (): array => Catalogue::departments()],
                 ['name' => 'designation_id', 'label' => 'Designation', 'column' => 't.designation_id', 'options' => static fn (): array => Catalogue::designations()],
