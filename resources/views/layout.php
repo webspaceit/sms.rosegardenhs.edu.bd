@@ -371,7 +371,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-color-default-buttons') ?>" defer></script>
+    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-color-reset-persist') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased" data-media-library-picker="<?= in_array((string) ($appUser['role'] ?? ''), ['admin', 'superadmin'], true) ? 'true' : 'false' ?>" data-media-library-picker-url="<?= View::escape(\App\Core\Url::to('/media-library/picker')) ?>">
     <?php if ($appUser !== null && empty($publicPage)): ?>

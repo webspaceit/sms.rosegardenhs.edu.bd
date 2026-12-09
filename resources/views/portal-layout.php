@@ -43,7 +43,7 @@ $portalRole = (string) ($portalUser['role'] ?? '');
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= Url::to('/assets/app.js?v=20261209-color-default-buttons') ?>" defer></script>
+    <script src="<?= Url::to('/assets/app.js?v=20261209-color-reset-persist') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-[#06150d] text-emerald-50 antialiased">
     <header class="sticky top-0 z-30 border-b border-white/10 bg-[#06150d]/95 backdrop-blur">

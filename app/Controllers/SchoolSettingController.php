@@ -173,6 +173,43 @@ final class SchoolSettingController
         $this->save($request, ['display'], '/settings/display');
     }
 
+    public function restoreDisplayColor(Request $request): void
+    {
+        Guard::requireAdmin();
+        $redirect = '/settings/display';
+        if (!Csrf::verify($request)) {
+            http_response_code(419);
+            Toast::flash('Your session expired. Refresh Display Preferences and try again.', 'error');
+            header('Location: ' . Url::to($redirect), true, 419);
+            exit;
+        }
+
+        $key = trim((string) $request->input('color_setting', ''));
+        $field = self::groups()['display']['fields'][$key] ?? null;
+        if (!is_array($field) || ($field['type'] ?? '') !== 'color') {
+            Toast::flash('That color setting cannot be reset.', 'error');
+            header('Location: ' . Url::to($redirect));
+            exit;
+        }
+
+        $default = strtoupper((string) ($field['default'] ?? '#34D399'));
+        $db = Database::connection();
+        $find = $db->prepare('SELECT id FROM school_settings WHERE `key`=:key AND branch_id=:branch ORDER BY id DESC LIMIT 1');
+        $find->execute(['key' => $key, 'branch' => BranchContext::id()]);
+        $id = $find->fetchColumn();
+        if ($id !== false) {
+            $save = $db->prepare('UPDATE school_settings SET value=:value, updated_at=CURRENT_TIMESTAMP WHERE id=:id');
+            $save->execute(['value' => $default, 'id' => (int) $id]);
+        } else {
+            $save = $db->prepare('INSERT INTO school_settings (`key`, value, branch_id) VALUES (:key, :value, :branch)');
+            $save->execute(['key' => $key, 'value' => $default, 'branch' => BranchContext::id()]);
+        }
+
+        Toast::flash($field['label'] . ' restored to its default color.');
+        header('Location: ' . Url::to($redirect));
+        exit;
+    }
+
     /** @param list<string> $groupKeys */
     private function save(Request $request, array $groupKeys, string $redirectPath): void
     {

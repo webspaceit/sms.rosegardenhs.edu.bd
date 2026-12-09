@@ -308,6 +308,7 @@ final class Application
         $router->post('/settings/identity', [$schoolSettings, 'updateIdentity']);
         $router->get('/settings/display', [$schoolSettings, 'display']);
         $router->post('/settings/display', [$schoolSettings, 'updateDisplay']);
+        $router->post('/settings/display/restore-color', [$schoolSettings, 'restoreDisplayColor']);
         $router->get('/settings/school', [$schoolSettings, 'index']);
         $router->get('/media-library', [$mediaLibrary, 'index']);
         $router->get('/media-library/picker', [$mediaLibrary, 'picker']);

@@ -221,13 +221,20 @@
   });
 
   document.addEventListener('click', event => {
-    const button = event.target.closest('[data-reset-color]');
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest('[data-restore-display-color]');
     if (!button) return;
-    const color = document.getElementById(button.dataset.resetColor);
-    if (!(color instanceof HTMLInputElement) || color.type !== 'color') return;
-    color.value = button.dataset.defaultColor || '#34d399';
-    color.dispatchEvent(new Event('input', { bubbles: true }));
-    color.dispatchEvent(new Event('change', { bubbles: true }));
+    const form = button.closest('form');
+    const setting = button.dataset.colorSetting;
+    if (!form || !setting) return;
+    event.preventDefault();
+    const formData = new FormData(form);
+    formData.set('color_setting', setting);
+    loadPage(new URL(button.dataset.restoreUrl || '/settings/display/restore-color', window.location.href).href, {
+      method: 'POST',
+      body: formData,
+      scroll: false,
+    });
   });
 
   document.querySelectorAll('#app-toast[data-autodismiss-ms]').forEach((toast) => {
