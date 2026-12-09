@@ -195,14 +195,18 @@
       });
       const parent = input.parentElement;
       const parentIsFlex = parent && getComputedStyle(parent).display.includes('flex');
-      const wrapper = document.createElement('div');
-      wrapper.className = 'flex min-w-0 flex-wrap items-center gap-2';
-      wrapper.style.flex = parentIsFlex ? '1 1 14rem' : 'none';
-      wrapper.style.width = parentIsFlex ? 'auto' : '100%';
       input.classList.remove('w-full');
       input.classList.add('min-w-0', 'flex-1');
       input.style.flex = '1 1 11rem';
       input.style.maxWidth = '100%';
+      if (input.dataset.imagePreview && parentIsFlex) {
+        parent.insertAdjacentElement('afterend', button);
+        return;
+      }
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex min-w-0 flex-wrap items-center gap-2';
+      wrapper.style.flex = parentIsFlex ? '1 1 14rem' : 'none';
+      wrapper.style.width = parentIsFlex ? 'auto' : '100%';
       input.parentNode.insertBefore(wrapper, input);
       wrapper.append(input, button);
     });

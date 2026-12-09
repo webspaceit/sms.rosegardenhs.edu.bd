@@ -293,7 +293,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
         .dashboard-shell main form button.media-library-trigger::before,.dashboard-shell main form button.media-library-trigger::after{display:none!important;content:none!important}
         .dashboard-shell main form button:not([class*="text-red-200"]):not([class*="text-rose-200"]):focus-visible{outline:2px solid #86efac;outline-offset:2px}
         .dashboard-shell main form button:not([class*="text-red-200"]):not([class*="text-rose-200"]):disabled{cursor:not-allowed;opacity:.4}
-        .dashboard-shell main form button.student-photo-delete-icon{display:grid;min-width:2.5rem;width:2.5rem;height:2.5rem;min-height:2.5rem;align-self:flex-start;margin-top:.5rem;place-items:center;gap:0;padding:0}
+        .dashboard-shell main form button.student-photo-delete-icon{display:grid;min-width:2.5rem;width:2.5rem;height:2.5rem;min-height:2.5rem;align-self:center;margin-top:0;place-items:center;gap:0;padding:0}
         .dashboard-shell main form button.student-photo-delete-icon::before,.dashboard-shell main form button.student-photo-delete-icon::after{display:none!important;content:none!important}
         .dashboard-shell main a[class*="rounded-lg"],.dashboard-shell main a[class*="rounded-md"]{display:inline-flex;min-height:44px;align-items:center;gap:.7rem;border:1px solid rgba(187,247,208,.28);border-radius:.85rem;background:rgba(2,44,34,.5);padding:.4rem .85rem;color:#f0fdf4;font-size:.875rem;font-weight:600;text-decoration:none;transition:background-color .18s,border-color .18s,box-shadow .18s}
         .dashboard-shell main a[class*="rounded-lg"]::before,.dashboard-shell main a[class*="rounded-md"]::before{content:"＋";display:grid;height:2rem;width:2rem;flex:none;place-items:center;border:1px solid rgba(187,247,208,.24);border-radius:.65rem;background:rgba(134,239,172,.08);color:#bbf7d0;font-size:1rem}
@@ -373,7 +373,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-compact-media-picker') ?>" defer></script>
+    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-photo-upload-align') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased" data-media-library-picker="<?= in_array((string) ($appUser['role'] ?? ''), ['admin', 'superadmin'], true) ? 'true' : 'false' ?>" data-media-library-picker-url="<?= View::escape(\App\Core\Url::to('/media-library/picker')) ?>">
     <?php if ($appUser !== null && empty($publicPage)): ?>
