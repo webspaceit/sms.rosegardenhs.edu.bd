@@ -30,7 +30,10 @@ use App\Core\View;
                                 <?php if (!empty($values[$key])): ?>
                                     <div class="mt-2 flex items-center gap-3">
                                         <img src="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $values[$key])) ?>" alt="Current <?= View::escape($field['label']) ?>" class="h-12 max-w-40 rounded border border-green-800/80 bg-white object-contain p-1">
-                                        <label class="flex items-center gap-2 text-xs text-rose-200"><input type="checkbox" name="remove_<?= View::escape($key) ?>" value="1"> <?= View::escape((string) ($field['removeLabel'] ?? 'Remove current image')) ?></label>
+                                        <input type="checkbox" name="remove_<?= View::escape($key) ?>" value="1" class="hidden" data-remove-setting-value>
+                                        <button type="button" data-remove-setting-image class="student-photo-delete-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-red-400 text-red-200 transition hover:bg-red-700" style="background-color:#dc2626!important;border-color:#f87171!important;color:#fff!important" title="<?= View::escape((string) ($field['removeLabel'] ?? 'Remove current image')) ?>" aria-label="<?= View::escape((string) ($field['removeLabel'] ?? 'Remove current image')) ?>">
+                                            <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3" /></svg>
+                                        </button>
                                     </div>
                                 <?php endif; ?>
                             </div>

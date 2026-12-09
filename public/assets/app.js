@@ -170,8 +170,9 @@
       input.dataset.mediaPickerReady = 'true';
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-emerald-300/25 bg-emerald-400/10 px-3 py-2 text-xs font-medium text-emerald-100 transition hover:border-emerald-200/50 hover:bg-emerald-400/15';
-      button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 21"/></svg><span>Choose from Media Library</span>';
+      button.className = 'media-library-trigger inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-emerald-300/25 bg-emerald-400/10 px-3 py-2 text-xs font-medium text-emerald-100 transition hover:border-emerald-200/50 hover:bg-emerald-400/15';
+      button.title = 'Choose an existing server file from the Media Library';
+      button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 21"/></svg><span>Media Library</span>';
       button.addEventListener('click', async (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -195,11 +196,13 @@
       const parent = input.parentElement;
       const parentIsFlex = parent && getComputedStyle(parent).display.includes('flex');
       const wrapper = document.createElement('div');
-      wrapper.className = 'flex min-w-0 items-center gap-2';
+      wrapper.className = 'flex min-w-0 flex-wrap items-center gap-2';
       wrapper.style.flex = parentIsFlex ? '1 1 14rem' : 'none';
       wrapper.style.width = parentIsFlex ? 'auto' : '100%';
       input.classList.remove('w-full');
       input.classList.add('min-w-0', 'flex-1');
+      input.style.flex = '1 1 11rem';
+      input.style.maxWidth = '100%';
       input.parentNode.insertBefore(wrapper, input);
       wrapper.append(input, button);
     });
@@ -222,6 +225,16 @@
 
   document.addEventListener('click', event => {
     if (!(event.target instanceof Element)) return;
+    const removeImage = event.target.closest('[data-remove-setting-image]');
+    if (removeImage) {
+      event.preventDefault();
+      const form = removeImage.closest('form');
+      const checkbox = form?.querySelector('[data-remove-setting-value]');
+      if (!form || !(checkbox instanceof HTMLInputElement)) return;
+      checkbox.checked = true;
+      form.requestSubmit();
+      return;
+    }
     const button = event.target.closest('[data-restore-display-color]');
     if (!button) return;
     const form = button.closest('form');
