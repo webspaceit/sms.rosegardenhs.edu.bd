@@ -290,6 +290,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
         .dashboard-shell main form button:not([class*="text-red-200"]):not([class*="text-rose-200"])::after{content:"";height:.5rem;width:.5rem;flex:none;border-radius:999px;background:#f87171;box-shadow:0 0 9px rgba(239,35,60,.65)}
         .dashboard-shell main form button:not([class*="text-red-200"]):not([class*="text-rose-200"]):hover{border-color:rgba(187,247,208,.48);background:rgba(134,239,172,.1);box-shadow:inset 0 0 18px rgba(34,197,94,.06),0 0 0 1px rgba(34,197,94,.08)}
         .dashboard-shell main form button.media-library-trigger{min-height:2.5rem;gap:.5rem;border-radius:.65rem;padding:.45rem .7rem;font-size:.75rem}
+        .dashboard-shell main form button.image-media-library-trigger{margin-top:.5rem}
         .dashboard-shell main form button.media-library-trigger::before,.dashboard-shell main form button.media-library-trigger::after{display:none!important;content:none!important}
         .dashboard-shell main form button:not([class*="text-red-200"]):not([class*="text-rose-200"]):focus-visible{outline:2px solid #86efac;outline-offset:2px}
         .dashboard-shell main form button:not([class*="text-red-200"]):not([class*="text-rose-200"]):disabled{cursor:not-allowed;opacity:.4}
@@ -373,7 +374,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-photo-upload-align') ?>" defer></script>
+    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-photo-upload-gap') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased" data-media-library-picker="<?= in_array((string) ($appUser['role'] ?? ''), ['admin', 'superadmin'], true) ? 'true' : 'false' ?>" data-media-library-picker-url="<?= View::escape(\App\Core\Url::to('/media-library/picker')) ?>">
     <?php if ($appUser !== null && empty($publicPage)): ?>

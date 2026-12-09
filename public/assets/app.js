@@ -200,6 +200,7 @@
       input.style.flex = '1 1 11rem';
       input.style.maxWidth = '100%';
       if (input.dataset.imagePreview && parentIsFlex) {
+        button.classList.add('image-media-library-trigger');
         parent.insertAdjacentElement('afterend', button);
         return;
       }
