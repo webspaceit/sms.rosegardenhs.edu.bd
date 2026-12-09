@@ -111,7 +111,7 @@ $studentPhotoRequired = empty($student['photo']) && empty($wizardFiles['photo'])
                         <?php $photoPreviewUrl = Url::to('/uploads/file?path=' . rawurlencode((string) $student['photo'])); ?>
                     <?php endif; ?>
                     <div class="flex min-w-0 items-center gap-2">
-                        <input id="student-photo-input" type="file" name="photo" accept="image/jpeg,image/png,image/webp" <?= $studentPhotoRequired ? 'required' : '' ?> class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
+                        <input id="student-photo-input" type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-image-preview <?= $studentPhotoRequired ? 'required' : '' ?> class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
                         <div id="student-photo-current" class="h-[38px] w-[38px] shrink-0 overflow-hidden rounded-lg border border-green-100/20 bg-slate-900 <?= $photoPreviewUrl === '' ? 'hidden' : '' ?>">
                             <img id="student-photo-preview" src="<?= View::escape($photoPreviewUrl) ?>" data-original-src="<?= View::escape($photoPreviewUrl) ?>" alt="Student photo thumbnail" class="h-full w-full object-cover">
                         </div>
