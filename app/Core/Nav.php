@@ -183,6 +183,8 @@ final class Nav
                 'collapsible' => true,
                 'items' => [
                     self::item('Media Library', '/media-library', 'file'),
+                    self::item('School Identity', '/settings/identity', 'building'),
+                    self::item('Display Preferences', '/settings/display', 'sparkle'),
                     self::item('School Settings', '/settings/school', 'gear'),
                     self::item('Permissions & Roles', '/permissions', 'shield'),
                     self::item('SMS Integration', '/sms-center', 'message'),
@@ -294,6 +296,8 @@ final class Nav
         '/hostel-allocations' => 'hostel.manage',
         '/inventory' => 'inventory.manage',
         '/settings/school' => 'settings.manage',
+        '/settings/identity' => 'settings.manage',
+        '/settings/display' => 'settings.manage',
         '/media-library' => 'settings.manage',
         '/permissions' => 'permissions.manage',
         '/sms-settings' => 'settings.manage',

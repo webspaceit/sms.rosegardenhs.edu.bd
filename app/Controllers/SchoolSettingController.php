@@ -130,31 +130,65 @@ final class SchoolSettingController
 
     public function index(Request $request): void
     {
-        Guard::requireAdmin();
+        $groups = self::groups();
+        unset($groups['identity'], $groups['display']);
+        $this->renderSettings($groups, 'School Settings', 'Contact, academic, print signature, and admission form settings.', '/settings/school');
+    }
 
+    public function identity(Request $request): void
+    {
+        $this->renderSettings(['identity' => self::groups()['identity']], 'School Identity', 'School name, codes, logo, and institution details.', '/settings/identity');
+    }
+
+    public function display(Request $request): void
+    {
+        $this->renderSettings(['display' => self::groups()['display']], 'Display Preferences', 'Choose date formatting and dashboard colors for this campus.', '/settings/display');
+    }
+
+    private function renderSettings(array $groups, string $title, string $description, string $formAction): void
+    {
+        Guard::requireAdmin();
         View::render('settings/school', [
-            'title' => 'School settings',
+            'title' => $title,
             'user' => Auth::user(),
-            'groups' => self::groups(),
+            'groups' => $groups,
             'values' => $this->values(),
+            'pageDescription' => $description,
+            'formAction' => $formAction,
         ]);
     }
 
     public function update(Request $request): void
+    {
+        $this->save($request, ['contact', 'academic', 'print_signatures', 'modules'], '/settings/school');
+    }
+
+    public function updateIdentity(Request $request): void
+    {
+        $this->save($request, ['identity'], '/settings/identity');
+    }
+
+    public function updateDisplay(Request $request): void
+    {
+        $this->save($request, ['display'], '/settings/display');
+    }
+
+    /** @param list<string> $groupKeys */
+    private function save(Request $request, array $groupKeys, string $redirectPath): void
     {
         Guard::requireAdmin();
 
         if (!Csrf::verify($request)) {
             http_response_code(419);
             Toast::flash('Your session expired. Please try again.', 'error');
-            header('Location: ' . Url::to('/settings/school'), true, 419);
+            header('Location: ' . Url::to($redirectPath), true, 419);
             exit;
         }
 
         $schoolPhone = trim((string) $request->input('school_phone', ''));
-        if ($schoolPhone !== '' && !PhoneNumber::isBangladeshiMobile($schoolPhone)) {
+        if (in_array('contact', $groupKeys, true) && $schoolPhone !== '' && !PhoneNumber::isBangladeshiMobile($schoolPhone)) {
             Toast::flash('School phone must be a valid Bangladeshi mobile number (01XXXXXXXXX or +8801XXXXXXXXX).', 'error');
-            header('Location: ' . Url::to('/settings/school'));
+            header('Location: ' . Url::to($redirectPath));
             exit;
         }
 
@@ -166,13 +200,13 @@ final class SchoolSettingController
         $findDuplicateCode = Database::read()->prepare(
             'SELECT 1 FROM school_settings WHERE `key` = :key AND value = :value AND branch_id <> :branch LIMIT 1'
         );
-        foreach ($identityCodes as $key => $label) {
+        foreach (in_array('identity', $groupKeys, true) ? $identityCodes : [] as $key => $label) {
             $code = trim((string) $request->input($key, ''));
             if ($code === '') continue;
             $findDuplicateCode->execute(['key' => $key, 'value' => $code, 'branch' => BranchContext::id()]);
             if ($findDuplicateCode->fetchColumn() !== false) {
                 Toast::flash($label . ' is already assigned to another campus. Enter a unique code.', 'error');
-                header('Location: ' . Url::to('/settings/school'));
+                header('Location: ' . Url::to($redirectPath));
                 exit;
             }
         }
@@ -189,7 +223,10 @@ final class SchoolSettingController
         );
 
         $saved = 0;
-        foreach (self::groups() as $group) {
+        $allGroups = self::groups();
+        foreach ($groupKeys as $groupKey) {
+            $group = $allGroups[$groupKey] ?? null;
+            if ($group === null) continue;
             foreach ($group['fields'] as $key => $field) {
                 $fieldType = (string) ($field['type'] ?? 'text');
                 if ($fieldType === 'file') {
@@ -207,7 +244,7 @@ final class SchoolSettingController
                             $value = Upload::store($key, (string) ($field['directory'] ?? 'school-signatures'), $field['extensions'] ?? ['jpg', 'jpeg', 'png', 'webp'], (int) $field['max']) ?? '';
                         } catch (\RuntimeException $exception) {
                             Toast::flash($exception->getMessage(), 'error');
-                            header('Location: ' . Url::to('/settings/school'));
+                            header('Location: ' . Url::to($redirectPath));
                             exit;
                         }
                         if ($value === '') continue;
@@ -252,7 +289,7 @@ final class SchoolSettingController
         }
 
         Toast::flash($saved > 0 ? 'School settings saved.' : 'No settings were changed.');
-        header('Location: ' . Url::to('/settings/school'));
+        header('Location: ' . Url::to($redirectPath));
         exit;
     }
 

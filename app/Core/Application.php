@@ -304,9 +304,14 @@ final class Application
         $router->get('/online-exams/results', [$onlineExams, 'results']);
 
         // Settings
+        $router->get('/settings/identity', [$schoolSettings, 'identity']);
+        $router->post('/settings/identity', [$schoolSettings, 'updateIdentity']);
+        $router->get('/settings/display', [$schoolSettings, 'display']);
+        $router->post('/settings/display', [$schoolSettings, 'updateDisplay']);
         $router->get('/settings/school', [$schoolSettings, 'index']);
         $router->get('/media-library', [$mediaLibrary, 'index']);
         $router->post('/media-library/delete', [$mediaLibrary, 'delete']);
+        $router->post('/media-library/delete-selected', [$mediaLibrary, 'deleteSelected']);
         $router->get('/audit-logs', [$auditLogs, 'index']);
         $router->post('/branches/active', [$branchContext, 'switch']);
         $router->post('/settings/school', [$schoolSettings, 'update']);

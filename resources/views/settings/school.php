@@ -9,10 +9,10 @@ use App\Core\Url;
 use App\Core\View;
 ?>
 <div class="mx-auto max-w-3xl">
-    <h1 class="text-3xl font-semibold">School settings</h1>
-    <p class="mt-1 text-sm text-white">These values appear on the notice board, printed documents and the school header.</p>
+    <h1 class="text-3xl font-semibold"><?= View::escape($title ?? 'School Settings') ?></h1>
+    <p class="mt-1 text-sm text-white"><?= View::escape($pageDescription ?? 'Manage school-wide settings.') ?></p>
 
-    <form method="post" enctype="multipart/form-data" action="<?= Url::to('/settings/school') ?>" class="mt-7 space-y-6">
+    <form method="post" enctype="multipart/form-data" action="<?= Url::to($formAction ?? '/settings/school') ?>" class="mt-7 space-y-6">
         <?= \App\Core\Csrf::field() ?>
 
         <?php foreach ($groups as $groupKey => $group): ?>

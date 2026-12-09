@@ -83,6 +83,34 @@
         window.setTimeout(() => toast.remove(), Number(toast.dataset.autodismissMs) || 7000);
   });
 
+  const mediaBulkForm = document.getElementById('media-bulk-delete');
+  const mediaSelectAll = document.getElementById('media-select-all');
+  const mediaDeleteSelected = document.getElementById('media-delete-selected');
+  const mediaFileCheckboxes = [...document.querySelectorAll('[data-media-file-checkbox]')];
+  const syncMediaSelection = () => {
+    const selectedCount = mediaFileCheckboxes.filter((checkbox) => checkbox.checked).length;
+    if (mediaDeleteSelected) mediaDeleteSelected.disabled = selectedCount === 0;
+    if (mediaSelectAll) {
+      mediaSelectAll.checked = mediaFileCheckboxes.length > 0 && selectedCount === mediaFileCheckboxes.length;
+      mediaSelectAll.indeterminate = selectedCount > 0 && selectedCount < mediaFileCheckboxes.length;
+    }
+  };
+  mediaSelectAll?.addEventListener('change', () => {
+    mediaFileCheckboxes.forEach((checkbox) => { checkbox.checked = mediaSelectAll.checked; });
+    syncMediaSelection();
+  });
+  mediaFileCheckboxes.forEach((checkbox) => checkbox.addEventListener('change', syncMediaSelection));
+  mediaBulkForm?.addEventListener('submit', (event) => {
+    const selectedCount = mediaFileCheckboxes.filter((checkbox) => checkbox.checked).length;
+    if (selectedCount === 0) {
+      event.preventDefault();
+      showToast('Select at least one unused file to delete.');
+      return;
+    }
+    mediaBulkForm.dataset.confirm = `Permanently delete ${selectedCount} selected file${selectedCount === 1 ? '' : 's'} from the server? This cannot be undone.`;
+  });
+  syncMediaSelection();
+
   const progressStyle = document.createElement('style');
   progressStyle.textContent = 'body[data-ajax-loading="true"]::before{content:"";position:fixed;z-index:9999;inset:0 100% auto 0;height:2px;background:#22c55e;animation:ajax-progress 1.1s ease-in-out infinite}@keyframes ajax-progress{0%{inset-inline-end:100%}55%{inset-inline-end:18%}100%{inset-inline-end:0}}';
   document.head.append(progressStyle);
@@ -91,7 +119,8 @@
     document.getElementById('app-toast')?.remove();
     const toast = document.createElement('div');
     toast.id = 'app-toast';
-    toast.className = 'toast-enter fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border border-red-400/30 bg-red-950 px-4 py-3 text-red-100 shadow-2xl';
+    toast.dataset.autodismissMs = '7000';
+    toast.className = 'toast-enter toast-auto-dismiss fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border border-red-400/30 bg-red-950 px-4 py-3 text-red-100 shadow-2xl';
     toast.setAttribute('role', 'alert');
     toast.setAttribute('aria-live', 'assertive');
     const icon = document.createElement('span');
@@ -115,19 +144,29 @@
     document.getElementById('app-toast')?.remove();
     const toast = document.createElement('div');
     toast.id = 'app-toast';
-    toast.className = 'toast-enter fixed bottom-5 right-5 z-50 flex max-w-[min(28rem,calc(100vw-2rem))] flex-wrap items-center gap-3 rounded-xl border border-green-300/25 bg-[#062b20] px-4 py-3 text-green-50 shadow-2xl';
+    toast.className = 'app-confirmation-toast fixed z-50 w-full overflow-hidden rounded-2xl border border-emerald-200/15 bg-[#071f1a] text-slate-100 shadow-[0_24px_80px_rgba(0,0,0,.48)] ring-1 ring-black/20';
     toast.setAttribute('role', 'alertdialog');
     toast.setAttribute('aria-live', 'assertive');
+    toast.setAttribute('aria-modal', 'true');
+    toast.style.animation = 'confirm-toast-in .18s ease-out both';
+    const content = document.createElement('div');
+    content.className = 'flex items-start gap-3.5 px-5 py-4';
     const icon = document.createElement('span');
-    icon.className = 'grid h-8 w-8 shrink-0 place-items-center rounded-full border border-green-200/20 bg-green-300/10 text-green-200';
-    icon.textContent = '?';
+    icon.className = 'grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-amber-300/20 bg-amber-300/10 text-amber-200';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/></svg>';
+    const copy = document.createElement('div');
+    copy.className = 'min-w-0 flex-1 pt-0.5';
+    const heading = document.createElement('div');
+    heading.className = 'text-sm font-semibold tracking-wide text-white';
+    heading.textContent = 'Confirm action';
     const text = document.createElement('span');
-    text.className = 'min-w-0 flex-1 text-sm';
+    text.className = 'mt-1 block text-sm leading-6 text-slate-300';
     text.textContent = message;
     let reasonInput = null;
     if (options.reasonLabel) {
       const prompt = document.createElement('label');
-      prompt.className = 'w-full text-xs font-medium text-green-100/90';
+      prompt.className = 'border-t border-white/10 px-5 py-3 text-sm font-medium text-slate-200';
       prompt.textContent = options.reasonLabel;
       reasonInput = document.createElement('textarea');
       reasonInput.name = 'confirmation_reason';
@@ -135,18 +174,18 @@
       reasonInput.maxLength = options.reasonMaxLength || 500;
       reasonInput.required = true;
       reasonInput.placeholder = 'Enter a reason';
-      reasonInput.className = 'mt-1 w-full resize-y rounded-lg border border-green-100/20 bg-[#031d17] px-3 py-2 text-sm text-white placeholder:text-green-100/40 focus:border-emerald-300 focus:outline-none';
+      reasonInput.className = 'mt-2 w-full resize-y rounded-lg border border-white/15 bg-black/20 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-300 focus:outline-none';
       prompt.append(reasonInput);
     }
-    const actions = document.createElement('span');
-    actions.className = 'ml-auto flex shrink-0 items-center gap-2';
+    const actions = document.createElement('div');
+    actions.className = 'flex items-center justify-end gap-2.5 border-t border-white/10 bg-white/[.025] px-5 py-3';
     const cancel = document.createElement('button');
     cancel.type = 'button';
-    cancel.className = 'rounded-lg border border-green-100/20 px-3 py-2 text-xs font-medium text-green-100/80 transition hover:bg-white/5';
+    cancel.className = 'rounded-lg border border-white/15 bg-white/[.03] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/[.08] hover:text-white';
     cancel.textContent = 'Cancel';
     const confirm = document.createElement('button');
     confirm.type = 'button';
-    confirm.className = 'rounded-lg border border-green-300/30 bg-green-400/15 px-3 py-2 text-xs font-semibold text-green-100 transition hover:bg-green-400/25';
+    confirm.className = 'rounded-lg border border-rose-400/25 bg-rose-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-45';
     confirm.textContent = 'Confirm';
     if (reasonInput) confirm.disabled = true;
     reasonInput?.addEventListener('input', () => {
@@ -167,7 +206,9 @@
       if (event.key === 'Escape') dismiss();
     });
     actions.append(cancel, confirm);
-    toast.append(icon, text);
+    copy.append(heading, text);
+    content.append(icon, copy);
+    toast.append(content);
     if (reasonInput) toast.append(reasonInput.parentElement);
     toast.append(actions);
     document.body.append(toast);

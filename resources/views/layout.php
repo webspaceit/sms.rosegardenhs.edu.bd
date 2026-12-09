@@ -348,9 +348,13 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
         .dashboard-shell main .student-reference-table-wrap table tbody tr,.dashboard-shell main .student-reference-table-wrap table tbody td{background:transparent!important}
         .dashboard-shell main .student-reference-table-wrap table thead th{background:rgba(2,44,34,.34)!important}
         .toast-enter{animation:toast-in .2s ease-out}
+        .toast-auto-dismiss{animation:toast-in .2s ease-out,toast-out .35s ease 7s forwards}
         .toast-focusable{transition:box-shadow .15s ease,transform .15s ease}
         .toast-focusable:hover,.toast-focusable:focus-within{box-shadow:0 0 0 2px rgba(248,113,113,.45),0 20px 40px rgba(0,0,0,.4);transform:translateY(-2px)}
+        .app-confirmation-toast{position:fixed!important;top:1.25rem!important;left:50%!important;right:auto!important;bottom:auto!important;width:min(34rem,calc(100vw - 2rem))!important;max-width:34rem!important;transform:translateX(-50%);z-index:70}
+        @keyframes confirm-toast-in{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}
         @keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes toast-out{to{opacity:0;visibility:hidden;transform:translateY(6px)}}
         .nav-group>summary{list-style:none;cursor:pointer}
         .nav-group>summary::-webkit-details-marker{display:none}
         .nav-group>summary::marker{content:""}
@@ -367,7 +371,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= \App\Core\Url::to('/assets/app.js?v=' . (string) @filemtime(__DIR__ . '/../../public/assets/app.js')) ?>" defer></script>
+    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-confirm-polish') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
     <?php if ($appUser !== null && empty($publicPage)): ?>
@@ -415,7 +419,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
     <?= $content ?>
     <?php endif; ?>
 
-<?php if ($toast): ?><div id="app-toast" data-autodismiss-ms="7000" role="<?= $toast['type'] === 'error' ? 'alert' : 'status' ?>" aria-live="<?= $toast['type'] === 'error' ? 'assertive' : 'polite' ?>" class="toast-enter fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border px-4 py-3 shadow-2xl <?= $toast['type'] === 'error' ? 'border-red-400/30 bg-red-950 text-red-100' : ($toast['type'] === 'warning' ? 'border-amber-300/35 bg-amber-950 text-amber-100' : 'border-green-400/30 bg-slate-900 text-slate-100') ?>">
+<?php if ($toast): ?><div id="app-toast" data-autodismiss-ms="7000" role="<?= $toast['type'] === 'error' ? 'alert' : 'status' ?>" aria-live="<?= $toast['type'] === 'error' ? 'assertive' : 'polite' ?>" class="toast-enter toast-auto-dismiss fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border px-4 py-3 shadow-2xl <?= $toast['type'] === 'error' ? 'border-red-400/30 bg-red-950 text-red-100' : ($toast['type'] === 'warning' ? 'border-amber-300/35 bg-amber-950 text-amber-100' : 'border-green-400/30 bg-slate-900 text-slate-100') ?>">
         <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full <?= $toast['type'] === 'error' ? 'bg-red-400/15 text-red-300' : ($toast['type'] === 'warning' ? 'bg-amber-300/15 text-amber-200' : 'bg-green-400/15 text-green-300') ?>"><?= $toast['type'] === 'error' ? '!' : ($toast['type'] === 'warning' ? 'i' : '✓') ?></span>
         <span class="text-sm"><?= View::escape($toast['message']) ?></span>
         <button type="button" onclick="this.parentElement.remove()" class="ml-2 text-white hover:text-white" aria-label="Dismiss">×</button>

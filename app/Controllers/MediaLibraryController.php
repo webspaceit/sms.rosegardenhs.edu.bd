@@ -128,6 +128,71 @@ final class MediaLibraryController
         exit;
     }
 
+    public function deleteSelected(Request $request): void
+    {
+        Guard::requireAdmin();
+        parse_str(trim((string) $request->input('return_query', '')), $params);
+        $returnQuery = http_build_query([
+            'q' => is_string($params['q'] ?? null) ? substr($params['q'], 0, 120) : '',
+            'type' => in_array($params['type'] ?? '', ['all', 'images', 'documents', 'videos', 'other'], true) ? $params['type'] : 'all',
+            'folder' => is_string($params['folder'] ?? null) ? substr($params['folder'], 0, 255) : 'all',
+            'per_page' => in_array((int) ($params['per_page'] ?? 25), self::PER_PAGE_OPTIONS, true) ? (int) $params['per_page'] : 25,
+            'page' => max(1, (int) ($params['page'] ?? 1)),
+        ]);
+        $redirect = Url::to('/media-library?' . $returnQuery);
+        if (!Csrf::verify($request)) {
+            Toast::flash('Your session expired. Refresh the Media Library and try again.', 'error');
+            header('Location: ' . $redirect, true, 419);
+            exit;
+        }
+
+        $submitted = $request->input('paths', []);
+        if (!is_array($submitted) || $submitted === []) {
+            Toast::flash('Select at least one unused file to delete.', 'warning');
+            header('Location: ' . $redirect);
+            exit;
+        }
+
+        $root = realpath(BASE_PATH . '/storage/uploads');
+        if ($root === false) {
+            Toast::flash('The upload storage folder is unavailable.', 'error');
+            header('Location: ' . $redirect);
+            exit;
+        }
+        $referenced = $this->referencedPaths();
+        $deleted = 0;
+        $protected = 0;
+        $failed = 0;
+        $paths = [];
+        foreach ($submitted as $rawPath) {
+            if (is_string($rawPath)) $paths[] = str_replace('\\', '/', trim($rawPath));
+        }
+        foreach (array_slice(array_unique($paths), 0, 100) as $relative) {
+            if (!$this->validRelativePath($relative)) { $failed++; continue; }
+            if (isset($referenced[$relative])) { $protected++; continue; }
+
+            $candidate = $root;
+            foreach (explode('/', $relative) as $segment) {
+                $candidate .= DIRECTORY_SEPARATOR . $segment;
+                if (is_link($candidate)) { $candidate = ''; break; }
+            }
+            if ($candidate === '') { $failed++; continue; }
+            $path = realpath($candidate);
+            if ($path === false || !str_starts_with($path, $root . DIRECTORY_SEPARATOR) || !is_file($path) || !@unlink($path)) {
+                $failed++;
+                continue;
+            }
+            $deleted++;
+        }
+
+        $message = number_format($deleted) . ' file' . ($deleted === 1 ? '' : 's') . ' deleted.';
+        if ($protected > 0) $message .= ' ' . number_format($protected) . ' file' . ($protected === 1 ? ' is' : 's are') . ' in use and protected.';
+        if ($failed > 0) $message .= ' ' . number_format($failed) . ' file' . ($failed === 1 ? ' could' : 's could') . ' not be deleted.';
+        Toast::flash($message, $deleted > 0 ? 'success' : 'warning');
+        header('Location: ' . $redirect);
+        exit;
+    }
+
     /** @return list<array{path:string,folder:string,name:string,extension:string,mime:string,size:int,modified:int}> */
     private function files(): array
     {
