@@ -13,13 +13,6 @@ $schoolLogoUrl = $schoolLogo !== ''
     ? Url::to('/uploads/file?path=' . rawurlencode($schoolLogo))
     : Url::to('/favicon.png');
 $admissionDate = !empty($student['admission_date']) ? DateFormatter::format((string) $student['admission_date']) : DateFormatter::format((string) $student['created_at']);
-$currency = trim((string) ($schoolSettings['currency'] ?? '৳')) ?: '৳';
-$money = static fn (mixed $amount): string => $currency . number_format((float) $amount, 2);
-$admissionFeeStatus = !$admissionFeeInvoiced
-    ? 'Pending'
-    : ((float) ($admissionFee['due'] ?? 0) <= 0.009
-        ? (((float) ($admissionFee['paid'] ?? 0) > 0) ? 'Paid' : 'Settled by discount')
-        : (((float) ($admissionFee['paid'] ?? 0) > 0 || (float) ($admissionFee['discounted'] ?? 0) > 0) ? 'Partially paid' : 'Pending'));
 $field = static fn (mixed $value): string => ($value !== null && trim((string) $value) !== '') ? View::escape($value) : '—';
 ?>
 <style>
@@ -50,20 +43,45 @@ $field = static fn (mixed $value): string => ($value !== null && trim((string) $
     .admission-slip-page .admission-slip-paper .admission-slip-table .admission-slip-table-section th{background-color:#FBFDFB!important;color:#152b20!important}
     .admission-slip-page .admission-slip-paper .admission-slip-table .admission-slip-table-section span{background-color:#64748b!important;color:#fff!important}
     .admission-slip-page .admission-slip-note{margin-top:5px;font-size:12px;line-height:1.4;color:#152b20}
-    @media print{@page{size:A4 portrait;margin:15mm}html,body{margin:0!important;min-height:0!important;background:#fff!important;color:#111!important}body:has(.admission-slip-page) *{visibility:hidden!important}body:has(.admission-slip-page) .admission-slip-page,body:has(.admission-slip-page) .admission-slip-page *{visibility:visible!important}body:has(.admission-slip-page) .admission-slip-page{position:absolute!important;top:0!important;left:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;color:#111!important}.admission-slip-actions{display:none!important}.admission-slip-paper{border:1px solid #64748b!important;border-radius:0!important;padding:12mm!important;box-shadow:none!important;break-inside:avoid}.admission-slip-table{border-color:#cbd5d1!important;border-radius:0!important}.dashboard-shell main table.admission-slip-table tbody tr,.dashboard-shell main table.admission-slip-table tbody tr:nth-child(even),.dashboard-shell main table.admission-slip-table tbody tr:nth-child(odd),body:has(.admission-slip-page) .admission-slip-table th,body:has(.admission-slip-page) .admission-slip-table td{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.dashboard-shell main table.admission-slip-table .admission-slip-table-section th,body:has(.admission-slip-page) .admission-slip-table .admission-slip-table-section th{background:#f1f5f9!important;color:#111!important}.admission-slip-table th{font-weight:700!important}.admission-slip-table .admission-slip-table-section span{background:#64748b!important;color:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.admission-slip-school img{-webkit-print-color-adjust:exact;print-color-adjust:exact}.admission-slip-note{background:#fffaeb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    @media print{@page{size:A4 landscape;margin:3mm}html,body{margin:0!important;min-height:0!important;background:#fff!important;color:#111!important}body:has(.admission-slip-page) *{visibility:hidden!important}body:has(.admission-slip-page) .admission-slip-page,body:has(.admission-slip-page) .admission-slip-page *{visibility:visible!important}body:has(.admission-slip-page) .admission-slip-page{position:absolute!important;top:0!important;left:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;color:#111!important}.admission-slip-actions{display:none!important}.admission-slip-paper{border:1px solid #64748b!important;border-radius:0!important;padding:12mm!important;box-shadow:none!important;break-inside:avoid}.admission-slip-table{border:1px solid #000!important;border-collapse:collapse!important;border-spacing:0!important;border-radius:0!important}.admission-slip-table th,.admission-slip-table td{border:1px solid #000!important}.dashboard-shell main table.admission-slip-table tbody tr,.dashboard-shell main table.admission-slip-table tbody tr:nth-child(even),.dashboard-shell main table.admission-slip-table tbody tr:nth-child(odd),body:has(.admission-slip-page) .admission-slip-table th,body:has(.admission-slip-page) .admission-slip-table td{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.dashboard-shell main table.admission-slip-table .admission-slip-table-section th,body:has(.admission-slip-page) .admission-slip-table .admission-slip-table-section th{background:#f1f5f9!important;color:#111!important}.admission-slip-table th{font-weight:700!important}.admission-slip-table .admission-slip-table-section span{background:#64748b!important;color:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.admission-slip-school img{-webkit-print-color-adjust:exact;print-color-adjust:exact}.admission-slip-note{background:#fffaeb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    .admission-slip-copy{display:none}
+    .admission-slip-copy-label{display:none}
+    @media print{
+        .admission-slip-print-sheet{display:flex!important;flex-direction:row;gap:2mm;height:204mm;width:100%;box-sizing:border-box}
+        .admission-slip-paper,.admission-slip-copy{display:block!important;flex:0 0 calc((100% - 2mm)/2);width:calc((100% - 2mm)/2);height:100%;min-height:0;box-sizing:border-box;overflow:hidden;padding:5mm!important}
+        .admission-slip-copy-label{display:block;margin:-2mm 0 2mm;text-align:right;font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+        .admission-slip-school{gap:8px;padding-bottom:5px}
+        .admission-slip-school img{width:38px;height:38px}
+        .admission-slip-school h2{font-size:16px;line-height:1.1}
+        .admission-slip-school p{margin-top:2px;font-size:8px;line-height:1.2}
+        .admission-slip-title{margin:6px 0}
+        .admission-slip-title h1{font-size:14px}
+        .admission-slip-title p,.admission-slip-meta{font-size:8px}
+        .admission-slip-meta{margin-bottom:5px;padding:4px 6px}
+        .admission-slip-table th,.admission-slip-table td{padding:4px 6px!important;font-size:8px!important;line-height:1.15!important}
+        .admission-slip-table .admission-slip-table-section th{padding:4px 6px!important;font-size:8px!important}
+        .admission-slip-table .admission-slip-table-section span{width:15px;height:15px;margin-right:4px;font-size:7px}
+        .admission-slip-note{margin-top:3px!important;font-size:8px!important;line-height:1.2!important}
+        .admission-slip-signatures{gap:24px;margin-top:14px;font-size:8px}
+        .admission-slip-signatures span{padding-top:4px}
+        .admission-slip-footer{margin-top:5px;font-size:7px}
+    }
 </style>
 <div class="admission-slip-page">
     <div class="admission-slip-actions">
         <div><a href="<?= Url::to('/students/view?id=' . (int) $student['id']) ?>" class="text-sm text-green-200 hover:text-white">← Student details</a><p class="mt-2 text-sm text-green-100/70">Choose Print or Save as PDF in the print dialog.</p></div>
-        <div class="flex flex-wrap gap-2"><a href="<?= Url::to('/students/view?id=' . (int) $student['id']) ?>" class="rounded-lg border border-green-100/20 px-4 py-2.5 text-sm">Student details</a><button type="button" onclick="window.print()" class="rounded-lg border border-green-100/20 px-4 py-2.5 text-sm">Print admission slip</button><button type="button" onclick="window.print()" class="form-action-button">Save as PDF</button></div>
+        <div class="flex flex-wrap gap-2"><?php if (\App\Core\Guard::can('fees.manage') && (!$admissionFeeInvoiced || (float) ($admissionFee['due'] ?? 0) > 0)): ?><a href="<?= Url::to('/fees/collect?student_id=' . (int) $student['id']) ?>" class="rounded-lg border border-green-100/20 px-4 py-2.5 text-sm">Collect admission fee</a><?php endif; ?><a href="<?= Url::to('/students/view?id=' . (int) $student['id']) ?>" class="rounded-lg border border-green-100/20 px-4 py-2.5 text-sm">Student details</a><button type="button" onclick="window.print()" class="rounded-lg border border-green-100/20 px-4 py-2.5 text-sm">Print admission slip</button><button type="button" onclick="window.print()" class="form-action-button">Save as PDF</button></div>
     </div>
-    <main class="admission-slip-paper">
+    <div class="admission-slip-print-sheet">
+    <?php for ($copyIndex = 0; $copyIndex < 2; $copyIndex++): ?>
+    <main class="admission-slip-paper<?= $copyIndex === 1 ? ' admission-slip-copy' : '' ?>">
         <header class="admission-slip-school">
             <img src="<?= View::escape($schoolLogoUrl) ?>" alt="School logo">
             <div class="admission-slip-school-copy"><h2><?= View::escape($schoolName) ?></h2><?php if (!empty($schoolSettings['school_name_bn'])): ?><p><?= View::escape($schoolSettings['school_name_bn']) ?></p><?php endif; ?><p><?= $field($schoolSettings['school_address'] ?? '') ?><?= !empty($schoolSettings['school_phone']) ? ' · ' . View::escape($schoolSettings['school_phone']) : '' ?></p></div>
         </header>
         <div class="admission-slip-title"><h1>Student Admission Slip</h1><p>Keep this slip for your admission record.</p></div>
         <div class="admission-slip-meta"><span>Admission No: <strong><?= View::escape($student['student_id']) ?></strong></span><span>Admission date: <strong><?= View::escape($admissionDate) ?></strong></span></div>
+        <div class="admission-slip-copy-label"><?= $copyIndex === 0 ? 'Office Copy' : 'Guardian Copy' ?></div>
         <table class="admission-slip-table"><tbody>
             <tr class="admission-slip-table-section"><th colspan="4"><span>01</span>Student information</th></tr>
             <tr><th>Student name</th><td colspan="3"><?= $field($student['name']) ?></td></tr>
@@ -74,13 +92,11 @@ $field = static fn (mixed $value): string => ($value !== null && trim((string) $
             <tr class="admission-slip-table-section"><th colspan="4"><span>02</span>Parent / guardian</th></tr>
             <tr><th>Guardian name</th><td><?= $field($student['guardian_name'] ?? '') ?></td><th>Relation</th><td><?= $field($student['guardian_relation'] ?? '') ?></td></tr>
             <tr><th>Guardian phone</th><td colspan="3"><?= $field($student['guardian_phone'] ?? '') ?></td></tr>
-            <tr class="admission-slip-table-section"><th colspan="4"><span>03</span>Admission fee</th></tr>
-            <tr><th>Fee amount</th><td><?= $admissionFeeInvoiced ? View::escape($money($admissionFee['amount'])) : '—' ?></td><th>Status</th><td><?= View::escape($admissionFeeStatus) ?></td></tr>
-            <tr><th>Amount paid</th><td><?= $money($admissionFee['paid'] ?? 0) ?></td><th>Balance</th><td><?= $admissionFeeInvoiced ? View::escape($money($admissionFee['due'] ?? 0)) : '—' ?></td></tr>
-            <tr><th>Payment date</th><td><?= !empty($admissionFee['paid_on']) ? View::escape(DateFormatter::format((string) $admissionFee['paid_on'])) : '—' ?></td><th>Receipt no.</th><td><?= $field($admissionFee['receipt_no'] ?? '') ?></td></tr>
         </tbody></table>
         <?php if (($student['registration_status'] ?? '') === 'pending'): ?><p class="admission-slip-note"><strong>Registration is incomplete.</strong> Please contact the school office to provide any remaining documents and complete the full student registration.</p><?php endif; ?>
         <div class="admission-slip-signatures"><span>Parent / Guardian signature</span><span>Authorized school signature</span></div>
         <p class="admission-slip-footer">Generated on <?= View::escape(DateFormatter::format('now')) ?></p>
     </main>
+    <?php endfor; ?>
+    </div>
 </div>

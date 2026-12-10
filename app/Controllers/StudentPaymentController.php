@@ -34,6 +34,9 @@ final class StudentPaymentController
         $students = $db->prepare('SELECT s.id,s.student_id,s.name,s.roll_no,s.class_id,s.section_id,s.academic_year_id,s.academic_group,s.shift,c.name AS class_name,c.numeric_level AS class_level,sec.name AS section_name,ay.name AS academic_year FROM students s LEFT JOIN classes c ON c.id=s.class_id LEFT JOIN sections sec ON sec.id=s.section_id LEFT JOIN academic_years ay ON ay.id=s.academic_year_id WHERE s.branch_id=:branch ORDER BY c.numeric_level,sec.name,s.academic_group,s.shift,s.roll_no,s.name');
         $students->execute(['branch' => $branch]);
         $studentRows = $students->fetchAll();
+        $recentAdmissionsQuery = $db->prepare("SELECT s.id, s.student_id, s.name, s.roll_no, c.name AS class_name, sec.name AS section_name FROM students s LEFT JOIN classes c ON c.id=s.class_id LEFT JOIN sections sec ON sec.id=s.section_id WHERE s.branch_id=:branch AND s.registration_status='pending' ORDER BY s.created_at DESC, s.id DESC LIMIT 8");
+        $recentAdmissionsQuery->execute(['branch' => $branch]);
+        $recentAdmissions = $recentAdmissionsQuery->fetchAll();
         foreach ($studentRows as &$studentRow) {
             $storedName = (string) $studentRow['name'];
             if (preg_match('/^Demo Class \\d+ (.+?) Section \\S+ (\\d+)$/u', $storedName, $match)) {
@@ -101,6 +104,7 @@ final class StudentPaymentController
         View::render('fees/collect-payment', [
             'title' => 'Collect student payment', 'user' => Auth::user(),
             'students' => $studentRows, 'student' => $student, 'invoices' => $invoices, 'invoiceHistory' => $invoiceHistory,
+            'recentAdmissions' => $recentAdmissions,
             'admissionInvoiceMissing' => $admissionInvoiceMissing,
             'classes' => $classes, 'sections' => $sections,
             'selectedClassId' => $selectedClassId, 'selectedSectionId' => $selectedSectionId,
@@ -228,7 +232,11 @@ final class StudentPaymentController
         Guard::requirePermission('fees.manage');
         $branch = BranchContext::id();
         $db = Database::read();
-        $stmt = $db->prepare('SELECT p.*,s.student_id AS student_code,s.name AS student_name,s.roll_no,s.mobile_number,s.academic_group,s.class_id,c.name AS class_name,sec.name AS section_name,sh.name AS shift_name,ay.name AS academic_year,b.name AS branch_name,u.name AS received_by_name FROM student_payments p JOIN students s ON s.id=p.student_id LEFT JOIN classes c ON c.id=s.class_id LEFT JOIN sections sec ON sec.id=s.section_id LEFT JOIN shifts sh ON sh.name=s.shift AND sh.branch_id=s.branch_id LEFT JOIN academic_years ay ON ay.id=s.academic_year_id JOIN branches b ON b.id=p.branch_id LEFT JOIN users u ON u.id=p.received_by WHERE p.id=:id AND p.branch_id=:branch LIMIT 1');
+        $stmt = $db->prepare('SELECT p.*,s.student_id AS student_code,s.name AS student_name,s.roll_no,s.mobile_number,s.academic_group,s.class_id,s.shift AS student_shift,s.date_of_birth,s.admission_date,s.registration_status,s.created_at AS student_created_at,c.name AS class_name,sec.name AS section_name,sh.name AS shift_name,ay.name AS academic_year,b.name AS branch_name,u.name AS received_by_name,'
+            . ' (SELECT g.name FROM student_guardian sg JOIN guardians g ON g.id=sg.guardian_id AND g.branch_id=sg.branch_id WHERE sg.student_id=s.id AND sg.branch_id=s.branch_id ORDER BY sg.is_primary DESC,sg.id ASC LIMIT 1) AS guardian_name,'
+            . ' (SELECT g.relation FROM student_guardian sg JOIN guardians g ON g.id=sg.guardian_id AND g.branch_id=sg.branch_id WHERE sg.student_id=s.id AND sg.branch_id=s.branch_id ORDER BY sg.is_primary DESC,sg.id ASC LIMIT 1) AS guardian_relation,'
+            . ' (SELECT g.phone FROM student_guardian sg JOIN guardians g ON g.id=sg.guardian_id AND g.branch_id=sg.branch_id WHERE sg.student_id=s.id AND sg.branch_id=s.branch_id ORDER BY sg.is_primary DESC,sg.id ASC LIMIT 1) AS guardian_phone'
+            . ' FROM student_payments p JOIN students s ON s.id=p.student_id LEFT JOIN classes c ON c.id=s.class_id LEFT JOIN sections sec ON sec.id=s.section_id LEFT JOIN shifts sh ON sh.name=s.shift AND sh.branch_id=s.branch_id LEFT JOIN academic_years ay ON ay.id=s.academic_year_id JOIN branches b ON b.id=p.branch_id LEFT JOIN users u ON u.id=p.received_by WHERE p.id=:id AND p.branch_id=:branch LIMIT 1');
         $stmt->execute(['id' => max(0, (int) $request->input('id', 0)), 'branch' => $branch]);
         $payment = $stmt->fetch();
         if (!$payment) { http_response_code(404); View::render('errors/404', ['title' => 'Receipt not found', 'user' => Auth::user()]); return; }

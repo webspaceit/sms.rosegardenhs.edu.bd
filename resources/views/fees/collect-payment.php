@@ -8,6 +8,20 @@
     <a href="<?= Url::to('/fees/receipts') ?>" class="rounded-lg border border-green-100/20 px-4 py-2.5 text-sm">Payment receipts</a>
 </div>
 
+<?php if ($recentAdmissions !== []): ?>
+<section class="mt-5 rounded-2xl border border-teal-300/20 bg-[#0b3425]/70 p-4 sm:p-5" aria-labelledby="recent-admissions-title">
+    <div class="mb-3"><h2 id="recent-admissions-title" class="font-semibold">Recent quick admissions</h2><p class="mt-1 text-xs text-green-50/55">Select a recent incomplete registration to open fee collection directly.</p></div>
+    <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <?php foreach ($recentAdmissions as $admission): ?>
+        <a href="<?= Url::to('/fees/new?student_id=' . (int) $admission['id']) ?>" class="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-green-100/10 bg-green-950/20 px-3 py-2.5 transition hover:border-teal-300/40 hover:bg-teal-400/10">
+            <span class="min-w-0"><span class="block truncate text-sm font-medium"><?= View::escape($admission['name']) ?></span><span class="mt-0.5 block truncate text-xs text-green-50/55"><?= View::escape($admission['student_id']) ?> · <?= View::escape($admission['class_name'] ?? 'Class not set') ?><?= !empty($admission['section_name']) ? ' / ' . View::escape($admission['section_name']) : '' ?></span></span>
+            <span class="shrink-0 rounded-lg border border-teal-300/20 px-2.5 py-1.5 text-xs font-semibold text-teal-100 group-hover:bg-teal-300/10">Collect fee</span>
+        </a>
+        <?php endforeach; ?>
+    </div>
+</section>
+<?php endif; ?>
+
 <form method="get" action="<?= Url::to('/fees/new') ?>" class="mt-6 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-5 sm:p-7">
     <div class="mb-5 flex items-center gap-3"><span class="grid h-8 w-8 place-items-center rounded-full bg-teal-400/15 font-semibold text-teal-200">1</span><div><h2 class="font-semibold">Find student</h2><p class="text-xs text-green-50/55">Filter by class, section, shift, and academic group for Class 9.</p></div></div>
     <div id="student-filter-grid" class="grid gap-4 md:grid-cols-2 <?= $groupFilterClass9 ? 'xl:grid-cols-6' : 'xl:grid-cols-5' ?>">
@@ -63,7 +77,7 @@
         <?php endforeach; ?>
         </tbody></table></div>
         <div id="removed-invoice-lines" class="mt-3 hidden rounded-xl border border-dashed border-green-100/15 p-3"><p class="mb-2 text-xs text-green-50/55">Removed from this payment only. Their invoice balances remain due.</p><div id="removed-invoice-list" class="flex flex-wrap gap-2"></div></div>
-        <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><div class="rounded-xl border border-green-100/10 bg-green-950/20 p-4"><p class="text-xs text-green-50/55">Previous due</p><p class="mt-1 text-lg font-semibold">৳<?= number_format(array_sum(array_map(static fn ($invoice) => max(0, (float) $invoice['amount'] - (float) $invoice['allocated'] - (float) $invoice['discounted']), $invoices)), 2) ?></p></div><div class="rounded-xl border border-teal-300/20 bg-teal-400/10 p-4"><p class="text-xs text-teal-100/70">Deposit today</p><p id="payment-total" class="mt-1 text-lg font-bold text-teal-100">৳0.00</p></div><div class="rounded-xl border border-green-100/10 bg-green-950/20 p-4"><p class="text-xs text-green-50/55">Approved discounts</p><p id="discount-total" class="mt-1 text-lg font-semibold">৳0.00</p></div><div class="rounded-xl border border-green-100/10 bg-green-950/20 p-4"><p class="text-xs text-green-50/55">Due after payment</p><p id="payment-due" class="mt-1 text-lg font-semibold">৳0.00</p></div></div>
+        <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><div class="rounded-xl border border-green-100/10 bg-green-950/20 p-4"><p class="text-xs text-green-50/55">Balance before payment</p><p class="mt-1 text-lg font-semibold">৳<?= number_format(array_sum(array_map(static fn ($invoice) => max(0, (float) $invoice['amount'] - (float) $invoice['allocated'] - (float) $invoice['discounted']), $invoices)), 2) ?></p></div><div class="rounded-xl border border-teal-300/20 bg-teal-400/10 p-4"><p class="text-xs text-teal-100/70">Deposit today</p><p id="payment-total" class="mt-1 text-lg font-bold text-teal-100">৳0.00</p></div><div class="rounded-xl border border-green-100/10 bg-green-950/20 p-4"><p class="text-xs text-green-50/55">Approved discounts</p><p id="discount-total" class="mt-1 text-lg font-semibold">৳0.00</p></div><div class="rounded-xl border border-green-100/10 bg-green-950/20 p-4"><p class="text-xs text-green-50/55">Due after payment</p><p id="payment-due" class="mt-1 text-lg font-semibold">৳0.00</p></div></div>
         <div class="mt-4"><label for="payment-notes" class="mb-1.5 block text-sm">Receipt note / discount approval reason <span class="text-green-50/45">(optional)</span></label><input id="payment-notes" name="notes" maxlength="255" placeholder="Reason is recorded with any approved discount" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm"></div>
         <p class="mt-4 rounded-xl border border-amber-200/15 bg-amber-950/25 p-3 text-xs text-amber-100/80">Bank Transfer and Cheque print as three copies on Legal paper. Other methods print as a single A4 receipt.</p>
         <div class="mt-5 flex flex-wrap justify-end gap-3"><a href="<?= Url::to('/fees') ?>" class="rounded-lg border border-green-100/20 px-5 py-2.5 text-sm">Cancel</a><button class="form-action-button" id="payment-submit" disabled>Save &amp; Print receipt</button></div>
