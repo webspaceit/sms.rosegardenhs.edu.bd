@@ -1,6 +1,8 @@
 <?php
 /** @var array<string, mixed> $student */
 /** @var array<string, string> $schoolSettings */
+/** @var array<string, mixed> $admissionFee */
+/** @var bool $admissionFeeInvoiced */
 use App\Core\DateFormatter;
 use App\Core\Url;
 use App\Core\View;
@@ -11,6 +13,13 @@ $schoolLogoUrl = $schoolLogo !== ''
     ? Url::to('/uploads/file?path=' . rawurlencode($schoolLogo))
     : Url::to('/favicon.png');
 $admissionDate = !empty($student['admission_date']) ? DateFormatter::format((string) $student['admission_date']) : DateFormatter::format((string) $student['created_at']);
+$currency = trim((string) ($schoolSettings['currency'] ?? '৳')) ?: '৳';
+$money = static fn (mixed $amount): string => $currency . number_format((float) $amount, 2);
+$admissionFeeStatus = !$admissionFeeInvoiced
+    ? 'Pending'
+    : ((float) ($admissionFee['due'] ?? 0) <= 0.009
+        ? (((float) ($admissionFee['paid'] ?? 0) > 0) ? 'Paid' : 'Settled by discount')
+        : (((float) ($admissionFee['paid'] ?? 0) > 0 || (float) ($admissionFee['discounted'] ?? 0) > 0) ? 'Partially paid' : 'Pending'));
 $field = static fn (mixed $value): string => ($value !== null && trim((string) $value) !== '') ? View::escape($value) : '—';
 ?>
 <style>
@@ -65,6 +74,10 @@ $field = static fn (mixed $value): string => ($value !== null && trim((string) $
             <tr class="admission-slip-table-section"><th colspan="4"><span>02</span>Parent / guardian</th></tr>
             <tr><th>Guardian name</th><td><?= $field($student['guardian_name'] ?? '') ?></td><th>Relation</th><td><?= $field($student['guardian_relation'] ?? '') ?></td></tr>
             <tr><th>Guardian phone</th><td colspan="3"><?= $field($student['guardian_phone'] ?? '') ?></td></tr>
+            <tr class="admission-slip-table-section"><th colspan="4"><span>03</span>Admission fee</th></tr>
+            <tr><th>Fee amount</th><td><?= $admissionFeeInvoiced ? View::escape($money($admissionFee['amount'])) : '—' ?></td><th>Status</th><td><?= View::escape($admissionFeeStatus) ?></td></tr>
+            <tr><th>Amount paid</th><td><?= $money($admissionFee['paid'] ?? 0) ?></td><th>Balance</th><td><?= $admissionFeeInvoiced ? View::escape($money($admissionFee['due'] ?? 0)) : '—' ?></td></tr>
+            <tr><th>Payment date</th><td><?= !empty($admissionFee['paid_on']) ? View::escape(DateFormatter::format((string) $admissionFee['paid_on'])) : '—' ?></td><th>Receipt no.</th><td><?= $field($admissionFee['receipt_no'] ?? '') ?></td></tr>
         </tbody></table>
         <?php if (($student['registration_status'] ?? '') === 'pending'): ?><p class="admission-slip-note"><strong>Registration is incomplete.</strong> Please contact the school office to provide any remaining documents and complete the full student registration.</p><?php endif; ?>
         <div class="admission-slip-signatures"><span>Parent / Guardian signature</span><span>Authorized school signature</span></div>

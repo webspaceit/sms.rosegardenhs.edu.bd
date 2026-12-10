@@ -194,11 +194,49 @@ final class StudentController
         $settings->execute(['branch' => BranchContext::id()]);
         $schoolSettings = [];
         foreach ($settings->fetchAll() as $setting) $schoolSettings[(string) $setting['key']] = (string) ($setting['value'] ?? '');
+        $admissionFeeQuery = Database::read()->prepare("SELECT fc.id,fc.amount,fc.status,fc.paid_on,
+            COALESCE((SELECT SUM(a.amount) FROM student_payment_allocations a JOIN student_payments p ON p.id=a.payment_id WHERE a.fee_collection_id=fc.id AND p.branch_id=:payment_branch),0) AS allocated,
+            COALESCE((SELECT SUM(d.amount) FROM fee_invoice_discounts d WHERE d.fee_collection_id=fc.id AND d.branch_id=:discount_branch AND d.approved_by IS NOT NULL),0) AS discounted
+            FROM fee_collections fc JOIN fee_heads h ON h.id=fc.fee_head_id
+            WHERE fc.student_id=:student AND fc.branch_id=:invoice_branch AND LOWER(TRIM(h.name))='admission fee'
+            ORDER BY fc.id");
+        $branchId = BranchContext::id();
+        $admissionFeeQuery->execute(['payment_branch' => $branchId, 'discount_branch' => $branchId, 'student' => (int) $student['id'], 'invoice_branch' => $branchId]);
+        $admissionFeeInvoices = $admissionFeeQuery->fetchAll();
+        $admissionFee = ['amount' => 0.0, 'paid' => 0.0, 'discounted' => 0.0, 'due' => 0.0, 'paid_on' => null, 'receipt_no' => null];
+        if ($admissionFeeInvoices !== []) {
+            $invoiceIds = [];
+            foreach ($admissionFeeInvoices as $invoice) {
+                $amount = (float) $invoice['amount'];
+                $allocated = (float) $invoice['allocated'];
+                $discounted = (float) $invoice['discounted'];
+                // Older payments are stored directly on the invoice without allocation rows.
+                if ($invoice['status'] === 'paid' && $allocated <= 0) $allocated = $amount;
+                $admissionFee['amount'] += $amount;
+                $admissionFee['paid'] += min($amount, $allocated);
+                $admissionFee['discounted'] += min(max(0, $amount - $allocated), $discounted);
+                $admissionFee['due'] += max(0, $amount - $allocated - $discounted);
+                if (!empty($invoice['paid_on']) && ($admissionFee['paid_on'] === null || $invoice['paid_on'] > $admissionFee['paid_on'])) $admissionFee['paid_on'] = $invoice['paid_on'];
+                $invoiceIds[] = (int) $invoice['id'];
+            }
+            if ($invoiceIds !== []) {
+                $placeholders = implode(',', array_fill(0, count($invoiceIds), '?'));
+                $receiptQuery = Database::read()->prepare("SELECT p.receipt_no,p.paid_on FROM student_payments p JOIN student_payment_allocations a ON a.payment_id=p.id WHERE p.student_id=? AND p.branch_id=? AND a.fee_collection_id IN ($placeholders) ORDER BY p.paid_on DESC,p.id DESC LIMIT 1");
+                $receiptQuery->execute(array_merge([(int) $student['id'], $branchId], $invoiceIds));
+                $latestPayment = $receiptQuery->fetch();
+                if ($latestPayment) {
+                    $admissionFee['receipt_no'] = $latestPayment['receipt_no'];
+                    if (!empty($latestPayment['paid_on']) && ($admissionFee['paid_on'] === null || $latestPayment['paid_on'] > $admissionFee['paid_on'])) $admissionFee['paid_on'] = $latestPayment['paid_on'];
+                }
+            }
+        }
         View::render('students/admission-slip', [
             'title' => 'Admission slip - ' . (string) $student['name'],
             'user' => Auth::user(),
             'student' => $student,
             'schoolSettings' => $schoolSettings,
+            'admissionFee' => $admissionFee,
+            'admissionFeeInvoiced' => $admissionFeeInvoices !== [],
         ]);
     }
 
