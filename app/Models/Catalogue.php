@@ -61,6 +61,15 @@ final class Catalogue
         return self::options('SELECT id, CONCAT(name, " (", employee_id, ")") AS label FROM staff ORDER BY name', 'label');
     }
 
+    /** @return array<string, string> designation => designation */
+    public static function staffDesignations(): array
+    {
+        $rows = self::options('SELECT id, name FROM staff_designations WHERE is_active=1 ORDER BY name', 'name');
+        $options = [];
+        foreach ($rows as $name) $options[$name] = $name;
+        return $options;
+    }
+
     /** @return array<int, string> id => label */
     public static function shifts(): array
     {

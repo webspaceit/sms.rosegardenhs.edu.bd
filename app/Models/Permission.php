@@ -182,6 +182,7 @@ final class Permission
             ['Delete Teacher', 'teachers.delete', 'Teachers'],
             ['View Staff Register', 'staff.view', 'Staff'],
             ['Manage Staff Register', 'staff.manage', 'Staff'],
+            ['Manage Staff Designations', 'staff-designations.manage', 'Staff'],
             ['Manage Classes', 'classes.manage', 'Academic'],
             ['Manage Subjects', 'subjects.manage', 'Academic'],
             ['Manage Exams', 'exams.manage', 'Exams'],

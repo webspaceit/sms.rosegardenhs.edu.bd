@@ -74,6 +74,7 @@ use App\Models\Shift;
 use App\Models\SmsSetting;
 use App\Models\StaffAttendance;
 use App\Models\Staff;
+use App\Models\StaffDesignation;
 use App\Models\StudentHouse;
 use App\Models\StudentTransport;
 use App\Models\StudyMaterial;
@@ -231,6 +232,7 @@ final class Application
         $router->post('/teacher-attendances/register', [(new TeacherAttendanceRegisterController()), 'save']);
         $this->crud($router, new Crud(StaffAttendance::module()), '/staff-attendances');
         $this->crud($router, new Crud(Staff::module()), '/staff');
+        $this->crud($router, new Crud(StaffDesignation::module()), '/staff-designations');
         $this->crud($router, new Crud(LeaveRequest::module()), '/leave-requests');
 
         // Finance

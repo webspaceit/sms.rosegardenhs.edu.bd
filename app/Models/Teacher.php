@@ -106,7 +106,7 @@ final class Teacher
                 ['name' => '__serial', 'label' => 'Sl.', 'format' => 'serial', 'nowrap' => true, 'compact' => true],
                 ['name' => 'employee_id', 'label' => 'Employee ID', 'format' => 'muted', 'compact' => true],
                 ['name' => 'name', 'label' => 'Name', 'nowrap' => true, 'compact' => true],
-                ['name' => 'designation_name', 'label' => 'Designation', 'format' => 'badge', 'nowrap' => true],
+                ['name' => 'designation_name', 'label' => 'Designation', 'format' => 'badge', 'wrap' => true, 'wrapWidth' => 180],
                 ['name' => 'department_name', 'label' => 'Department', 'format' => 'muted', 'wrap' => true, 'wrapWidth' => 90],
                 ['name' => 'shift_name', 'label' => 'Shift', 'format' => 'badge', 'nowrap' => true],
                 ['name' => 'phone', 'label' => 'Phone', 'format' => 'muted', 'nowrap' => true],

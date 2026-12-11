@@ -14,7 +14,7 @@ final class Staff
         return [
             'table' => 'staff',
             'route' => '/staff',
-            'title' => 'Staff Register',
+            'title' => 'Staff Details',
             'singular' => 'staff member',
             'createLabel' => 'Register Staff',
             'formFullWidth' => true,
@@ -37,7 +37,7 @@ final class Staff
                 ['name' => '__serial','label' => 'Sl.','format' => 'serial','compact' => true,'nowrap' => true],
                 ['name' => 'employee_id','label' => 'Employee ID','format' => 'muted','compact' => true],
                 ['name' => 'name','label' => 'Name','nowrap' => true],
-                ['name' => 'designation','label' => 'Designation','format' => 'badge'],
+                ['name' => 'designation','label' => 'Designation','format' => 'badge','wrap' => true,'wrapWidth' => 180],
                 ['name' => 'department_name','label' => 'Department','format' => 'muted','wrap' => true],
                 ['name' => 'shift_name','label' => 'Shift','format' => 'badge','nowrap' => true],
                 ['name' => 'phone','label' => 'Phone','format' => 'muted','nowrap' => true],
@@ -48,7 +48,7 @@ final class Staff
             'fields' => [
                 ['name' => 'employee_id','label' => 'Employee ID','type' => 'text','required' => true,'max' => 30,'unique' => true,'uniqueMessage' => 'That employee ID is already assigned.','autoGenerate' => static fn (): string => self::nextEmployeeId(),'readOnlyOnEdit' => true,'hint' => 'Generated automatically as STF-###.'],
                 ['name' => 'name','label' => 'Full name','type' => 'text','required' => true,'max' => 150],
-                ['name' => 'designation','label' => 'Designation / job title','type' => 'text','required' => true,'max' => 100,'placeholder' => 'Accountant, Office Assistant, Peon, Cleaner, Driver'],
+                ['name' => 'designation','label' => 'Designation','type' => 'select','required' => true,'options' => static fn (): array => Catalogue::staffDesignations()],
                 ['name' => 'department_id','label' => 'Department','type' => 'select','options' => static fn (): array => Catalogue::departments()],
                 ['name' => 'shift_id','label' => 'Shift','type' => 'select','options' => static fn (): array => Catalogue::shifts()],
                 ['name' => 'phone','label' => 'Phone','type' => 'tel','max' => 20],

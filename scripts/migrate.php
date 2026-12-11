@@ -74,7 +74,7 @@ foreach (['students', 'teachers', 'guardians', 'subjects', 'fee_heads', 'student
 $branchTables = [
     'users', 'audit_logs', 'academic_years', 'classes', 'sections', 'students', 'student_enrollment_history', 'academic_groups',
     'notices', 'holidays', 'events', 'complaints', 'school_settings', 'subject_types', 'subjects', 'class_subject',
-    'teachers', 'staff', 'designations', 'teacher_subject', 'guardians', 'student_guardian', 'student_houses',
+    'teachers', 'staff', 'designations', 'staff_designations', 'teacher_subject', 'guardians', 'student_guardian', 'student_houses',
     'shifts', 'departments', 'fee_heads', 'fee_structures', 'fee_collections', 'student_payments', 'student_payment_allocations', 'fee_invoice_discounts', 'fee_discounts', 'fee_carry_forwards',
     'transactions', 'bank_reconciliations', 'salary_structures', 'salary_payments', 'attendances',
     'teacher_attendances', 'staff_attendances', 'leave_requests', 'inventory_categories',
@@ -119,11 +119,11 @@ if ($staffAttendanceFk === false) $pdo->exec('ALTER TABLE `staff_attendances` AD
 
 // Add the staff-register permissions to existing installs. Keep any custom
 // role grants intact while making the new register available to administrators.
-$pdo->exec("INSERT IGNORE INTO permissions (name,slug,module) VALUES ('View Staff Register','staff.view','Staff'),('Manage Staff Register','staff.manage','Staff')");
+$pdo->exec("INSERT IGNORE INTO permissions (name,slug,module) VALUES ('View Staff Register','staff.view','Staff'),('Manage Staff Register','staff.manage','Staff'),('Manage Staff Designations','staff-designations.manage','Staff')");
 foreach (['admin', 'superadmin'] as $adminRole) {
     $grantStaffPermissions = $pdo->prepare(
         'INSERT IGNORE INTO role_permissions (role,permission_id) '
-        . "SELECT :role,id FROM permissions WHERE slug IN ('staff.view','staff.manage')"
+        . "SELECT :role,id FROM permissions WHERE slug IN ('staff.view','staff.manage','staff-designations.manage')"
     );
     $grantStaffPermissions->execute(['role' => $adminRole]);
 }
@@ -140,6 +140,7 @@ $branchUniqueKeys = [
     'subjects' => ['subjects_name_unique' => 'name', 'subjects_code_unique' => 'code'],
     'teachers' => ['teachers_employee_id_unique' => 'employee_id'],
     'designations' => ['designations_name_unique' => 'name'],
+    'staff_designations' => ['staff_designations_name_unique' => 'name'],
     'shifts' => ['shifts_name_unique' => 'name'],
     'departments' => ['departments_name_unique' => 'name'],
     'fee_heads' => ['fee_heads_name_unique' => 'name'],
@@ -157,6 +158,31 @@ foreach ($branchUniqueKeys as $table => $keys) {
         if ($present === []) continue;
         $pdo->exec("ALTER TABLE `{$table}` DROP INDEX `{$key}`");
         $pdo->exec("ALTER TABLE `{$table}` ADD UNIQUE KEY `{$key}` (branch_id, `{$column}`)");
+    }
+}
+
+// Preserve existing free-text job titles in the new designation catalogue.
+$pdo->exec(
+    'INSERT INTO staff_designations (name,branch_id,is_active,created_at) '
+    . 'SELECT DISTINCT s.designation,s.branch_id,1,NOW() FROM staff s '
+    . 'WHERE s.designation IS NOT NULL AND s.designation <> \'\' '
+    . 'AND NOT EXISTS (SELECT 1 FROM staff_designations sd WHERE sd.name=s.designation AND sd.branch_id=s.branch_id)'
+);
+
+// Seed common non-teaching job titles after the unique key is scoped by campus.
+$seedStaffDesignation = $pdo->prepare(
+    'INSERT INTO staff_designations (name,branch_id,is_active,created_at) '
+    . 'SELECT :name,:branch,1,NOW() WHERE NOT EXISTS '
+    . '(SELECT 1 FROM staff_designations WHERE name=:existing_name AND branch_id=:existing_branch)'
+);
+foreach ($pdo->query('SELECT id FROM branches')->fetchAll(PDO::FETCH_COLUMN) as $staffDesignationBranch) {
+    foreach (['Accountant', 'Office Assistant', 'Peon', 'Cleaner', 'Driver'] as $staffDesignationName) {
+        $seedStaffDesignation->execute([
+            'name' => $staffDesignationName,
+            'branch' => $staffDesignationBranch,
+            'existing_name' => $staffDesignationName,
+            'existing_branch' => $staffDesignationBranch,
+        ]);
     }
 }
 
