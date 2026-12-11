@@ -37,14 +37,12 @@ final class SchoolSettingController
                 'hint' => 'Shown on the notice board, printed documents and the public header.',
                 'fields' => [
                     'school_name' => ['label' => 'School name', 'type' => 'text', 'max' => 150],
-                    'sidebar_brand_name' => ['label' => 'Sidebar name', 'type' => 'text', 'max' => 60, 'default' => 'WSIT School', 'hint' => 'Text displayed beside the logo in the dashboard sidebar.'],
                     'school_name_bn' => ['label' => 'School name in Bangla', 'type' => 'text', 'max' => 150],
                     'school_eiin' => ['label' => 'EIIN code', 'type' => 'text', 'max' => 50],
                     'school_code' => ['label' => 'School Code', 'type' => 'text', 'max' => 50],
                     'school_primary_code' => ['label' => 'Primary Code', 'type' => 'text', 'max' => 50],
                     'school_vocational_code' => ['label' => 'Vocational Code', 'type' => 'text', 'max' => 50],
                     'school_established' => ['label' => 'Established', 'type' => 'text', 'max' => 20],
-                    'school_logo' => ['label' => 'Sidebar logo', 'type' => 'file', 'max' => 2097152, 'directory' => 'school-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'JPG, PNG, or WebP · maximum 2 MB', 'removeLabel' => 'Remove school logo'],
                 ],
             ],
             'contact' => [
@@ -57,11 +55,18 @@ final class SchoolSettingController
                     'school_email' => ['label' => 'Email', 'type' => 'text', 'max' => 190],
                 ],
             ],
+            'sidebar' => [
+                'title' => 'Sidebar branding',
+                'hint' => 'Set the logo and text displayed in the dashboard sidebar.',
+                'fields' => [
+                    'sidebar_brand_name' => ['label' => 'Sidebar text', 'type' => 'text', 'max' => 60, 'default' => 'WSIT School'],
+                    'school_logo' => ['label' => 'Sidebar logo', 'type' => 'file', 'max' => 2097152, 'directory' => 'school-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'JPG, PNG, or WebP · maximum 2 MB', 'removeLabel' => 'Remove sidebar logo'],
+                ],
+            ],
             'academic' => [
                 'title' => 'Academic and finance',
                 'hint' => 'Default academic, finance, and employee ID settings for this campus.',
                 'fields' => [
-                    'sidebar_brand_name' => ['label' => 'Sidebar name', 'type' => 'text', 'max' => 60, 'default' => 'WSIT School', 'hint' => 'Text displayed beside the logo in the dashboard sidebar.'],
                     'admission_prefix' => ['label' => 'Student ID prefix', 'type' => 'text', 'max' => 20, 'default' => 'STU', 'hint' => 'New student IDs use this prefix, followed by the academic year and a unique number.'],
                     'teacher_id_prefix' => ['label' => 'Teacher ID prefix', 'type' => 'text', 'max' => 20, 'default' => 'TCH', 'hint' => 'New teacher IDs use this prefix followed by a unique number.'],
                     'staff_id_prefix' => ['label' => 'Staff ID prefix', 'type' => 'text', 'max' => 20, 'default' => 'STF', 'hint' => 'New staff IDs use this prefix followed by a unique number.'],
@@ -170,7 +175,7 @@ final class SchoolSettingController
 
     public function update(Request $request): void
     {
-        $this->save($request, ['academic', 'modules'], '/settings/school');
+        $this->save($request, ['sidebar', 'academic', 'modules'], '/settings/school');
     }
 
     public function updateIdentity(Request $request): void

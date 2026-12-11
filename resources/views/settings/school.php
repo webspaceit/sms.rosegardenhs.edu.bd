@@ -17,7 +17,7 @@ use App\Core\View;
 
         <div class="<?= !empty($wideLayout) ? 'grid gap-6 lg:grid-cols-2' : 'space-y-6' ?>">
         <?php foreach ($groups as $groupKey => $group): ?>
-            <section class="rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-5 sm:p-6 <?= !empty($wideLayout) && (count($groups) === 1 || $groupKey === 'print_signatures') ? 'lg:col-span-2' : '' ?>">
+            <section class="rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-5 sm:p-6 <?= !empty($wideLayout) && (count($groups) === 1 || in_array($groupKey, ['print_signatures', 'sidebar'], true)) ? 'lg:col-span-2' : '' ?>">
                 <h2 class="font-semibold"><?= View::escape($group['title']) ?></h2>
                 <p class="mt-1 text-sm text-slate-500"><?= View::escape($group['hint']) ?></p>
 
