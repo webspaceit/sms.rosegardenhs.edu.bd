@@ -67,7 +67,7 @@ $sortDirection = $sortDirection ?? 'asc';
                         <td class="px-3 py-2.5 font-mono text-xs text-teal-100"><?= View::escape($teacher['employee_id']) ?></td>
                         <td class="px-3 py-2.5 font-medium"><?= View::escape($teacher['name']) ?></td>
                         <td class="px-3 py-2.5"><?= View::escape($teacher['designation'] ?: '—') ?></td>
-                        <td class="px-3 py-2.5"><select name="statuses[<?= (int) $teacher['id'] ?>]" class="w-full max-w-[180px] rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"><option value="">Not marked</option><?php foreach (['present' => 'Present', 'absent' => 'Absent', 'late' => 'Late', 'half_day' => 'Half day', 'leave' => 'Leave'] as $statusValue => $statusLabel): ?><option value="<?= $statusValue ?>"<?= ($teacher['status'] ?? '') === $statusValue ? ' selected' : '' ?>><?= $statusLabel ?></option><?php endforeach; ?></select></td>
+                        <td class="px-3 py-2.5"><select name="statuses[<?= (int) $teacher['id'] ?>]" class="w-full max-w-[180px] rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"><?php foreach (['present' => 'Present', 'absent' => 'Absent', 'late' => 'Late', 'half_day' => 'Half day', 'leave' => 'Leave'] as $statusValue => $statusLabel): ?><option value="<?= $statusValue ?>"<?= (($teacher['status'] ?? null) === null ? $statusValue === 'present' : $teacher['status'] === $statusValue) ? ' selected' : '' ?>><?= $statusLabel ?></option><?php endforeach; ?></select></td>
                         <td class="px-3 py-2.5"><input name="remarks[<?= (int) $teacher['id'] ?>]" maxlength="255" value="<?= View::escape($teacher['remarks'] ?? '') ?>" placeholder="Optional" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"></td>
                     </tr>
                 <?php endforeach; ?>
@@ -82,6 +82,57 @@ $sortDirection = $sortDirection ?? 'asc';
         search?.addEventListener('input', () => {
             const query = search.value.trim().toLocaleLowerCase();
             document.querySelectorAll('[data-teacher-row]').forEach(row => { row.hidden = query !== '' && !row.dataset.search.includes(query); });
+        });
+    })();
+    </script>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
+
+<?php if (isset($staffRegister) && is_array($staffRegister)): ?>
+<section class="mt-6 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80">
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-green-900/60 px-5 py-4">
+        <div><h2 class="text-xl font-semibold">Staff attendance register</h2><p class="mt-1 text-sm text-green-50/60">All staff registered in this campus appear here. Existing attendance for this date is preloaded.</p></div>
+        <form method="get" action="<?= Url::to('/staff-attendances') ?>" class="flex flex-wrap items-end gap-2">
+            <label class="text-xs text-green-50/65">Attendance date<input type="date" name="register_date" value="<?= View::escape($staffRegister['date']) ?>" max="<?= View::escape(date('Y-m-d')) ?>" class="mt-1 block rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"></label>
+            <button class="rounded-lg border border-green-100/20 px-3 py-2 text-sm">Load register</button>
+        </form>
+    </div>
+    <?php if ($staffRegister['staff'] === []): ?>
+        <p class="p-6 text-center text-sm text-green-50/60">No staff are registered in this campus yet.</p>
+    <?php else: ?>
+    <form method="post" action="<?= Url::to('/staff-attendances/register') ?>" class="p-4 sm:p-5">
+        <?= Csrf::field() ?>
+        <input type="hidden" name="date" value="<?= View::escape($staffRegister['date']) ?>">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <label class="min-w-[220px] flex-1"><span class="sr-only">Search staff register</span><input id="staff-register-search" type="search" placeholder="Search employee ID, name, or designation" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"></label>
+            <span class="text-xs text-green-50/55"><?= count($staffRegister['staff']) ?> staff in register · blank status leaves a record unchanged</span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-green-900/60">
+            <table class="w-full min-w-[900px] text-left text-sm">
+                <thead class="bg-emerald-700/80 text-xs uppercase tracking-wide text-green-50"><tr><th class="px-3 py-2.5">Sl.</th><th class="px-3 py-2.5">Employee ID</th><th class="px-3 py-2.5">Staff name</th><th class="px-3 py-2.5">Designation</th><th class="px-3 py-2.5">Attendance status</th><th class="px-3 py-2.5">Remarks</th></tr></thead>
+                <tbody id="staff-register-rows" class="divide-y divide-green-900/60">
+                <?php foreach ($staffRegister['staff'] as $index => $staff): ?>
+                    <tr data-staff-row data-search="<?= View::escape(mb_strtolower($staff['employee_id'] . ' ' . $staff['name'] . ' ' . ($staff['designation'] ?? ''))) ?>">
+                        <td class="px-3 py-2.5 text-green-50/55"><?= $index + 1 ?></td>
+                        <td class="px-3 py-2.5 font-mono text-xs text-teal-100"><?= View::escape($staff['employee_id']) ?></td>
+                        <td class="px-3 py-2.5 font-medium"><?= View::escape($staff['name']) ?></td>
+                        <td class="px-3 py-2.5"><?= View::escape($staff['designation'] ?: '—') ?></td>
+                        <td class="px-3 py-2.5"><select name="statuses[<?= (int) $staff['id'] ?>]" class="w-full max-w-[180px] rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"><?php foreach (['present' => 'Present', 'absent' => 'Absent', 'late' => 'Late', 'half_day' => 'Half day', 'leave' => 'Leave'] as $statusValue => $statusLabel): ?><option value="<?= $statusValue ?>"<?= (($staff['status'] ?? null) === null ? $statusValue === 'present' : $staff['status'] === $statusValue) ? ' selected' : '' ?>><?= $statusLabel ?></option><?php endforeach; ?></select></td>
+                        <td class="px-3 py-2.5"><input name="remarks[<?= (int) $staff['id'] ?>]" maxlength="255" value="<?= View::escape($staff['remarks'] ?? '') ?>" placeholder="Optional" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-4 flex justify-end"><button class="form-action-button">Save staff attendance</button></div>
+    </form>
+    <script>
+    (() => {
+        const search = document.getElementById('staff-register-search');
+        search?.addEventListener('input', () => {
+            const query = search.value.trim().toLocaleLowerCase();
+            document.querySelectorAll('[data-staff-row]').forEach(row => { row.hidden = query !== '' && !row.dataset.search.includes(query); });
         });
     })();
     </script>

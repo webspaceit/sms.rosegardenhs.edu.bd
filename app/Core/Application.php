@@ -9,6 +9,7 @@ use App\Controllers\BranchContextController;
 use App\Controllers\AccountController;
 use App\Controllers\AllocationMatrixController;
 use App\Controllers\AttendanceRegisterController;
+use App\Controllers\StaffAttendanceRegisterController;
 use App\Controllers\AuthController;
 use App\Controllers\BatchAttendanceController;
 use App\Controllers\BulkMarkController;
@@ -231,6 +232,7 @@ final class Application
         $this->crud($router, new Crud(TeacherAttendance::module()), '/teacher-attendances');
         $router->post('/teacher-attendances/register', [(new TeacherAttendanceRegisterController()), 'save']);
         $this->crud($router, new Crud(StaffAttendance::module()), '/staff-attendances');
+        $router->post('/staff-attendances/register', [(new StaffAttendanceRegisterController()), 'save']);
         $this->crud($router, new Crud(Staff::module()), '/staff');
         $this->crud($router, new Crud(StaffDesignation::module()), '/staff-designations');
         $this->crud($router, new Crud(LeaveRequest::module()), '/leave-requests');
