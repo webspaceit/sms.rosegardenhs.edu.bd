@@ -563,7 +563,7 @@ final class Student
     }
 
     /** @return array{0: int, 1: array<int, string>} Number deleted and owned upload paths to remove after commit. */
-    public static function deleteMany(array $ids): array
+    public static function deleteMany(array $ids, bool $pendingOnly = false): array
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0)));
         if ($ids === []) return [0, []];
@@ -581,7 +581,8 @@ final class Student
 
         $database->beginTransaction();
         try {
-            $studentsQuery = $database->prepare('SELECT id, photo, father_photo, mother_photo FROM students WHERE branch_id = :branch_id AND id IN (' . $in . ') FOR UPDATE');
+            $pendingClause = $pendingOnly ? " AND registration_status='pending'" : '';
+            $studentsQuery = $database->prepare('SELECT id, photo, father_photo, mother_photo FROM students WHERE branch_id = :branch_id AND id IN (' . $in . ')' . $pendingClause . ' FOR UPDATE');
             $studentsQuery->execute($parameters);
             $students = $studentsQuery->fetchAll();
             if ($students === []) {
@@ -610,7 +611,7 @@ final class Student
                 if (is_string($path) && $path !== '') $filePaths[] = $path;
             }
 
-            $delete = $database->prepare('DELETE FROM students WHERE branch_id = :branch_id AND id IN (' . implode(', ', $validHolders) . ')');
+            $delete = $database->prepare('DELETE FROM students WHERE branch_id = :branch_id AND id IN (' . implode(', ', $validHolders) . ')' . $pendingClause);
             $delete->execute($documentParameters);
             $deletedCount = $delete->rowCount();
             $database->commit();

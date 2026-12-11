@@ -94,7 +94,46 @@ final class StudentController
             'title' => 'Incomplete Registrations',
             'user' => Auth::user(),
             'students' => $statement->fetchAll(),
+            'canDeleteStudents' => Guard::can('students.edit'),
         ]);
+    }
+
+    public function deleteSelectedIncompleteRegistrations(Request $request): void
+    {
+        $this->requireSignIn();
+        if (!$this->verifyCsrf($request)) { return; }
+        Guard::requirePermission('students.edit');
+
+        $rawIds = $request->input('student_ids', []);
+        if (!is_array($rawIds)) $rawIds = [];
+        $ids = [];
+        foreach ($rawIds as $rawId) {
+            if (is_scalar($rawId) && filter_var((string) $rawId, FILTER_VALIDATE_INT) !== false) {
+                $id = (int) $rawId;
+                if ($id > 0) $ids[] = $id;
+            }
+        }
+        $ids = array_values(array_unique($ids));
+        if ($ids === [] || count($ids) > 100) {
+            Toast::flash($ids === [] ? 'Select at least one incomplete registration to delete.' : 'Select no more than 100 incomplete registrations at a time.', 'error');
+            header('Location: ' . Url::to('/students/incomplete-registrations')); exit;
+        }
+
+        try {
+            [$deletedCount, $files] = Student::deleteMany($ids, true);
+            foreach ($files as $file) Upload::delete($file);
+            if ($deletedCount > 0) {
+                AuditLog::record('students.incomplete_deleted', 'students', null, ['count' => $deletedCount]);
+                Toast::flash($deletedCount . ' incomplete student ' . ($deletedCount === 1 ? 'record was' : 'records were') . ' permanently deleted with linked records.');
+            } else {
+                Toast::flash('No selected incomplete registrations were found in this campus.', 'error');
+            }
+        } catch (\Throwable $error) {
+            error_log((string) $error);
+            Toast::flash('The selected incomplete registrations could not be deleted. No changes were saved.', 'error');
+        }
+
+        header('Location: ' . Url::to('/students/incomplete-registrations')); exit;
     }
 
     public function export(Request $request): void
