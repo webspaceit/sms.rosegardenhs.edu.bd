@@ -30,6 +30,7 @@ use App\Controllers\SmsController;
 use App\Controllers\StudentImportController;
 use App\Controllers\TimetableController;
 use App\Controllers\TeacherProfileController;
+use App\Controllers\TeacherAttendanceRegisterController;
 use App\Controllers\TeacherImportController;
 use App\Controllers\UploadController;
 use App\Controllers\FeeGenerationController;
@@ -72,6 +73,7 @@ use App\Models\Section;
 use App\Models\Shift;
 use App\Models\SmsSetting;
 use App\Models\StaffAttendance;
+use App\Models\Staff;
 use App\Models\StudentHouse;
 use App\Models\StudentTransport;
 use App\Models\StudyMaterial;
@@ -226,7 +228,9 @@ final class Application
         $router->get('/batch-attendance', [$batchAttendance, 'create']);
         $router->post('/batch-attendance', [$batchAttendance, 'store']);
         $this->crud($router, new Crud(TeacherAttendance::module()), '/teacher-attendances');
+        $router->post('/teacher-attendances/register', [(new TeacherAttendanceRegisterController()), 'save']);
         $this->crud($router, new Crud(StaffAttendance::module()), '/staff-attendances');
+        $this->crud($router, new Crud(Staff::module()), '/staff');
         $this->crud($router, new Crud(LeaveRequest::module()), '/leave-requests');
 
         // Finance

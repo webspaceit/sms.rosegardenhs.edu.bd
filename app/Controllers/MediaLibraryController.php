@@ -385,6 +385,7 @@ final class MediaLibraryController
         $known = [
             'school_settings' => ['value'],
             'teachers' => ['photo', 'teacher_signature', 'teacher_cv'],
+            'staff' => ['photo', 'cv'],
             'students' => ['photo', 'father_photo', 'mother_photo'],
             'guardians' => ['photo'],
             'student_documents' => ['file_path'],

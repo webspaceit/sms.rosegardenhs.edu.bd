@@ -19,12 +19,14 @@ final class StaffAttendance
             'managePermission' => 'staff-attendance.manage',
             'columns' => [
                 ['name' => 'date', 'label' => 'Date'],
+                ['name' => 'staff_code', 'label' => 'Employee ID'],
                 ['name' => 'staff_name', 'label' => 'Staff'],
+                ['name' => 'designation', 'label' => 'Designation'],
                 ['name' => 'status', 'label' => 'Status', 'format' => 'badge'],
                 ['name' => 'remarks', 'label' => 'Remarks', 'format' => 'muted'],
             ],
             'fields' => [
-                ['name' => 'user_id', 'label' => 'Staff member', 'type' => 'select', 'required' => true, 'options' => [Catalogue::class, 'users']],
+                ['name' => 'staff_id', 'label' => 'Staff member', 'type' => 'select', 'required' => true, 'options' => [Catalogue::class, 'staff']],
                 ['name' => 'date', 'label' => 'Date', 'type' => 'date', 'required' => true],
                 ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'required' => true, 'default' => 'present', 'options' => [
                     'present' => 'Present',
@@ -35,10 +37,10 @@ final class StaffAttendance
                 ]],
                 ['name' => 'remarks', 'label' => 'Remarks', 'type' => 'text', 'max' => 255],
             ],
-            'search' => ['u.name', 'sa.remarks'],
-            'order' => 'sa.date DESC, u.name ASC',
-            'select' => 'sa.*, u.name AS staff_name',
-            'from' => 'staff_attendances sa JOIN users u ON u.id = sa.user_id',
+            'search' => ['st.name','st.employee_id','st.designation','u.name','sa.remarks'],
+            'order' => 'sa.date DESC, COALESCE(st.name,u.name) ASC',
+            'select' => 'sa.*,COALESCE(st.name,u.name) AS staff_name,COALESCE(st.employee_id,u.email) AS staff_code,st.designation',
+            'from' => 'staff_attendances sa LEFT JOIN staff st ON st.id=sa.staff_id AND st.branch_id=sa.branch_id LEFT JOIN users u ON u.id=sa.user_id AND u.branch_id=sa.branch_id',
         ];
     }
 }

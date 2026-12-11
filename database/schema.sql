@@ -378,6 +378,33 @@ CREATE TABLE IF NOT EXISTS teachers (
     CONSTRAINT teachers_shift_fk FOREIGN KEY (shift_id) REFERENCES shifts (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS staff (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    employee_id VARCHAR(30) NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    designation VARCHAR(100) NOT NULL,
+    department_id BIGINT UNSIGNED NULL,
+    shift_id BIGINT UNSIGNED NULL,
+    phone VARCHAR(20) NULL,
+    email VARCHAR(190) NULL,
+    joining_date DATE NULL,
+    gender VARCHAR(20) NULL,
+    date_of_birth DATE NULL,
+    blood_group VARCHAR(5) NULL,
+    address VARCHAR(255) NULL,
+    qualification VARCHAR(190) NULL,
+    experience_years INT UNSIGNED NOT NULL DEFAULT 0,
+    photo VARCHAR(255) NULL,
+    cv VARCHAR(255) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY staff_employee_id_unique (employee_id),
+    KEY staff_name_index (name),
+    KEY staff_department_index (department_id),
+    KEY staff_shift_index (shift_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS designations (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(100) NOT NULL,
@@ -706,7 +733,8 @@ CREATE TABLE IF NOT EXISTS teacher_attendances (
 
 CREATE TABLE IF NOT EXISTS staff_attendances (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    user_id BIGINT UNSIGNED NOT NULL,
+    user_id BIGINT UNSIGNED NULL,
+    staff_id BIGINT UNSIGNED NULL,
     date DATE NOT NULL,
     status ENUM('present','absent','late','half_day','leave') NOT NULL DEFAULT 'present',
     remarks VARCHAR(255) NULL,
@@ -714,7 +742,9 @@ CREATE TABLE IF NOT EXISTS staff_attendances (
     updated_at DATETIME NULL,
     PRIMARY KEY (id),
     UNIQUE KEY staff_attendances_unique (user_id, date),
-    CONSTRAINT staff_attendances_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+    UNIQUE KEY staff_attendances_staff_unique (staff_id, date),
+    CONSTRAINT staff_attendances_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT staff_attendances_staff_fk FOREIGN KEY (staff_id) REFERENCES staff (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS leave_requests (

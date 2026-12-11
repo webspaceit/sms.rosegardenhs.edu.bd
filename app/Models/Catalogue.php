@@ -56,6 +56,12 @@ final class Catalogue
     }
 
     /** @return array<int, string> id => label */
+    public static function staff(): array
+    {
+        return self::options('SELECT id, CONCAT(name, " (", employee_id, ")") AS label FROM staff ORDER BY name', 'label');
+    }
+
+    /** @return array<int, string> id => label */
     public static function shifts(): array
     {
         return self::options('SELECT id, name FROM shifts ORDER BY name', 'name');

@@ -74,7 +74,7 @@ foreach (['students', 'teachers', 'guardians', 'subjects', 'fee_heads', 'student
 $branchTables = [
     'users', 'audit_logs', 'academic_years', 'classes', 'sections', 'students', 'student_enrollment_history', 'academic_groups',
     'notices', 'holidays', 'events', 'complaints', 'school_settings', 'subject_types', 'subjects', 'class_subject',
-    'teachers', 'designations', 'teacher_subject', 'guardians', 'student_guardian', 'student_houses',
+    'teachers', 'staff', 'designations', 'teacher_subject', 'guardians', 'student_guardian', 'student_houses',
     'shifts', 'departments', 'fee_heads', 'fee_structures', 'fee_collections', 'student_payments', 'student_payment_allocations', 'fee_invoice_discounts', 'fee_discounts', 'fee_carry_forwards',
     'transactions', 'bank_reconciliations', 'salary_structures', 'salary_payments', 'attendances',
     'teacher_attendances', 'staff_attendances', 'leave_requests', 'inventory_categories',
@@ -103,6 +103,29 @@ foreach ($branchTables as $table) {
     $constraintName = $table . '_branch_fk';
     $constraint = $pdo->query("SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=" . $pdo->quote($table) . ' AND CONSTRAINT_NAME=' . $pdo->quote($constraintName))->fetchColumn();
     if ($constraint === false) $pdo->exec('ALTER TABLE `' . $table . '` ADD CONSTRAINT `' . $constraintName . '` FOREIGN KEY (branch_id) REFERENCES branches (id) ON DELETE RESTRICT');
+}
+
+// Keep legacy login-account attendance while adding attendance for registered
+// non-teaching employees. New attendance records use staff_id.
+$staffAttendanceColumns = $pdo->query('SHOW COLUMNS FROM `staff_attendances`')->fetchAll(PDO::FETCH_COLUMN);
+if (!in_array('staff_id', $staffAttendanceColumns, true)) {
+    $pdo->exec('ALTER TABLE `staff_attendances` ADD COLUMN staff_id BIGINT UNSIGNED NULL AFTER user_id');
+}
+$pdo->exec('ALTER TABLE `staff_attendances` MODIFY COLUMN user_id BIGINT UNSIGNED NULL');
+$staffAttendanceIndex = $pdo->query("SHOW INDEX FROM `staff_attendances` WHERE Key_name = 'staff_attendances_staff_unique'")->fetchAll();
+if ($staffAttendanceIndex === []) $pdo->exec('ALTER TABLE `staff_attendances` ADD UNIQUE KEY `staff_attendances_staff_unique` (staff_id, date)');
+$staffAttendanceFk = $pdo->query("SELECT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='staff_attendances' AND CONSTRAINT_NAME='staff_attendances_staff_fk'")->fetchColumn();
+if ($staffAttendanceFk === false) $pdo->exec('ALTER TABLE `staff_attendances` ADD CONSTRAINT `staff_attendances_staff_fk` FOREIGN KEY (staff_id) REFERENCES staff (id) ON DELETE CASCADE');
+
+// Add the staff-register permissions to existing installs. Keep any custom
+// role grants intact while making the new register available to administrators.
+$pdo->exec("INSERT IGNORE INTO permissions (name,slug,module) VALUES ('View Staff Register','staff.view','Staff'),('Manage Staff Register','staff.manage','Staff')");
+foreach (['admin', 'superadmin'] as $adminRole) {
+    $grantStaffPermissions = $pdo->prepare(
+        'INSERT IGNORE INTO role_permissions (role,permission_id) '
+        . "SELECT :role,id FROM permissions WHERE slug IN ('staff.view','staff.manage')"
+    );
+    $grantStaffPermissions->execute(['role' => $adminRole]);
 }
 
 // Scope historically global natural keys by campus so each branch can use

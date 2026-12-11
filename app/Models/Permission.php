@@ -180,6 +180,8 @@ final class Permission
             ['Create Teacher', 'teachers.create', 'Teachers'],
             ['Edit Teacher', 'teachers.edit', 'Teachers'],
             ['Delete Teacher', 'teachers.delete', 'Teachers'],
+            ['View Staff Register', 'staff.view', 'Staff'],
+            ['Manage Staff Register', 'staff.manage', 'Staff'],
             ['Manage Classes', 'classes.manage', 'Academic'],
             ['Manage Subjects', 'subjects.manage', 'Academic'],
             ['Manage Exams', 'exams.manage', 'Exams'],

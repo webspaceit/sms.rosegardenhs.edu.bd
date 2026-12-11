@@ -102,7 +102,12 @@ final class Crud
         $stmt->execute($bindings);
         $records = $stmt->fetchAll();
 
-        View::render('crud/index', [
+        $indexViewData = [];
+        if (is_callable($this->module['indexViewData'] ?? null)) {
+            $extraData = ($this->module['indexViewData'])($request);
+            if (is_array($extraData)) $indexViewData = $extraData;
+        }
+        View::render('crud/index', array_merge([
             'title' => $this->module['title'],
             'user' => Auth::user(),
             'module' => $this->module,
@@ -118,7 +123,7 @@ final class Crud
             'perPageOptions' => $perPageOptions,
             'total' => $total,
             'pages' => max(1, (int) ceil($total / $perPage)),
-        ]);
+        ], $indexViewData));
     }
 
     public function create(Request $request): void

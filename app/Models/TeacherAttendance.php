@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Core\BranchContext;
+use App\Core\Database;
+
 /**
  * Daily teacher attendance.
  */
@@ -39,6 +42,20 @@ final class TeacherAttendance
             'order' => 'ta.date DESC, t.name ASC',
             'select' => 'ta.*, t.name AS teacher_name',
             'from' => 'teacher_attendances ta JOIN teachers t ON t.id = ta.teacher_id',
+            'indexViewData' => static function (\App\Core\Request $request): array {
+                $date = trim((string) $request->input('register_date', date('Y-m-d')));
+                $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+                if (!$parsed || $parsed->format('Y-m-d') !== $date) $date = date('Y-m-d');
+                $statement = Database::read()->prepare(
+                    'SELECT t.id,t.employee_id,t.name,d.name AS designation,ta.status,ta.remarks'
+                    . ' FROM teachers t'
+                    . ' LEFT JOIN designations d ON d.id=t.designation_id AND d.branch_id=t.branch_id'
+                    . ' LEFT JOIN teacher_attendances ta ON ta.teacher_id=t.id AND ta.branch_id=t.branch_id AND ta.date=:date'
+                    . ' WHERE t.branch_id=:branch ORDER BY t.name,t.id'
+                );
+                $statement->execute(['date' => $date, 'branch' => BranchContext::id()]);
+                return ['teacherRegister' => ['date' => $date, 'teachers' => $statement->fetchAll()]];
+            },
         ];
     }
 }
