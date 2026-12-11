@@ -62,12 +62,17 @@ final class Crud
             ? (string) $sortableColumns[$sort][$sortDirection] . ', t.id DESC'
             : (string) ($this->module['order'] ?? 'id DESC');
         [$where, $bindings] = $this->searchClause($search);
+        $baseWhere = trim((string) ($this->module['baseWhere'] ?? ''));
+        if ($baseWhere !== '') {
+            $where .= ($where === '' ? ' WHERE ' : ' AND ') . '(' . $baseWhere . ')';
+        }
         $filterDefinitions = [];
         $selectedFilters = [];
         foreach ($this->module['filters'] ?? [] as $filter) {
             $name = (string) ($filter['name'] ?? '');
             $column = (string) ($filter['column'] ?? '');
-            if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $name) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_.]*$/', $column)) {
+            $condition = trim((string) ($filter['condition'] ?? ''));
+            if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $name) || ($condition === '' && !preg_match('/^[a-zA-Z_][a-zA-Z0-9_.]*$/', $column))) {
                 continue;
             }
             $optionsSource = $filter['options'] ?? [];
@@ -80,7 +85,7 @@ final class Crud
             $candidate = trim((string) $request->input($name, ''));
             if ($candidate !== '' && array_key_exists($candidate, $options)) {
                 $placeholder = '__filter_' . $name;
-                $where .= ($where === '' ? ' WHERE ' : ' AND ') . $column . ' = :' . $placeholder;
+                $where .= ($where === '' ? ' WHERE ' : ' AND ') . ($condition !== '' ? $condition : $column . ' = :' . $placeholder);
                 $bindings[$placeholder] = $candidate;
                 $selectedFilters[$name] = $candidate;
             }

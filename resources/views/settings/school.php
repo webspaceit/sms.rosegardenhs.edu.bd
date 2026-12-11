@@ -37,6 +37,109 @@ use App\Core\View;
                                         </button>
                                 </div>
                             </div>
+                        <?php elseif (($field['type'] ?? 'text') === 'typography'): ?>
+                            <?php
+                                $fontFamilies = ['dm-sans' => 'DM Sans', 'system' => 'System UI', 'arial' => 'Arial', 'georgia' => 'Georgia', 'verdana' => 'Verdana', 'monospace' => 'Monospace'];
+                                $fontFamilyCss = ['dm-sans' => "'DM Sans', sans-serif", 'system' => 'system-ui, sans-serif', 'arial' => 'Arial, sans-serif', 'georgia' => 'Georgia, serif', 'verdana' => 'Verdana, sans-serif', 'monospace' => 'ui-monospace, monospace'];
+                                $fontWeights = ['300' => '300 · Light', '400' => '400 · Regular', '500' => '500 · Medium', '600' => '600 · Semibold', '700' => '700 · Bold', '800' => '800 · Extra bold', '900' => '900 · Black'];
+                                $textTransforms = ['none' => 'Default', 'uppercase' => 'Uppercase', 'lowercase' => 'Lowercase', 'capitalize' => 'Capitalize'];
+                                $fontStyles = ['normal' => 'Normal', 'italic' => 'Italic', 'oblique' => 'Oblique'];
+                                $decorations = ['none' => 'None', 'underline' => 'Underline', 'overline' => 'Overline', 'line-through' => 'Line through'];
+                                $storedWeight = (string) ($values['sidebar_brand_font_weight'] ?? '500');
+                                $storedWeight = ['regular' => '400', 'medium' => '500', 'semibold' => '600', 'bold' => '700'][$storedWeight] ?? $storedWeight;
+                                $storedWeight = isset($fontWeights[$storedWeight]) ? $storedWeight : '500';
+                                $storedSpacing = (string) ($values['sidebar_brand_letter_spacing'] ?? '2.9px');
+                                $storedSpacing = ['tight' => '-0.2px', 'normal' => '0px', 'wide' => '2.9px', 'extra-wide' => '3.8px'][$storedSpacing] ?? $storedSpacing;
+                                $storedSpacing = preg_match('/^-?\d+(?:\.\d+)?px$/', $storedSpacing) === 1 ? $storedSpacing : '2.9px';
+                                $sizeValue = (float) (preg_match('/^(\d+(?:\.\d+)?)px$/', (string) ($values['sidebar_brand_font_size'] ?? ''), $sizeMatch) === 1 ? $sizeMatch[1] : 12);
+                                $sizeValue = min(32, max(8, $sizeValue));
+                                $spacingValue = (float) str_replace('px', '', $storedSpacing);
+                                $spacingValue = min(12, max(-2, $spacingValue));
+                                $wordSpacingValue = (float) (preg_match('/^-?\d+(?:\.\d+)?px$/', (string) ($values['sidebar_brand_word_spacing'] ?? ''), $wordMatch) === 1 ? $wordMatch[0] : '0px');
+                                $wordSpacingValue = min(20, max(-2, $wordSpacingValue));
+                                $lineHeightValue = is_numeric($values['sidebar_brand_line_height'] ?? null) ? (float) $values['sidebar_brand_line_height'] : 1.5;
+                                $lineHeightValue = min(2.5, max(0.8, $lineHeightValue));
+                                $storedFamily = (string) ($values['sidebar_brand_font_family'] ?? 'dm-sans');
+                                $storedFamily = isset($fontFamilies[$storedFamily]) ? $storedFamily : 'dm-sans';
+                                $storedTransform = (string) ($values['sidebar_brand_text_transform'] ?? 'uppercase');
+                                $storedTransform = isset($textTransforms[$storedTransform]) ? $storedTransform : 'uppercase';
+                                $storedStyle = (string) ($values['sidebar_brand_font_style'] ?? 'normal');
+                                $storedStyle = isset($fontStyles[$storedStyle]) ? $storedStyle : 'normal';
+                                $storedDecoration = (string) ($values['sidebar_brand_text_decoration'] ?? 'none');
+                                $storedDecoration = isset($decorations[$storedDecoration]) ? $storedDecoration : 'none';
+                            ?>
+                            <div class="sm:col-span-2" data-typography-control>
+                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <label class="block text-sm text-slate-300">Typography</label>
+                                        <p class="mt-1 text-xs text-slate-500"><?= View::escape((string) ($field['hint'] ?? 'Customize the text appearance.')) ?></p>
+                                    </div>
+                                    <button type="button" data-typography-toggle aria-expanded="false" class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-green-800/80 bg-[#062f2d] px-3 text-sm font-medium text-green-50 transition hover:border-teal-400/60 hover:bg-emerald-900/70" aria-label="Open typography settings">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m14.2 6.2 3.6 3.6M4 20l4.2-.9L19.3 8a2.55 2.55 0 0 0-3.6-3.6L4.9 15.2 4 20Z"/><path stroke-linecap="round" d="M13 20h7"/></svg>
+                                        Edit typography
+                                    </button>
+                                </div>
+
+                                <div data-typography-preview class="mt-3 inline-flex min-h-12 max-w-full items-center rounded-xl border border-green-800/70 bg-[#062f2d] px-4 py-2 text-green-100" style="font-family:<?= View::escape($fontFamilyCss[$storedFamily]) ?>;font-size:<?= View::escape((string) $sizeValue) ?>px;font-weight:<?= View::escape($storedWeight) ?>;text-transform:<?= View::escape($storedTransform) ?>;font-style:<?= View::escape($storedStyle) ?>;text-decoration:<?= View::escape($storedDecoration) ?>;line-height:<?= View::escape((string) $lineHeightValue) ?>;letter-spacing:<?= View::escape((string) $spacingValue) ?>px;word-spacing:<?= View::escape((string) $wordSpacingValue) ?>px">
+                                    <span data-typography-preview-text><?= View::escape((string) ($values['sidebar_brand_name'] ?? 'WSIT School')) ?></span>
+                                </div>
+
+                                <div data-typography-panel hidden class="mt-3 rounded-xl border border-green-800/70 bg-[#062f2d]/90 p-4 sm:p-5">
+                                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                        <div>
+                                            <label for="setting-sidebar_brand_font_family" class="mb-1.5 block text-xs font-medium text-slate-300">Family</label>
+                                            <select id="setting-sidebar_brand_font_family" name="sidebar_brand_font_family" data-typography-value="family" class="w-full rounded-lg border border-green-800/80 bg-[#0b3425] px-3 py-2 text-sm text-white">
+                                                <?php foreach ($fontFamilies as $value => $label): ?><option value="<?= View::escape($value) ?>" <?= $storedFamily === $value ? 'selected' : '' ?>><?= View::escape($label) ?></option><?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="setting-sidebar_brand_font_size" class="mb-1.5 block text-xs font-medium text-slate-300">Size</label>
+                                            <div class="flex items-center gap-3">
+                                                <input type="range" min="8" max="32" step="1" value="<?= View::escape((string) $sizeValue) ?>" data-typography-range="sidebar_brand_font_size" class="min-w-0 flex-1 accent-emerald-400" aria-label="Font size slider">
+                                                <div class="flex w-24 shrink-0 items-center rounded-lg border border-green-800/80 bg-[#0b3425] pr-2"><input id="setting-sidebar_brand_font_size" name="sidebar_brand_font_size" type="number" min="8" max="32" step="1" value="<?= View::escape((string) $sizeValue) ?>" data-typography-value="number" class="w-full min-w-0 bg-transparent px-2 py-2 text-right text-sm text-white outline-none"><span class="text-xs text-slate-400">px</span></div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label for="setting-sidebar_brand_font_weight" class="mb-1.5 block text-xs font-medium text-slate-300">Weight</label>
+                                            <select id="setting-sidebar_brand_font_weight" name="sidebar_brand_font_weight" data-typography-value="weight" class="w-full rounded-lg border border-green-800/80 bg-[#0b3425] px-3 py-2 text-sm text-white">
+                                                <?php foreach ($fontWeights as $value => $label): ?><option value="<?= View::escape($value) ?>" <?= $storedWeight === $value ? 'selected' : '' ?>><?= View::escape($label) ?></option><?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="setting-sidebar_brand_text_transform" class="mb-1.5 block text-xs font-medium text-slate-300">Transform</label>
+                                            <select id="setting-sidebar_brand_text_transform" name="sidebar_brand_text_transform" data-typography-value="transform" class="w-full rounded-lg border border-green-800/80 bg-[#0b3425] px-3 py-2 text-sm text-white">
+                                                <?php foreach ($textTransforms as $value => $label): ?><option value="<?= View::escape($value) ?>" <?= $storedTransform === $value ? 'selected' : '' ?>><?= View::escape($label) ?></option><?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="setting-sidebar_brand_font_style" class="mb-1.5 block text-xs font-medium text-slate-300">Style</label>
+                                            <select id="setting-sidebar_brand_font_style" name="sidebar_brand_font_style" data-typography-value="style" class="w-full rounded-lg border border-green-800/80 bg-[#0b3425] px-3 py-2 text-sm text-white">
+                                                <?php foreach ($fontStyles as $value => $label): ?><option value="<?= View::escape($value) ?>" <?= $storedStyle === $value ? 'selected' : '' ?>><?= View::escape($label) ?></option><?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="setting-sidebar_brand_text_decoration" class="mb-1.5 block text-xs font-medium text-slate-300">Decoration</label>
+                                            <select id="setting-sidebar_brand_text_decoration" name="sidebar_brand_text_decoration" data-typography-value="decoration" class="w-full rounded-lg border border-green-800/80 bg-[#0b3425] px-3 py-2 text-sm text-white">
+                                                <?php foreach ($decorations as $value => $label): ?><option value="<?= View::escape($value) ?>" <?= $storedDecoration === $value ? 'selected' : '' ?>><?= View::escape($label) ?></option><?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <?php foreach ([
+                                            ['key' => 'sidebar_brand_line_height', 'label' => 'Line height', 'min' => 0.8, 'max' => 2.5, 'step' => 0.1, 'value' => $lineHeightValue, 'unit' => 'em'],
+                                            ['key' => 'sidebar_brand_letter_spacing', 'label' => 'Letter spacing', 'min' => -2, 'max' => 12, 'step' => 0.1, 'value' => $spacingValue, 'unit' => 'px'],
+                                            ['key' => 'sidebar_brand_word_spacing', 'label' => 'Word spacing', 'min' => -2, 'max' => 20, 'step' => 0.1, 'value' => $wordSpacingValue, 'unit' => 'px'],
+                                        ] as $metric): ?>
+                                            <div>
+                                                <label for="setting-<?= View::escape($metric['key']) ?>" class="mb-1.5 block text-xs font-medium text-slate-300"><?= View::escape($metric['label']) ?></label>
+                                                <div class="flex items-center gap-3">
+                                                    <input type="range" min="<?= View::escape((string) $metric['min']) ?>" max="<?= View::escape((string) $metric['max']) ?>" step="<?= View::escape((string) $metric['step']) ?>" value="<?= View::escape((string) $metric['value']) ?>" data-typography-range="<?= View::escape($metric['key']) ?>" class="min-w-0 flex-1 accent-emerald-400" aria-label="<?= View::escape($metric['label']) ?> slider">
+                                                    <div class="flex w-24 shrink-0 items-center rounded-lg border border-green-800/80 bg-[#0b3425] pr-2"><input id="setting-<?= View::escape($metric['key']) ?>" name="<?= View::escape($metric['key']) ?>" type="number" min="<?= View::escape((string) $metric['min']) ?>" max="<?= View::escape((string) $metric['max']) ?>" step="<?= View::escape((string) $metric['step']) ?>" value="<?= View::escape((string) $metric['value']) ?>" data-typography-value="number" class="w-full min-w-0 bg-transparent px-2 py-2 text-right text-sm text-white outline-none"><span class="text-xs text-slate-400"><?= View::escape($metric['unit']) ?></span></div>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                    <p class="mt-4 text-xs text-slate-500">Changes preview here and in the sidebar after saving.</p>
+                                </div>
+                            </div>
                         <?php elseif (($field['type'] ?? 'text') === 'checkbox'): ?>
                             <label class="flex items-center gap-3 rounded-lg border border-green-800/80 bg-[#062f2d] px-4 py-3 text-sm text-slate-300">
                                 <input type="checkbox" name="<?= View::escape($key) ?>" value="1" <?= ($values[$key] ?? '1') === '1' ? 'checked' : '' ?> class="h-4 w-4 rounded border-green-700 bg-[#062f2d] text-teal-400 focus:ring-teal-400">

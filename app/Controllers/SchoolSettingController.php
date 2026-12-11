@@ -60,11 +60,8 @@ final class SchoolSettingController
                 'hint' => 'Set the logo and text displayed in the dashboard sidebar.',
                 'fields' => [
                     'sidebar_brand_name' => ['label' => 'Sidebar text', 'type' => 'text', 'max' => 60, 'default' => 'WSIT School'],
-                    'sidebar_brand_font_family' => ['label' => 'Font family', 'type' => 'select', 'default' => 'dm-sans', 'options' => ['dm-sans' => 'DM Sans', 'system' => 'System UI', 'arial' => 'Arial', 'georgia' => 'Georgia', 'verdana' => 'Verdana', 'monospace' => 'Monospace']],
-                    'sidebar_brand_font_size' => ['label' => 'Font size', 'type' => 'select', 'default' => '12px', 'options' => ['10px' => '10 px', '11px' => '11 px', '12px' => '12 px', '13px' => '13 px', '14px' => '14 px', '16px' => '16 px', '18px' => '18 px']],
-                    'sidebar_brand_font_weight' => ['label' => 'Font weight', 'type' => 'select', 'default' => 'medium', 'options' => ['regular' => 'Regular', 'medium' => 'Medium', 'semibold' => 'Semibold', 'bold' => 'Bold']],
-                    'sidebar_brand_letter_spacing' => ['label' => 'Letter spacing', 'type' => 'select', 'default' => 'wide', 'options' => ['tight' => 'Tight', 'normal' => 'Normal', 'wide' => 'Wide', 'extra-wide' => 'Extra wide']],
                     'school_logo' => ['label' => 'Sidebar logo', 'type' => 'file', 'max' => 2097152, 'directory' => 'school-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'JPG, PNG, or WebP · maximum 2 MB', 'removeLabel' => 'Remove sidebar logo'],
+                    'sidebar_brand_typography' => ['label' => 'Typography', 'type' => 'typography', 'hint' => 'Customize the sidebar text font, size, spacing, and style.'],
                 ],
             ],
             'academic' => [
@@ -301,6 +298,19 @@ final class SchoolSettingController
             if ($group === null) continue;
             foreach ($group['fields'] as $key => $field) {
                 $fieldType = (string) ($field['type'] ?? 'text');
+                if ($fieldType === 'typography') {
+                    foreach (self::sidebarTypographyInputValues($request) as $typographyKey => $value) {
+                        $findSetting->execute(['key' => $typographyKey, 'branch' => BranchContext::id()]);
+                        $existingSetting = $findSetting->fetch();
+                        if ($existingSetting !== false) {
+                            $updateSetting->execute(['id' => (int) $existingSetting['id'], 'value' => $value]);
+                        } else {
+                            $insertSetting->execute(['key' => $typographyKey, 'value' => $value, 'branch' => BranchContext::id()]);
+                        }
+                        $saved++;
+                    }
+                    continue;
+                }
                 if ($fieldType === 'file') {
                     $file = $_FILES[$key] ?? [];
                     $hasUpload = is_array($file) && (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
@@ -376,6 +386,33 @@ final class SchoolSettingController
             $values[(string) $row['key']] = (string) $row['value'];
         }
         return self::withCurrentHeadTeacherSignature($values);
+    }
+
+    /** @return array<string, string> */
+    private static function sidebarTypographyInputValues(Request $request): array
+    {
+        $choice = static function (string $key, array $allowed, string $default) use ($request): string {
+            $value = trim((string) $request->input($key, $default));
+            return in_array($value, $allowed, true) ? $value : $default;
+        };
+        $number = static function (string $key, float $minimum, float $maximum, float $default, int $precision = 1) use ($request): string {
+            $raw = trim((string) $request->input($key, (string) $default));
+            $value = is_numeric($raw) ? (float) $raw : $default;
+            $value = min($maximum, max($minimum, $value));
+            return rtrim(rtrim(number_format($value, $precision, '.', ''), '0'), '.');
+        };
+
+        return [
+            'sidebar_brand_font_family' => $choice('sidebar_brand_font_family', ['dm-sans', 'system', 'arial', 'georgia', 'verdana', 'monospace'], 'dm-sans'),
+            'sidebar_brand_font_size' => $number('sidebar_brand_font_size', 8, 32, 12, 1) . 'px',
+            'sidebar_brand_font_weight' => $choice('sidebar_brand_font_weight', ['300', '400', '500', '600', '700', '800', '900'], '500'),
+            'sidebar_brand_text_transform' => $choice('sidebar_brand_text_transform', ['none', 'uppercase', 'lowercase', 'capitalize'], 'uppercase'),
+            'sidebar_brand_font_style' => $choice('sidebar_brand_font_style', ['normal', 'italic', 'oblique'], 'normal'),
+            'sidebar_brand_text_decoration' => $choice('sidebar_brand_text_decoration', ['none', 'underline', 'overline', 'line-through'], 'none'),
+            'sidebar_brand_line_height' => $number('sidebar_brand_line_height', 0.8, 2.5, 1.5, 1),
+            'sidebar_brand_letter_spacing' => $number('sidebar_brand_letter_spacing', -2, 12, 2.9, 1) . 'px',
+            'sidebar_brand_word_spacing' => $number('sidebar_brand_word_spacing', -2, 20, 0, 1) . 'px',
+        ];
     }
 
     /** Use the signature stored on the teacher whose designation is Head Teacher. */

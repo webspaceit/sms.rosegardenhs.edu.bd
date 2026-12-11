@@ -40,13 +40,13 @@ final class Catalogue
     /** @return array<int, string> id => label */
     public static function subjects(): array
     {
-        return self::options('SELECT id, name FROM subjects ORDER BY name', 'name');
+        return self::options('SELECT id, name FROM subjects WHERE is_active=1 ORDER BY name', 'name');
     }
 
     /** @return array<int, string> id => label */
     public static function subjectTypes(): array
     {
-        return self::options('SELECT id, name FROM subject_types ORDER BY name', 'name');
+        return self::options('SELECT id, name FROM subject_types ORDER BY sort_order, name', 'name');
     }
 
     /** @return array<int, string> id => label */

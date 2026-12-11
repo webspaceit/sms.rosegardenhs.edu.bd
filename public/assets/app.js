@@ -526,6 +526,81 @@
     });
   });
 
+  document.querySelectorAll('[data-typography-control]').forEach((control) => {
+    const toggle = control.querySelector('[data-typography-toggle]');
+    const panel = control.querySelector('[data-typography-panel]');
+    const preview = control.querySelector('[data-typography-preview]');
+    const previewText = control.querySelector('[data-typography-preview-text]');
+    if (!(toggle instanceof HTMLButtonElement) || !(panel instanceof HTMLElement) || !(preview instanceof HTMLElement)) return;
+
+    const input = (name) => control.closest('section')?.querySelector(`[name="${CSS.escape(name)}"]`);
+    const updatePreview = () => {
+      const family = input('sidebar_brand_font_family')?.value || 'dm-sans';
+      const families = {
+        'dm-sans': "'DM Sans', sans-serif",
+        system: 'system-ui, sans-serif',
+        arial: 'Arial, sans-serif',
+        georgia: 'Georgia, serif',
+        verdana: 'Verdana, sans-serif',
+        monospace: 'ui-monospace, monospace',
+      };
+      const size = Number(input('sidebar_brand_font_size')?.value || 12);
+      const lineHeight = Number(input('sidebar_brand_line_height')?.value || 1.5);
+      const letterSpacing = Number(input('sidebar_brand_letter_spacing')?.value || 0);
+      const wordSpacing = Number(input('sidebar_brand_word_spacing')?.value || 0);
+      preview.style.fontFamily = families[family] || families['dm-sans'];
+      if (Number.isFinite(size)) preview.style.fontSize = `${size}px`;
+      preview.style.fontWeight = input('sidebar_brand_font_weight')?.value || '500';
+      preview.style.textTransform = input('sidebar_brand_text_transform')?.value || 'uppercase';
+      preview.style.fontStyle = input('sidebar_brand_font_style')?.value || 'normal';
+      preview.style.textDecoration = input('sidebar_brand_text_decoration')?.value || 'none';
+      if (Number.isFinite(lineHeight)) preview.style.lineHeight = String(lineHeight);
+      if (Number.isFinite(letterSpacing)) preview.style.letterSpacing = `${letterSpacing}px`;
+      if (Number.isFinite(wordSpacing)) preview.style.wordSpacing = `${wordSpacing}px`;
+      const brandName = control.closest('section')?.querySelector('[name="sidebar_brand_name"]')?.value || 'WSIT School';
+      if (previewText) previewText.textContent = brandName;
+    };
+
+    control.querySelectorAll('[data-typography-range]').forEach((range) => {
+      if (!(range instanceof HTMLInputElement)) return;
+      const target = input(range.dataset.typographyRange || '');
+      if (!(target instanceof HTMLInputElement)) return;
+      range.addEventListener('input', () => {
+        target.value = range.value;
+        updatePreview();
+      });
+      target.addEventListener('input', () => {
+        if (target.value !== '') range.value = target.value;
+        updatePreview();
+      });
+    });
+
+    control.closest('section')?.querySelector('[name="sidebar_brand_name"]')?.addEventListener('input', updatePreview);
+    control.querySelectorAll('select').forEach((select) => select.addEventListener('change', updatePreview));
+    toggle.addEventListener('click', () => {
+      const opening = panel.hidden;
+      panel.hidden = !opening;
+      toggle.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      toggle.setAttribute('aria-label', opening ? 'Close typography settings' : 'Open typography settings');
+      if (opening) updatePreview();
+    });
+    updatePreview();
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    document.querySelectorAll('[data-typography-control]').forEach((control) => {
+      if (control.contains(event.target)) return;
+      const panel = control.querySelector('[data-typography-panel]');
+      const toggle = control.querySelector('[data-typography-toggle]');
+      if (panel instanceof HTMLElement && toggle instanceof HTMLButtonElement && !panel.hidden) {
+        panel.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Open typography settings');
+      }
+    });
+  });
+
   document.addEventListener('click', event => {
     if (!(event.target instanceof Element)) return;
     const removeImage = event.target.closest('[data-remove-setting-image]');
@@ -579,9 +654,27 @@
     });
   });
 
-  document.querySelectorAll('#app-toast[data-autodismiss-ms]').forEach((toast) => {
-        window.setTimeout(() => toast.remove(), Number(toast.dataset.autodismissMs) || 7000);
-  });
+  function initializeToast(toast) {
+    if (!(toast instanceof HTMLElement) || toast.dataset.toastInitialized === 'true') return;
+    toast.dataset.toastInitialized = 'true';
+    let timer = 0;
+    const dismiss = () => {
+      window.clearTimeout(timer);
+      toast.remove();
+    };
+    const scheduleDismiss = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(dismiss, Number(toast.dataset.autodismissMs) || 7000);
+    };
+    toast.querySelector('[data-toast-dismiss]')?.addEventListener('click', dismiss);
+    scheduleDismiss();
+  }
+
+  function initializeToasts(root = document) {
+    root.querySelectorAll('#app-toast[data-autodismiss-ms]').forEach(initializeToast);
+  }
+
+  initializeToasts();
 
   const mediaBulkForm = document.getElementById('media-bulk-delete');
   const mediaSelectAll = document.getElementById('media-select-all');
@@ -623,24 +716,28 @@
     const toast = document.createElement('div');
     toast.id = 'app-toast';
     toast.dataset.autodismissMs = '7000';
-    toast.className = 'toast-enter toast-auto-dismiss fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border border-red-400/30 bg-red-950 px-4 py-3 text-red-100 shadow-2xl';
+    toast.className = 'toast-enter toast-auto-dismiss fixed bottom-5 right-5 z-[100] flex w-max max-w-[calc(100vw-2rem)] items-center gap-3 overflow-hidden rounded-xl border border-rose-300/20 bg-[#050b1b]/95 px-4 py-3 text-slate-100 shadow-[0_12px_36px_rgba(0,0,0,.38)] backdrop-blur';
     toast.setAttribute('role', 'alert');
     toast.setAttribute('aria-live', 'assertive');
     const icon = document.createElement('span');
-    icon.className = 'grid h-7 w-7 shrink-0 place-items-center rounded-full bg-red-400/15 text-red-300';
+    icon.className = 'grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rose-400/15 text-rose-300';
+    icon.setAttribute('aria-hidden', 'true');
     icon.textContent = '!';
     const text = document.createElement('span');
-    text.className = 'text-sm';
+    text.className = 'min-w-0 flex-1 text-sm leading-5';
     text.textContent = message;
     const dismiss = document.createElement('button');
     dismiss.type = 'button';
-    dismiss.className = 'ml-2 text-white hover:text-white';
-    dismiss.setAttribute('aria-label', 'Dismiss');
+    dismiss.dataset.toastDismiss = '';
+    dismiss.className = 'ml-1 grid h-6 w-6 shrink-0 place-items-center rounded-md text-slate-300/70 transition hover:bg-white/5 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300';
+    dismiss.setAttribute('aria-label', 'Dismiss notification');
     dismiss.textContent = '×';
-    dismiss.addEventListener('click', () => toast.remove());
-    toast.append(icon, text, dismiss);
+    const progress = document.createElement('span');
+    progress.className = 'toast-progress pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-white/10';
+    progress.setAttribute('aria-hidden', 'true');
+    toast.append(icon, text, dismiss, progress);
     document.body.append(toast);
-    window.setTimeout(() => toast.remove(), 7000);
+    initializeToast(toast);
   }
 
   function confirmInToast(message, onConfirm, options = {}) {
@@ -796,6 +893,7 @@
     }
     document.body.replaceChildren(...[...nextDocument.body.childNodes].map((node) => document.importNode(node, true)));
     runInsertedScripts(document.body);
+    initializeToasts(document.body);
     addMissingSerialColumns();
     initializeDatePickers(document.body);
     initializeMediaLibraryPickers(document.body);
@@ -881,6 +979,15 @@
   document.addEventListener('input', (event) => {
     if (event.target instanceof HTMLInputElement && event.target.id === 'nav-search') {
       filterMenu(event.target);
+      return;
+    }
+    if (event.target instanceof HTMLInputElement && event.target.matches('[data-subject-search]')) {
+      const select = document.getElementById(event.target.dataset.subjectSearch || '');
+      if (!(select instanceof HTMLSelectElement)) return;
+      const query = event.target.value.trim().toLocaleLowerCase();
+      [...select.options].forEach((option) => {
+        option.hidden = query !== '' && !option.selected && !option.textContent.trim().toLocaleLowerCase().includes(query);
+      });
     }
   });
 

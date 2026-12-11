@@ -38,8 +38,105 @@ final class AllocationMatrixController
             'classes' => Catalogue::classes(),
             'classId' => $classId,
             'rows' => $this->matrix($classId),
+            'availableSubjects' => $this->availableSubjects($classId),
             'teachers' => Catalogue::teachers(),
+            'assignmentCategories' => array_values(Catalogue::subjectTypes()),
         ]);
+    }
+
+    public function assign(Request $request): void
+    {
+        Guard::requirePermission('classes.manage');
+        $classId = (int) $request->input('class_id', 0);
+        $redirect = '/allocation-matrix?class_id=' . $classId;
+        if (!Csrf::verify($request)) {
+            http_response_code(419);
+            Toast::flash('Your session expired. Please try again.', 'error');
+            header('Location: ' . Url::to($redirect));
+            exit;
+        }
+
+        $branchId = BranchContext::id();
+        $classCheck = Database::connection()->prepare('SELECT 1 FROM classes WHERE id=:id AND branch_id=:branch LIMIT 1');
+        $classCheck->execute(['id' => $classId, 'branch' => $branchId]);
+        if ($classCheck->fetchColumn() === false) {
+            Toast::flash('Choose a class in the active campus.', 'error');
+            header('Location: ' . Url::to('/allocation-matrix'));
+            exit;
+        }
+
+        $rawSubjectIds = $request->input('subject_ids', []);
+        $subjectIds = [];
+        if (is_array($rawSubjectIds)) {
+            foreach ($rawSubjectIds as $rawId) {
+                $id = filter_var($rawId, FILTER_VALIDATE_INT);
+                if ($id !== false && $id > 0) $subjectIds[] = (int) $id;
+            }
+        }
+        $subjectIds = array_values(array_unique($subjectIds));
+        $category = trim((string) $request->input('assignment_category', ''));
+        $validCategories = array_values(Catalogue::subjectTypes());
+        if ($subjectIds === [] || count($subjectIds) > 100 || !in_array($category, $validCategories, true)) {
+            Toast::flash('Select one or more subjects and a valid class category.', 'error');
+            header('Location: ' . Url::to($redirect));
+            exit;
+        }
+
+        $marksAsScored = $category === 'Assessment Subject' ? 0 : 1;
+        $db = Database::connection();
+        try {
+            $db->beginTransaction();
+            $subjectPlaceholders = [];
+            $subjectBindings = ['branch' => $branchId, 'class_id' => $classId];
+            foreach ($subjectIds as $index => $subjectId) {
+                $placeholder = ':subject_' . $index;
+                $subjectPlaceholders[] = $placeholder;
+                $subjectBindings['subject_' . $index] = $subjectId;
+            }
+            $available = $db->prepare(
+                'SELECT s.id FROM subjects s WHERE s.branch_id=:branch AND s.is_active=1'
+                . ' AND s.id IN (' . implode(',', $subjectPlaceholders) . ')'
+                . ' AND NOT EXISTS (SELECT 1 FROM class_subject cs WHERE cs.class_id=:class_id AND cs.subject_id=s.id AND cs.branch_id=s.branch_id)'
+            );
+            $available->execute($subjectBindings);
+            $validIds = array_map('intval', $available->fetchAll(\PDO::FETCH_COLUMN));
+            if (count($validIds) !== count($subjectIds)) {
+                throw new \RuntimeException('One or more selected subjects are inactive, already assigned, or belong to another campus.');
+            }
+
+            $nextOrderQuery = $db->prepare('SELECT COALESCE(MAX(sort_order),0) FROM class_subject WHERE class_id=:class_id AND branch_id=:branch');
+            $nextOrderQuery->execute(['class_id' => $classId, 'branch' => $branchId]);
+            $sortOrder = (int) $nextOrderQuery->fetchColumn();
+            $insert = $db->prepare(
+                'INSERT INTO class_subject (class_id,subject_id,assignment_category,counts_in_result,full_marks,pass_marks,sort_order,branch_id,created_at)'
+                . ' VALUES (:class_id,:subject_id,:category,:counts_in_result,100,33,:sort_order,:branch,NOW())'
+            );
+            foreach ($validIds as $subjectId) {
+                $insert->execute([
+                    'class_id' => $classId,
+                    'subject_id' => $subjectId,
+                    'category' => $category,
+                    'counts_in_result' => $marksAsScored,
+                    'sort_order' => ++$sortOrder,
+                    'branch' => $branchId,
+                ]);
+            }
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) $db->rollBack();
+            if ($error instanceof \RuntimeException) {
+                Toast::flash($error->getMessage(), 'error');
+            } else {
+                \App\Core\ErrorLog::write($error);
+                Toast::flash('The subjects could not be added to this class.', 'error');
+            }
+            header('Location: ' . Url::to($redirect));
+            exit;
+        }
+
+        Toast::flash(count($validIds) . ' subject(s) added to the class as ' . $category . '.');
+        header('Location: ' . Url::to($redirect));
+        exit;
     }
 
     public function update(Request $request): void
@@ -63,9 +160,12 @@ final class AllocationMatrixController
         }
         $subjects = $request->input('subjects', []);
         $subjects = is_array($subjects) ? $subjects : [];
+        $assignmentCategories = $request->input('assignment_categories', []);
+        $assignmentCategories = is_array($assignmentCategories) ? $assignmentCategories : [];
 
         $teacherIds = array_map('intval', array_keys(Catalogue::teachers()));
         $validSubjects = array_map('intval', array_keys(Catalogue::subjects()));
+        $validCategories = array_values(Catalogue::subjectTypes());
 
         foreach ($subjects as $subjectId => $teacherId) {
             if ((int) $teacherId > 0 && !in_array((int) $teacherId, $teacherIds, true)) {
@@ -75,6 +175,13 @@ final class AllocationMatrixController
             }
             if (!in_array((int) $subjectId, $validSubjects, true)) {
                 Toast::flash('One of the chosen subjects no longer exists.', 'error');
+                header('Location: ' . Url::to('/allocation-matrix?class_id=' . $classId));
+                exit;
+            }
+        }
+        foreach ($assignmentCategories as $subjectId => $category) {
+            if (!in_array((int) $subjectId, $validSubjects, true) || !in_array((string) $category, $validCategories, true)) {
+                Toast::flash('Choose a valid category for each class subject.', 'error');
                 header('Location: ' . Url::to('/allocation-matrix?class_id=' . $classId));
                 exit;
             }
@@ -90,11 +197,25 @@ final class AllocationMatrixController
             );
             $update = $db->prepare('UPDATE teacher_subject SET teacher_id = :teacher_id WHERE id = :id AND branch_id=:branch');
             $clear = $db->prepare('DELETE FROM teacher_subject WHERE class_id = :class_id AND subject_id = :subject_id AND branch_id=:branch');
+            $updateCategory = $db->prepare(
+                'UPDATE class_subject SET assignment_category=:category, counts_in_result=:counts_in_result, updated_at=NOW()'
+                . ' WHERE class_id=:class_id AND subject_id=:subject_id AND branch_id=:branch'
+            );
 
-            $changed = 0;
             foreach ($subjects as $subjectId => $teacherId) {
                 $subjectId = (int) $subjectId;
                 $teacherId = (int) $teacherId;
+
+                if (isset($assignmentCategories[$subjectId])) {
+                    $category = (string) $assignmentCategories[$subjectId];
+                    $updateCategory->execute([
+                        'category' => $category,
+                        'counts_in_result' => $category === 'Assessment Subject' ? 0 : 1,
+                        'class_id' => $classId,
+                        'subject_id' => $subjectId,
+                        'branch' => BranchContext::id(),
+                    ]);
+                }
 
                 $find->execute(['class_id' => $classId, 'subject_id' => $subjectId, 'branch' => BranchContext::id()]);
                 $existing = $find->fetch();
@@ -102,7 +223,6 @@ final class AllocationMatrixController
                 if ($teacherId <= 0) {
                     if ($existing !== false) {
                         $clear->execute(['class_id' => $classId, 'subject_id' => $subjectId, 'branch' => BranchContext::id()]);
-                        $changed++;
                     }
                     continue;
                 }
@@ -112,7 +232,6 @@ final class AllocationMatrixController
                 } else {
                     $update->execute(['teacher_id' => $teacherId, 'id' => (int) $existing['id'], 'branch' => BranchContext::id()]);
                 }
-                $changed++;
             }
 
             $db->commit();
@@ -126,7 +245,7 @@ final class AllocationMatrixController
             exit;
         }
 
-        Toast::flash('Allocation matrix updated (' . $changed . ' subject(s)).');
+        Toast::flash('Class subject categories and teacher allocations saved.');
         header('Location: ' . Url::to('/allocation-matrix?class_id=' . $classId));
         exit;
     }
@@ -143,7 +262,8 @@ final class AllocationMatrixController
         }
 
         $statement = Database::connection()->prepare(
-            'SELECT s.id AS subject_id, s.name AS subject_name, s.code,'
+            'SELECT s.id AS subject_id, s.name AS subject_name, COALESCE(NULLIF(cs.subject_code, \'\'), s.code) AS code,'
+            . ' cs.assignment_category,'
             . ' ts.id AS assignment_id, ts.teacher_id, CASE WHEN c.class_teacher_id = ts.teacher_id THEN 1 ELSE 0 END AS is_class_teacher, t.name AS teacher_name'
             . ' FROM class_subject cs JOIN subjects s ON s.id = cs.subject_id AND s.branch_id=cs.branch_id'
             . ' JOIN classes c ON c.id = cs.class_id AND c.branch_id=cs.branch_id'
@@ -153,5 +273,20 @@ final class AllocationMatrixController
         );
         $statement->execute(['class_id' => $classId, 'branch' => BranchContext::id()]);
         return $statement->fetchAll();
+    }
+
+    /** @return array<int, string> subject id => name */
+    private function availableSubjects(int $classId): array
+    {
+        if ($classId <= 0) return [];
+        $statement = Database::connection()->prepare(
+            'SELECT s.id,s.name FROM subjects s WHERE s.branch_id=:branch AND s.is_active=1'
+            . ' AND NOT EXISTS (SELECT 1 FROM class_subject cs WHERE cs.class_id=:class_id AND cs.subject_id=s.id AND cs.branch_id=s.branch_id)'
+            . ' ORDER BY s.name'
+        );
+        $statement->execute(['branch' => BranchContext::id(), 'class_id' => $classId]);
+        $options = [];
+        foreach ($statement->fetchAll() as $row) $options[(int) $row['id']] = (string) $row['name'];
+        return $options;
     }
 }

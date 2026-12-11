@@ -356,7 +356,9 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
         .dashboard-shell main .student-reference-table-wrap table tbody tr,.dashboard-shell main .student-reference-table-wrap table tbody td{background:transparent!important}
         .dashboard-shell main .student-reference-table-wrap table thead th{background:rgba(2,44,34,.34)!important}
         .toast-enter{animation:toast-in .2s ease-out}
-        .toast-auto-dismiss{animation:toast-in .2s ease-out,toast-out .35s ease 7s forwards}
+        .toast-auto-dismiss{animation:toast-in .2s ease-out,toast-out .35s ease 6.65s forwards}
+        .toast-progress::after{content:"";display:block;width:100%;height:100%;background:rgba(110,231,183,.85);transform:scaleX(1);transform-origin:left center;animation:toast-progress-drain 7s linear forwards}
+        @keyframes toast-progress-drain{to{transform:scaleX(0)}}
         .toast-focusable{transition:box-shadow .15s ease,transform .15s ease}
         .toast-focusable:hover,.toast-focusable:focus-within{box-shadow:0 0 0 2px rgba(248,113,113,.45),0 20px 40px rgba(0,0,0,.4);transform:translateY(-2px)}
         .app-confirmation-toast{position:fixed!important;top:1.25rem!important;left:50%!important;right:auto!important;bottom:auto!important;width:min(34rem,calc(100vw - 2rem))!important;max-width:34rem!important;transform:translateX(-50%);z-index:70}
@@ -379,7 +381,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261209-settings-upload-previews') ?>" defer></script>
+    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261212-allocation-search') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased" data-csrf-token="<?= View::escape(\App\Core\Csrf::token()) ?>" data-media-library-picker="<?= in_array((string) ($appUser['role'] ?? ''), ['admin', 'superadmin'], true) ? 'true' : 'false' ?>" data-media-library-picker-url="<?= View::escape(\App\Core\Url::to('/media-library/picker')) ?>" data-media-library-upload-url="<?= View::escape(\App\Core\Url::to('/media-library/upload')) ?>" data-media-library-delete-images-url="<?= View::escape(\App\Core\Url::to('/media-library/picker/delete-images')) ?>">
     <?php if ($appUser !== null && empty($publicPage)): ?>
@@ -427,11 +429,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
     <?= $content ?>
     <?php endif; ?>
 
-<?php if ($toast): ?><div id="app-toast" data-autodismiss-ms="7000" role="<?= $toast['type'] === 'error' ? 'alert' : 'status' ?>" aria-live="<?= $toast['type'] === 'error' ? 'assertive' : 'polite' ?>" class="toast-enter toast-auto-dismiss fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border px-4 py-3 shadow-2xl <?= $toast['type'] === 'error' ? 'border-red-400/30 bg-red-950 text-red-100' : ($toast['type'] === 'warning' ? 'border-amber-300/35 bg-amber-950 text-amber-100' : 'border-green-400/30 bg-slate-900 text-slate-100') ?>">
-        <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full <?= $toast['type'] === 'error' ? 'bg-red-400/15 text-red-300' : ($toast['type'] === 'warning' ? 'bg-amber-300/15 text-amber-200' : 'bg-green-400/15 text-green-300') ?>"><?= $toast['type'] === 'error' ? '!' : ($toast['type'] === 'warning' ? 'i' : '✓') ?></span>
-        <span class="text-sm"><?= View::escape($toast['message']) ?></span>
-        <button type="button" onclick="this.parentElement.remove()" class="ml-2 text-white hover:text-white" aria-label="Dismiss">×</button>
-    </div><?php endif; ?>
+<?php if ($toast): require BASE_PATH . '/resources/views/partials/toast.php'; endif; ?>
 
     <script>
     (function () {

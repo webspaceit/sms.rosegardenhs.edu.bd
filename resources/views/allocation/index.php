@@ -4,26 +4,57 @@
  *
  * @var array<int, array<string, mixed>> $rows
  * @var array<int, string> $classes
+ * @var array<int, string> $availableSubjects
  * @var array<int, string> $teachers
+ * @var array<int, string> $assignmentCategories
  */
 use App\Core\Csrf;
 use App\Core\Url;
 use App\Core\View;
 ?>
-<div class="mx-auto max-w-4xl">
-    <h1 class="text-3xl font-semibold">Allocation matrix</h1>
-    <p class="mt-1 text-sm text-white">Which teacher takes which subject in this class.</p>
+<div class="w-full min-w-0">
+    <h1 class="text-3xl font-semibold">Subject and teacher allocation</h1>
+    <p class="mt-1 text-sm text-white">Choose each class subject’s workbook category and assign its teacher.</p>
 
-    <form method="get" action="<?= Url::to('/allocation-matrix') ?>" class="mt-7 flex flex-wrap items-end gap-3 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4">
-        <label class="text-sm">
-            <span class="mb-1.5 block text-slate-300">Class</span>
-            <select name="class_id" onchange="this.form.submit()" class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
-                <?php foreach ($classes as $id => $name): ?>
-                    <option value="<?= (int) $id ?>"<?= $classId === (int) $id ? ' selected' : '' ?>><?= View::escape($name) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </label>
-    </form>
+    <div class="mt-7 grid min-w-0 items-center gap-5 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4 xl:grid-cols-[minmax(16rem,0.8fr)_minmax(0,3.2fr)]">
+        <form method="get" action="<?= Url::to('/allocation-matrix') ?>" class="flex min-w-0 items-center xl:border-r xl:border-green-900/60 xl:pr-5">
+            <label class="w-full text-sm">
+                <span class="mb-1.5 block text-slate-300">Class</span>
+                <select name="class_id" onchange="this.form.submit()" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
+                    <?php foreach ($classes as $id => $name): ?>
+                        <option value="<?= (int) $id ?>"<?= $classId === (int) $id ? ' selected' : '' ?>><?= View::escape($name) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        </form>
+
+        <form method="post" action="<?= Url::to('/allocation-matrix/assign') ?>" class="grid min-w-0 items-center gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,1fr)]">
+            <?= Csrf::field() ?>
+            <input type="hidden" name="class_id" value="<?= (int) $classId ?>">
+            <label class="block min-w-0 text-sm">
+                <span class="mb-1.5 block text-slate-300">Add subjects to this class</span>
+                <input type="search" data-subject-search="allocation-subject-options" placeholder="Search subjects…" autocomplete="off" class="mb-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                <select id="allocation-subject-options" name="subject_ids[]" multiple size="5" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                    <?php foreach ($availableSubjects as $id => $name): ?>
+                        <option value="<?= (int) $id ?>"><?= View::escape($name) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="mt-1 block text-xs text-slate-500">Use Ctrl or Command to select multiple subjects.</span>
+            </label>
+            <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
+                <label class="block min-w-0 text-sm">
+                    <span class="mb-1.5 block text-slate-300">Class category</span>
+                    <select name="assignment_category" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
+                        <?php foreach ($assignmentCategories as $category): ?>
+                            <option value="<?= View::escape($category) ?>"><?= View::escape($category) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <button type="submit"<?= $availableSubjects === [] ? ' disabled' : '' ?> class="whitespace-nowrap rounded-lg bg-teal-400 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-teal-300 disabled:cursor-not-allowed disabled:opacity-50">Add to class</button>
+            </div>
+            <?php if ($availableSubjects === []): ?><p class="text-xs text-slate-500 lg:col-span-2">All active subjects are already assigned to this class.</p><?php endif; ?>
+        </form>
+    </div>
 
     <form method="post" action="<?= Url::to('/allocation-matrix/update') ?>" class="mt-5">
         <?= Csrf::field() ?>
@@ -32,19 +63,25 @@ use App\Core\View;
         <section class="overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80">
             <div class="border-b border-green-900/60 px-5 py-4">
                 <h2 class="font-semibold"><?= count($rows) ?> subject(s)</h2>
-                <p class="mt-1 text-xs text-slate-500">Leave a subject unassigned to remove it from the class.</p>
+                <p class="mt-1 text-xs text-slate-500">Set each subject’s workbook category. Assessment subjects are excluded from scored totals.</p>
             </div>
             <div class="divide-y divide-green-900/50">
             <?php if ($rows === []): ?>
                 <p class="px-5 py-10 text-center text-sm text-slate-500">No subjects have been mapped to this class yet.</p>
             <?php else: foreach ($rows as $row): ?>
-                <div class="flex flex-wrap items-center gap-3 px-5 py-3">
-                    <span class="w-40 shrink-0">
+                <div class="flex flex-nowrap items-center gap-3 overflow-x-auto px-5 py-3">
+                    <span class="w-64 shrink-0 whitespace-nowrap">
                         <span class="block font-medium"><?= View::escape((string) $row['subject_name']) ?></span>
                         <span class="font-mono text-[10px] text-slate-500"><?= View::escape((string) ($row['code'] ?? '')) ?></span>
                     </span>
+                    <label class="sr-only" for="category-<?= (int) $row['subject_id'] ?>">Category for <?= View::escape((string) $row['subject_name']) ?></label>
+                    <select id="category-<?= (int) $row['subject_id'] ?>" name="assignment_categories[<?= (int) $row['subject_id'] ?>]" class="w-48 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                        <?php foreach ($assignmentCategories as $category): ?>
+                            <option value="<?= View::escape($category) ?>"<?= (string) ($row['assignment_category'] ?? 'Main Subject') === $category ? ' selected' : '' ?>><?= View::escape($category) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                     <label class="sr-only" for="teacher-<?= (int) $row['subject_id'] ?>">Teacher for <?= View::escape((string) $row['subject_name']) ?></label>
-                    <select id="teacher-<?= (int) $row['subject_id'] ?>" name="subjects[<?= (int) $row['subject_id'] ?>]" class="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                    <select id="teacher-<?= (int) $row['subject_id'] ?>" name="subjects[<?= (int) $row['subject_id'] ?>]" class="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
                         <option value="0">Unassigned</option>
                         <?php foreach ($teachers as $id => $name): ?>
                             <option value="<?= (int) $id ?>"<?= (int) ($row['teacher_id'] ?? 0) === (int) $id ? ' selected' : '' ?>><?= View::escape($name) ?></option>

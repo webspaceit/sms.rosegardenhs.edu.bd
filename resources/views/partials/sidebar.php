@@ -12,7 +12,11 @@ $groups = Nav::visibleGroups();
 $pendingRegistrationCount = (int) ($pendingRegistrations['count'] ?? 0);
 $sidebarLogo = '';
 $sidebarBrandName = 'WSIT School';
-$sidebarTypography = ['family' => 'dm-sans', 'size' => '12px', 'weight' => 'medium', 'spacing' => 'wide'];
+$sidebarTypography = [
+    'family' => 'dm-sans', 'size' => '12px', 'weight' => '500', 'transform' => 'uppercase',
+    'style' => 'normal', 'decoration' => 'none', 'lineHeight' => '1.5',
+    'letterSpacing' => '2.9px', 'wordSpacing' => '0px',
+];
 try {
     $logoQuery = Database::connection()->prepare('SELECT value FROM school_settings WHERE `key`=\'school_logo\' AND branch_id=:branch ORDER BY id DESC LIMIT 1');
     $logoQuery->execute(['branch' => BranchContext::id()]);
@@ -23,27 +27,52 @@ try {
     $brandQuery->execute(['branch' => BranchContext::id()]);
     $sidebarBrandName = trim((string) ($brandQuery->fetchColumn() ?: $sidebarBrandName)) ?: 'WSIT School';
 } catch (Throwable) {}
-$typographyKeys = ['sidebar_brand_font_family', 'sidebar_brand_font_size', 'sidebar_brand_font_weight', 'sidebar_brand_letter_spacing'];
+$typographyKeys = [
+    'sidebar_brand_font_family' => 'family',
+    'sidebar_brand_font_size' => 'size',
+    'sidebar_brand_font_weight' => 'weight',
+    'sidebar_brand_text_transform' => 'transform',
+    'sidebar_brand_font_style' => 'style',
+    'sidebar_brand_text_decoration' => 'decoration',
+    'sidebar_brand_line_height' => 'lineHeight',
+    'sidebar_brand_letter_spacing' => 'letterSpacing',
+    'sidebar_brand_word_spacing' => 'wordSpacing',
+];
 try {
-    $typographyQuery = Database::connection()->prepare('SELECT `key`,value FROM school_settings WHERE branch_id=:branch AND `key` IN (:family,:size,:weight,:spacing) ORDER BY id ASC');
-    $typographyQuery->execute(['branch' => BranchContext::id(), 'family' => $typographyKeys[0], 'size' => $typographyKeys[1], 'weight' => $typographyKeys[2], 'spacing' => $typographyKeys[3]]);
+    $typographyQuery = Database::connection()->prepare('SELECT `key`,value FROM school_settings WHERE branch_id=:branch AND `key` IN (\'sidebar_brand_font_family\',\'sidebar_brand_font_size\',\'sidebar_brand_font_weight\',\'sidebar_brand_text_transform\',\'sidebar_brand_font_style\',\'sidebar_brand_text_decoration\',\'sidebar_brand_line_height\',\'sidebar_brand_letter_spacing\',\'sidebar_brand_word_spacing\') ORDER BY id ASC');
+    $typographyQuery->execute(['branch' => BranchContext::id()]);
     foreach ($typographyQuery->fetchAll() as $typographySetting) {
         $key = (string) $typographySetting['key'];
-        $value = (string) $typographySetting['value'];
-        if ($key === 'sidebar_brand_font_family') $sidebarTypography['family'] = $value;
-        elseif ($key === 'sidebar_brand_font_size') $sidebarTypography['size'] = $value;
-        elseif ($key === 'sidebar_brand_font_weight') $sidebarTypography['weight'] = $value;
-        elseif ($key === 'sidebar_brand_letter_spacing') $sidebarTypography['spacing'] = $value;
+        if (isset($typographyKeys[$key])) $sidebarTypography[$typographyKeys[$key]] = trim((string) $typographySetting['value']);
     }
 } catch (Throwable) {}
+$sidebarTypography['family'] = in_array($sidebarTypography['family'], ['dm-sans', 'system', 'arial', 'georgia', 'verdana', 'monospace'], true) ? $sidebarTypography['family'] : 'dm-sans';
+$legacyWeights = ['regular' => '400', 'medium' => '500', 'semibold' => '600', 'bold' => '700'];
+$sidebarTypography['weight'] = $legacyWeights[$sidebarTypography['weight']] ?? $sidebarTypography['weight'];
+$sidebarTypography['weight'] = in_array($sidebarTypography['weight'], ['300', '400', '500', '600', '700', '800', '900'], true) ? $sidebarTypography['weight'] : '500';
+$size = preg_match('/^(\d{1,2}(?:\.\d+)?)px$/', $sidebarTypography['size'], $sizeMatch) === 1 ? (float) $sizeMatch[1] : 12.0;
+$sidebarTypography['size'] = min(32, max(8, $size)) . 'px';
+$sidebarTypography['transform'] = in_array($sidebarTypography['transform'], ['none', 'uppercase', 'lowercase', 'capitalize'], true) ? $sidebarTypography['transform'] : 'uppercase';
+$sidebarTypography['style'] = in_array($sidebarTypography['style'], ['normal', 'italic', 'oblique'], true) ? $sidebarTypography['style'] : 'normal';
+$sidebarTypography['decoration'] = in_array($sidebarTypography['decoration'], ['none', 'underline', 'overline', 'line-through'], true) ? $sidebarTypography['decoration'] : 'none';
+$lineHeight = is_numeric($sidebarTypography['lineHeight']) ? (float) $sidebarTypography['lineHeight'] : 1.5;
+$sidebarTypography['lineHeight'] = (string) min(2.5, max(0.8, $lineHeight));
+$legacyLetterSpacing = ['tight' => '-0.2px', 'normal' => '0px', 'wide' => '2.9px', 'extra-wide' => '3.8px'];
+$sidebarTypography['letterSpacing'] = $legacyLetterSpacing[$sidebarTypography['letterSpacing']] ?? $sidebarTypography['letterSpacing'];
+$letterSpacing = preg_match('/^-?\d+(?:\.\d+)?px$/', $sidebarTypography['letterSpacing'], $letterMatch) === 1 ? (float) $letterMatch[0] : 2.9;
+$sidebarTypography['letterSpacing'] = min(12, max(-2, $letterSpacing)) . 'px';
+$wordSpacing = preg_match('/^-?\d+(?:\.\d+)?px$/', $sidebarTypography['wordSpacing'], $wordMatch) === 1 ? (float) $wordMatch[0] : 0.0;
+$sidebarTypography['wordSpacing'] = min(20, max(-2, $wordSpacing)) . 'px';
 $sidebarFontFamilies = ['dm-sans' => "'DM Sans', sans-serif", 'system' => 'system-ui, sans-serif', 'arial' => 'Arial, sans-serif', 'georgia' => 'Georgia, serif', 'verdana' => 'Verdana, sans-serif', 'monospace' => 'ui-monospace, monospace'];
-$sidebarFontSizes = ['10px' => '10px', '11px' => '11px', '12px' => '12px', '13px' => '13px', '14px' => '14px', '16px' => '16px', '18px' => '18px'];
-$sidebarFontWeights = ['regular' => '400', 'medium' => '500', 'semibold' => '600', 'bold' => '700'];
-$sidebarLetterSpacings = ['tight' => '-0.02em', 'normal' => '0', 'wide' => '0.24em', 'extra-wide' => '0.32em'];
 $sidebarBrandStyle = 'font-family:' . ($sidebarFontFamilies[$sidebarTypography['family']] ?? $sidebarFontFamilies['dm-sans'])
-    . ';font-size:' . ($sidebarFontSizes[$sidebarTypography['size']] ?? $sidebarFontSizes['12px'])
-    . ';font-weight:' . ($sidebarFontWeights[$sidebarTypography['weight']] ?? $sidebarFontWeights['medium'])
-    . ';letter-spacing:' . ($sidebarLetterSpacings[$sidebarTypography['spacing']] ?? $sidebarLetterSpacings['wide']);
+    . ';font-size:' . $sidebarTypography['size']
+    . ';font-weight:' . $sidebarTypography['weight']
+    . ';text-transform:' . $sidebarTypography['transform']
+    . ';font-style:' . $sidebarTypography['style']
+    . ';text-decoration:' . $sidebarTypography['decoration']
+    . ';line-height:' . $sidebarTypography['lineHeight']
+    . ';letter-spacing:' . $sidebarTypography['letterSpacing']
+    . ';word-spacing:' . $sidebarTypography['wordSpacing'];
 $sidebarLogoUrl = $sidebarLogo !== '' ? Url::to('/uploads/file?path=' . rawurlencode($sidebarLogo)) : Url::to('/favicon.png');
 foreach ($groups as &$navGroup) {
     foreach ($navGroup['items'] as &$navItem) {
@@ -81,7 +110,7 @@ unset($navGroup);
                     <img src="<?= View::escape($sidebarLogoUrl) ?>" alt="WSIT School logo" class="h-full w-full object-contain">
                 </div>
             </a>
-            <p class="text-xs font-medium uppercase tracking-[0.24em] text-green-100/75" style="<?= View::escape($sidebarBrandStyle) ?>"><?= View::escape($sidebarBrandName) ?></p>
+        <p class="text-xs font-medium text-green-100/75" style="<?= View::escape($sidebarBrandStyle) ?>"><?= View::escape($sidebarBrandName) ?></p>
         </div>
         <label class="relative mt-4 block text-left">
             <span class="sr-only">Search menu</span>

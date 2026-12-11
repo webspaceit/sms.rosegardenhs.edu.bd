@@ -35,7 +35,9 @@ $portalRole = (string) ($portalUser['role'] ?? '');
         select option{background-color:#062f2d;color:#f1f5f9}
         select option:checked,select option:hover,select option:focus,select option:active{background-color:#047857;color:#fff}
         .toast-enter{animation:toast-in .2s ease-out}
-        .toast-auto-dismiss{animation:toast-in .2s ease-out,toast-out .35s ease 7s forwards}
+        .toast-auto-dismiss{animation:toast-in .2s ease-out,toast-out .35s ease 6.65s forwards}
+        .toast-progress::after{content:"";display:block;width:100%;height:100%;background:rgba(110,231,183,.85);transform:scaleX(1);transform-origin:left center;animation:toast-progress-drain 7s linear forwards}
+        @keyframes toast-progress-drain{to{transform:scaleX(0)}}
         .app-confirmation-toast{position:fixed!important;top:1.25rem!important;left:50%!important;right:auto!important;bottom:auto!important;width:min(34rem,calc(100vw - 2rem))!important;max-width:34rem!important;transform:translateX(-50%);z-index:70}
         @keyframes confirm-toast-in{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}
         @keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
@@ -43,7 +45,7 @@ $portalRole = (string) ($portalUser['role'] ?? '');
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= Url::to('/assets/app.js?v=20261209-compact-media-picker') ?>" defer></script>
+    <script src="<?= Url::to('/assets/app.js?v=20261212-allocation-search') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-[#06150d] text-emerald-50 antialiased">
     <header class="sticky top-0 z-30 border-b border-white/10 bg-[#06150d]/95 backdrop-blur">
@@ -82,13 +84,6 @@ $portalRole = (string) ($portalUser['role'] ?? '');
         <?= $content ?>
     </main>
 
-    <?php if ($toast): ?>
-        <div id="app-toast" data-autodismiss-ms="7000" role="<?= $toast['type'] === 'error' ? 'alert' : 'status' ?>" aria-live="<?= $toast['type'] === 'error' ? 'assertive' : 'polite' ?>" class="toast-enter toast-auto-dismiss fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border px-4 py-3 shadow-2xl <?= $toast['type'] === 'error' ? 'border-rose-400/30 bg-rose-950 text-rose-100' : ($toast['type'] === 'warning' ? 'border-amber-300/35 bg-amber-950 text-amber-100' : 'border-green-400/30 bg-emerald-950 text-emerald-50') ?>">
-            <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full <?= $toast['type'] === 'error' ? 'bg-rose-400/15 text-rose-300' : ($toast['type'] === 'warning' ? 'bg-amber-300/15 text-amber-200' : 'bg-green-400/15 text-green-300') ?>"><?= $toast['type'] === 'error' ? '!' : ($toast['type'] === 'warning' ? 'i' : '✓') ?></span>
-            <span class="text-sm"><?= View::escape($toast['message']) ?></span>
-            <button type="button" onclick="this.parentElement.remove()" class="ml-2 text-emerald-100/50 hover:text-white" aria-label="Dismiss">×</button>
-        </div>
-<script>setTimeout(()=>document.getElementById('app-toast')?.remove(),7000)</script>
-    <?php endif; ?>
+    <?php if ($toast): require BASE_PATH . '/resources/views/partials/toast.php'; endif; ?>
 </body>
 </html>

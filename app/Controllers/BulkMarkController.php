@@ -301,7 +301,7 @@ final class BulkMarkController
         }
         $statement = Database::read()->prepare(
             'SELECT s.id, s.name, cs.full_marks FROM class_subject cs JOIN subjects s ON s.id = cs.subject_id AND s.branch_id=cs.branch_id'
-            . ' WHERE cs.class_id = :class_id AND cs.branch_id=:branch ORDER BY cs.sort_order, s.name'
+            . ' WHERE cs.class_id = :class_id AND cs.branch_id=:branch AND cs.counts_in_result=1 ORDER BY cs.sort_order, s.name'
         );
         $statement->execute(['class_id' => $classId, 'branch' => BranchContext::id()]);
         return $statement->fetchAll();
