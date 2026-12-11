@@ -9,6 +9,7 @@ use App\Core\BranchContext;
 use App\Core\Csrf;
 use App\Core\Database;
 use App\Core\Guard;
+use App\Core\IdentifierPrefix;
 use App\Core\Request;
 use App\Core\Toast;
 use App\Core\Url;
@@ -232,8 +233,9 @@ final class TeacherImportController
         $classes = [];
         foreach ($classQuery->fetchAll() as $record) $classes[$this->key((string) $record['name'])][] = $record;
 
+        $teacherPrefix = IdentifierPrefix::get('teacher_id_prefix', 'TCH');
         $highest = 0;
-        foreach (array_keys($ids) as $employeeId) if (preg_match('/^tch-(\d+)$/i', $employeeId, $m)) $highest = max($highest, (int) $m[1]);
+        foreach (array_keys($ids) as $employeeId) if (preg_match('/^' . preg_quote(strtolower($teacherPrefix), '/') . '-(\d+)$/i', $employeeId, $m)) $highest = max($highest, (int) $m[1]);
         $imported = $skipped = $classDataCount = $classAssignments = 0;
         $warnings = $problems = [];
         foreach ($rows as $index => $row) {
@@ -248,7 +250,7 @@ final class TeacherImportController
             }
             $employeeId = trim((string) ($row['employee_id'] ?? ''));
             if ($employeeId === '') {
-                do { $highest++; $employeeId = 'TCH-' . str_pad((string) $highest, 3, '0', STR_PAD_LEFT); } while (isset($ids[strtolower($employeeId)]));
+                do { $highest++; $employeeId = $teacherPrefix . '-' . str_pad((string) $highest, 3, '0', STR_PAD_LEFT); } while (isset($ids[strtolower($employeeId)]));
             }
             $duplicates = [];
             if (isset($ids[strtolower($employeeId)])) $duplicates[] = 'Employee ID';

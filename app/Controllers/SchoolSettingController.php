@@ -58,9 +58,11 @@ final class SchoolSettingController
             ],
             'academic' => [
                 'title' => 'Academic and finance',
-                'hint' => 'Defaults used when admitting students and recording fees.',
+                'hint' => 'Default academic, finance, and employee ID settings for this campus.',
                 'fields' => [
-                    'admission_prefix' => ['label' => 'Student ID prefix', 'type' => 'text', 'max' => 20],
+                    'admission_prefix' => ['label' => 'Student ID prefix', 'type' => 'text', 'max' => 20, 'default' => 'STU', 'hint' => 'New student IDs use this prefix, followed by the academic year and a unique number.'],
+                    'teacher_id_prefix' => ['label' => 'Teacher ID prefix', 'type' => 'text', 'max' => 20, 'default' => 'TCH', 'hint' => 'New teacher IDs use this prefix followed by a unique number.'],
+                    'staff_id_prefix' => ['label' => 'Staff ID prefix', 'type' => 'text', 'max' => 20, 'default' => 'STF', 'hint' => 'New staff IDs use this prefix followed by a unique number.'],
                     'currency' => ['label' => 'Currency code', 'type' => 'text', 'max' => 10],
                     'school_footer' => ['label' => 'Footer text', 'type' => 'text', 'max' => 255],
                     'school_footer_url' => ['label' => 'Footer link', 'type' => 'text', 'max' => 255],
@@ -190,6 +192,22 @@ final class SchoolSettingController
             exit;
         }
 
+        $prefixDefaults = ['admission_prefix' => 'STU', 'teacher_id_prefix' => 'TCH', 'staff_id_prefix' => 'STF'];
+        $prefixValues = [];
+        foreach ($groupKeys as $groupKey) {
+            foreach (self::groups()[$groupKey]['fields'] ?? [] as $key => $field) {
+                if (!isset($prefixDefaults[$key])) continue;
+                $prefix = strtoupper(trim((string) $request->input($key, '')));
+                if ($prefix === '') $prefix = $prefixDefaults[$key];
+                if (strlen($prefix) > (int) ($field['max'] ?? 20) || preg_match('/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/', $prefix) !== 1) {
+                    Toast::flash($field['label'] . ' must use letters, numbers, or single hyphens between segments.', 'error');
+                    header('Location: ' . Url::to($redirectPath));
+                    exit;
+                }
+                $prefixValues[$key] = $prefix;
+            }
+        }
+
         $key = trim((string) $request->input('color_setting', ''));
         $field = self::groups()['display']['fields'][$key] ?? null;
         if (!is_array($field) || ($field['type'] ?? '') !== 'color') {
@@ -313,6 +331,8 @@ final class SchoolSettingController
                     if (!preg_match('/^#[0-9A-F]{6}$/', $value)) {
                         continue;
                     }
+                } elseif (array_key_exists($key, $prefixValues)) {
+                    $value = $prefixValues[$key];
                 } else {
                     $value = trim((string) $request->input($key, ''));
                     if ($value === '') {

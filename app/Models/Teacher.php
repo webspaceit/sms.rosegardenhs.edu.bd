@@ -5,6 +5,7 @@ namespace App\Models;
 
 use App\Core\Database;
 use App\Core\BranchContext;
+use App\Core\IdentifierPrefix;
 use DateTimeImmutable;
 
 /**
@@ -128,7 +129,7 @@ final class Teacher
                     'uniqueMessage' => 'That Employee ID is already assigned to another teacher.',
                     'autoGenerate' => static fn (): string => self::nextEmployeeId(),
                     'readOnlyOnEdit' => true,
-                    'hint' => 'Generated automatically as TCH-### and kept unique across all campuses.',
+                    'hint' => 'Generated automatically from the Teacher ID prefix in School Settings.',
                 ],
                 ['name' => 'name', 'label' => 'Full name', 'type' => 'text', 'required' => true, 'max' => 150],
                 ['name' => 'nid', 'label' => 'National ID (NID)', 'type' => 'text', 'max' => 30, 'placeholder' => 'Enter NID number', 'hint' => 'Optional. Enter as text to preserve leading zeros.'],
@@ -188,15 +189,19 @@ final class Teacher
 
     private static function nextEmployeeId(): string
     {
-        $statement = Database::read()->query(
-            "SELECT employee_id FROM teachers WHERE employee_id REGEXP '^TCH-[0-9]+$'"
-        );
+        $prefix = IdentifierPrefix::get('teacher_id_prefix', 'TCH');
+        $statement = Database::read()->query('SELECT employee_id FROM teachers');
         $highest = 0;
         foreach ($statement->fetchAll() as $row) {
-            $number = (int) substr((string) $row['employee_id'], 4);
-            $highest = max($highest, $number);
+            if (preg_match('/^' . preg_quote($prefix, '/') . '-([0-9]+)$/i', (string) $row['employee_id'], $matches) === 1) {
+                $highest = max($highest, (int) $matches[1]);
+            }
         }
-
-        return 'TCH-' . str_pad((string) ($highest + 1), 3, '0', STR_PAD_LEFT);
+        $exists = Database::read()->prepare('SELECT 1 FROM teachers WHERE employee_id=:employee_id LIMIT 1');
+        do {
+            $employeeId = $prefix . '-' . str_pad((string) (++$highest), 3, '0', STR_PAD_LEFT);
+            $exists->execute(['employee_id' => $employeeId]);
+        } while ($exists->fetchColumn() !== false);
+        return $employeeId;
     }
 }

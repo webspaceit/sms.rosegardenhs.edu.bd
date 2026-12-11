@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Database;
+use App\Core\IdentifierPrefix;
 use App\Core\BranchContext;
 use PDO;
 
@@ -487,7 +488,7 @@ final class Student
     public static function nextStudentId(string $year): string
     {
         $db = Database::connection();
-        $prefix = 'STU-' . $year . '-';
+        $prefix = IdentifierPrefix::get('admission_prefix', 'STU') . '-' . $year . '-';
         $stmt = $db->prepare("SELECT COALESCE(MAX(CAST(SUBSTRING_INDEX(student_id, '-', -1) AS UNSIGNED)), 0) FROM students WHERE student_id LIKE :prefix");
         $stmt->execute(['prefix' => $prefix . '%']);
         $serial = (int) $stmt->fetchColumn() + 1;

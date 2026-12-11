@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Database;
+use App\Core\IdentifierPrefix;
 use DateTimeImmutable;
 
 /** Employee records for non-teaching school staff. */
@@ -46,7 +47,7 @@ final class Staff
                 ['name' => 'photo','label' => 'Photo','format' => 'image','avatarFallback' => true,'align' => 'center','compact' => true],
             ],
             'fields' => [
-                ['name' => 'employee_id','label' => 'Employee ID','type' => 'text','required' => true,'max' => 30,'unique' => true,'uniqueMessage' => 'That employee ID is already assigned.','autoGenerate' => static fn (): string => self::nextEmployeeId(),'readOnlyOnEdit' => true,'hint' => 'Generated automatically as STF-###.'],
+                ['name' => 'employee_id','label' => 'Employee ID','type' => 'text','required' => true,'max' => 30,'unique' => true,'uniqueMessage' => 'That employee ID is already assigned.','autoGenerate' => static fn (): string => self::nextEmployeeId(),'readOnlyOnEdit' => true,'hint' => 'Generated automatically from the Staff ID prefix in School Settings.'],
                 ['name' => 'name','label' => 'Full name','type' => 'text','required' => true,'max' => 150],
                 ['name' => 'designation','label' => 'Designation','type' => 'select','required' => true,'options' => static fn (): array => Catalogue::staffDesignations()],
                 ['name' => 'department_id','label' => 'Department','type' => 'select','options' => static fn (): array => Catalogue::departments()],
@@ -75,9 +76,19 @@ final class Staff
 
     private static function nextEmployeeId(): string
     {
-        $statement = Database::read()->query("SELECT employee_id FROM staff WHERE employee_id REGEXP '^STF-[0-9]+$'");
+        $prefix = IdentifierPrefix::get('staff_id_prefix', 'STF');
+        $statement = Database::read()->query('SELECT employee_id FROM staff');
         $highest = 0;
-        foreach ($statement->fetchAll() as $row) $highest = max($highest, (int) substr((string) $row['employee_id'], 4));
-        return 'STF-' . str_pad((string) ($highest + 1), 3, '0', STR_PAD_LEFT);
+        foreach ($statement->fetchAll() as $row) {
+            if (preg_match('/^' . preg_quote($prefix, '/') . '-([0-9]+)$/i', (string) $row['employee_id'], $matches) === 1) {
+                $highest = max($highest, (int) $matches[1]);
+            }
+        }
+        $exists = Database::read()->prepare('SELECT 1 FROM staff WHERE employee_id=:employee_id LIMIT 1');
+        do {
+            $employeeId = $prefix . '-' . str_pad((string) (++$highest), 3, '0', STR_PAD_LEFT);
+            $exists->execute(['employee_id' => $employeeId]);
+        } while ($exists->fetchColumn() !== false);
+        return $employeeId;
     }
 }
