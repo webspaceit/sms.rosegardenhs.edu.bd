@@ -37,6 +37,7 @@ final class SchoolSettingController
                 'hint' => 'Shown on the notice board, printed documents and the public header.',
                 'fields' => [
                     'school_name' => ['label' => 'School name', 'type' => 'text', 'max' => 150],
+                    'sidebar_brand_name' => ['label' => 'Sidebar name', 'type' => 'text', 'max' => 60, 'default' => 'WSIT School', 'hint' => 'Text displayed beside the logo in the dashboard sidebar.'],
                     'school_name_bn' => ['label' => 'School name in Bangla', 'type' => 'text', 'max' => 150],
                     'school_eiin' => ['label' => 'EIIN code', 'type' => 'text', 'max' => 50],
                     'school_code' => ['label' => 'School Code', 'type' => 'text', 'max' => 50],
@@ -60,6 +61,7 @@ final class SchoolSettingController
                 'title' => 'Academic and finance',
                 'hint' => 'Default academic, finance, and employee ID settings for this campus.',
                 'fields' => [
+                    'sidebar_brand_name' => ['label' => 'Sidebar name', 'type' => 'text', 'max' => 60, 'default' => 'WSIT School', 'hint' => 'Text displayed beside the logo in the dashboard sidebar.'],
                     'admission_prefix' => ['label' => 'Student ID prefix', 'type' => 'text', 'max' => 20, 'default' => 'STU', 'hint' => 'New student IDs use this prefix, followed by the academic year and a unique number.'],
                     'teacher_id_prefix' => ['label' => 'Teacher ID prefix', 'type' => 'text', 'max' => 20, 'default' => 'TCH', 'hint' => 'New teacher IDs use this prefix followed by a unique number.'],
                     'staff_id_prefix' => ['label' => 'Staff ID prefix', 'type' => 'text', 'max' => 20, 'default' => 'STF', 'hint' => 'New staff IDs use this prefix followed by a unique number.'],

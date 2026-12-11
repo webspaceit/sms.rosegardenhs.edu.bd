@@ -11,10 +11,16 @@ $path = Nav::currentPath();
 $groups = Nav::visibleGroups();
 $pendingRegistrationCount = (int) ($pendingRegistrations['count'] ?? 0);
 $sidebarLogo = '';
+$sidebarBrandName = 'WSIT School';
 try {
     $logoQuery = Database::connection()->prepare('SELECT value FROM school_settings WHERE `key`=\'school_logo\' AND branch_id=:branch ORDER BY id DESC LIMIT 1');
     $logoQuery->execute(['branch' => BranchContext::id()]);
     $sidebarLogo = trim((string) ($logoQuery->fetchColumn() ?: ''));
+} catch (Throwable) {}
+try {
+    $brandQuery = Database::connection()->prepare('SELECT value FROM school_settings WHERE `key`=\'sidebar_brand_name\' AND branch_id=:branch ORDER BY id DESC LIMIT 1');
+    $brandQuery->execute(['branch' => BranchContext::id()]);
+    $sidebarBrandName = trim((string) ($brandQuery->fetchColumn() ?: $sidebarBrandName)) ?: 'WSIT School';
 } catch (Throwable) {}
 $sidebarLogoUrl = $sidebarLogo !== '' ? Url::to('/uploads/file?path=' . rawurlencode($sidebarLogo)) : Url::to('/favicon.png');
 foreach ($groups as &$navGroup) {
@@ -33,7 +39,7 @@ unset($navGroup);
             <?= Icon::render('menu', 'h-5 w-5') ?>
         </button>
         <a href="<?= Url::to('/dashboard') ?>" class="shrink-0"><img src="<?= View::escape($sidebarLogoUrl) ?>" alt="" class="h-9 w-9 rounded-full object-contain shadow-[0_0_12px_rgba(34,197,94,0.28)]"></a>
-        <span class="font-semibold tracking-tight text-emerald-50">WSIT School</span>
+        <span class="font-semibold tracking-tight text-emerald-50"><?= View::escape($sidebarBrandName) ?></span>
         <span class="ml-auto text-xs text-emerald-200/60">Management</span>
     </div>
 </div>
@@ -53,7 +59,7 @@ unset($navGroup);
                     <img src="<?= View::escape($sidebarLogoUrl) ?>" alt="WSIT School logo" class="h-full w-full object-contain">
                 </div>
             </a>
-            <p class="text-xs font-medium uppercase tracking-[0.24em] text-green-100/75">WSIT School</p>
+            <p class="text-xs font-medium uppercase tracking-[0.24em] text-green-100/75"><?= View::escape($sidebarBrandName) ?></p>
         </div>
         <label class="relative mt-4 block text-left">
             <span class="sr-only">Search menu</span>
