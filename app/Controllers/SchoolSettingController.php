@@ -60,6 +60,10 @@ final class SchoolSettingController
                 'hint' => 'Set the logo and text displayed in the dashboard sidebar.',
                 'fields' => [
                     'sidebar_brand_name' => ['label' => 'Sidebar text', 'type' => 'text', 'max' => 60, 'default' => 'WSIT School'],
+                    'sidebar_brand_font_family' => ['label' => 'Font family', 'type' => 'select', 'default' => 'dm-sans', 'options' => ['dm-sans' => 'DM Sans', 'system' => 'System UI', 'arial' => 'Arial', 'georgia' => 'Georgia', 'verdana' => 'Verdana', 'monospace' => 'Monospace']],
+                    'sidebar_brand_font_size' => ['label' => 'Font size', 'type' => 'select', 'default' => '12px', 'options' => ['10px' => '10 px', '11px' => '11 px', '12px' => '12 px', '13px' => '13 px', '14px' => '14 px', '16px' => '16 px', '18px' => '18 px']],
+                    'sidebar_brand_font_weight' => ['label' => 'Font weight', 'type' => 'select', 'default' => 'medium', 'options' => ['regular' => 'Regular', 'medium' => 'Medium', 'semibold' => 'Semibold', 'bold' => 'Bold']],
+                    'sidebar_brand_letter_spacing' => ['label' => 'Letter spacing', 'type' => 'select', 'default' => 'wide', 'options' => ['tight' => 'Tight', 'normal' => 'Normal', 'wide' => 'Wide', 'extra-wide' => 'Extra wide']],
                     'school_logo' => ['label' => 'Sidebar logo', 'type' => 'file', 'max' => 2097152, 'directory' => 'school-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'JPG, PNG, or WebP · maximum 2 MB', 'removeLabel' => 'Remove sidebar logo'],
                 ],
             ],

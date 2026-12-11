@@ -12,6 +12,7 @@ $groups = Nav::visibleGroups();
 $pendingRegistrationCount = (int) ($pendingRegistrations['count'] ?? 0);
 $sidebarLogo = '';
 $sidebarBrandName = 'WSIT School';
+$sidebarTypography = ['family' => 'dm-sans', 'size' => '12px', 'weight' => 'medium', 'spacing' => 'wide'];
 try {
     $logoQuery = Database::connection()->prepare('SELECT value FROM school_settings WHERE `key`=\'school_logo\' AND branch_id=:branch ORDER BY id DESC LIMIT 1');
     $logoQuery->execute(['branch' => BranchContext::id()]);
@@ -22,6 +23,27 @@ try {
     $brandQuery->execute(['branch' => BranchContext::id()]);
     $sidebarBrandName = trim((string) ($brandQuery->fetchColumn() ?: $sidebarBrandName)) ?: 'WSIT School';
 } catch (Throwable) {}
+$typographyKeys = ['sidebar_brand_font_family', 'sidebar_brand_font_size', 'sidebar_brand_font_weight', 'sidebar_brand_letter_spacing'];
+try {
+    $typographyQuery = Database::connection()->prepare('SELECT `key`,value FROM school_settings WHERE branch_id=:branch AND `key` IN (:family,:size,:weight,:spacing) ORDER BY id ASC');
+    $typographyQuery->execute(['branch' => BranchContext::id(), 'family' => $typographyKeys[0], 'size' => $typographyKeys[1], 'weight' => $typographyKeys[2], 'spacing' => $typographyKeys[3]]);
+    foreach ($typographyQuery->fetchAll() as $typographySetting) {
+        $key = (string) $typographySetting['key'];
+        $value = (string) $typographySetting['value'];
+        if ($key === 'sidebar_brand_font_family') $sidebarTypography['family'] = $value;
+        elseif ($key === 'sidebar_brand_font_size') $sidebarTypography['size'] = $value;
+        elseif ($key === 'sidebar_brand_font_weight') $sidebarTypography['weight'] = $value;
+        elseif ($key === 'sidebar_brand_letter_spacing') $sidebarTypography['spacing'] = $value;
+    }
+} catch (Throwable) {}
+$sidebarFontFamilies = ['dm-sans' => "'DM Sans', sans-serif", 'system' => 'system-ui, sans-serif', 'arial' => 'Arial, sans-serif', 'georgia' => 'Georgia, serif', 'verdana' => 'Verdana, sans-serif', 'monospace' => 'ui-monospace, monospace'];
+$sidebarFontSizes = ['10px' => '10px', '11px' => '11px', '12px' => '12px', '13px' => '13px', '14px' => '14px', '16px' => '16px', '18px' => '18px'];
+$sidebarFontWeights = ['regular' => '400', 'medium' => '500', 'semibold' => '600', 'bold' => '700'];
+$sidebarLetterSpacings = ['tight' => '-0.02em', 'normal' => '0', 'wide' => '0.24em', 'extra-wide' => '0.32em'];
+$sidebarBrandStyle = 'font-family:' . ($sidebarFontFamilies[$sidebarTypography['family']] ?? $sidebarFontFamilies['dm-sans'])
+    . ';font-size:' . ($sidebarFontSizes[$sidebarTypography['size']] ?? $sidebarFontSizes['12px'])
+    . ';font-weight:' . ($sidebarFontWeights[$sidebarTypography['weight']] ?? $sidebarFontWeights['medium'])
+    . ';letter-spacing:' . ($sidebarLetterSpacings[$sidebarTypography['spacing']] ?? $sidebarLetterSpacings['wide']);
 $sidebarLogoUrl = $sidebarLogo !== '' ? Url::to('/uploads/file?path=' . rawurlencode($sidebarLogo)) : Url::to('/favicon.png');
 foreach ($groups as &$navGroup) {
     foreach ($navGroup['items'] as &$navItem) {
@@ -39,7 +61,7 @@ unset($navGroup);
             <?= Icon::render('menu', 'h-5 w-5') ?>
         </button>
         <a href="<?= Url::to('/dashboard') ?>" class="shrink-0"><img src="<?= View::escape($sidebarLogoUrl) ?>" alt="" class="h-9 w-9 rounded-full object-contain shadow-[0_0_12px_rgba(34,197,94,0.28)]"></a>
-        <span class="font-semibold tracking-tight text-emerald-50"><?= View::escape($sidebarBrandName) ?></span>
+        <span class="font-semibold tracking-tight text-emerald-50" style="<?= View::escape($sidebarBrandStyle) ?>"><?= View::escape($sidebarBrandName) ?></span>
         <span class="ml-auto text-xs text-emerald-200/60">Management</span>
     </div>
 </div>
@@ -59,7 +81,7 @@ unset($navGroup);
                     <img src="<?= View::escape($sidebarLogoUrl) ?>" alt="WSIT School logo" class="h-full w-full object-contain">
                 </div>
             </a>
-            <p class="text-xs font-medium uppercase tracking-[0.24em] text-green-100/75"><?= View::escape($sidebarBrandName) ?></p>
+            <p class="text-xs font-medium uppercase tracking-[0.24em] text-green-100/75" style="<?= View::escape($sidebarBrandStyle) ?>"><?= View::escape($sidebarBrandName) ?></p>
         </div>
         <label class="relative mt-4 block text-left">
             <span class="sr-only">Search menu</span>
