@@ -5,7 +5,7 @@
  * @var array<int, array<string, mixed>> $rows
  * @var array<int, string> $classes
  * @var array<int, string> $availableSubjects
- * @var array<int, string> $teachers
+ * @var array<int, array{name: string, employee_id: string, designation: string, department: string, photo: string, label: string}> $teachers
  * @var array<int, string> $assignmentCategories
  */
 use App\Core\Csrf;
@@ -86,12 +86,44 @@ use App\Core\View;
                         <?php endforeach; ?>
                     </select>
                     <label class="sr-only" for="teacher-<?= (int) $row['subject_id'] ?>">Teacher for <?= View::escape((string) $row['subject_name']) ?></label>
-                    <select id="teacher-<?= (int) $row['subject_id'] ?>" name="subjects[<?= (int) $row['subject_id'] ?>]" class="w-72 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
-                        <option value="0">Unassigned</option>
-                        <?php foreach ($teachers as $id => $name): ?>
-                            <option value="<?= (int) $id ?>"<?= (int) ($row['teacher_id'] ?? 0) === (int) $id ? ' selected' : '' ?>><?= View::escape($name) ?></option>
-                        <?php endforeach; ?>
-                    </select>
+                    <?php $selectedTeacher = $teachers[(int) ($row['teacher_id'] ?? 0)] ?? null; ?>
+                    <div class="relative w-72 shrink-0" data-allocation-teacher-picker="<?= (int) $row['subject_id'] ?>">
+                        <input type="hidden" id="teacher-<?= (int) $row['subject_id'] ?>" name="subjects[<?= (int) $row['subject_id'] ?>]" value="<?= $selectedTeacher !== null ? (int) ($row['teacher_id'] ?? 0) : 0 ?>" data-allocation-teacher-value>
+                        <button type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose teacher for <?= View::escape((string) $row['subject_name']) ?>" data-allocation-teacher-toggle class="allocation-teacher-toggle flex w-full items-center gap-2.5 rounded-lg border border-emerald-200/15 bg-[#082f2a] px-3 py-2 text-left text-sm text-slate-100 transition hover:border-emerald-200/35 hover:bg-[#0a3931] focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300">
+                            <span aria-hidden="true" class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-300/10 text-emerald-200">
+                                <svg viewBox="0 0 20 20" fill="currentColor" class="h-4 w-4"><path d="M10 10a3.25 3.25 0 1 0 0-6.5A3.25 3.25 0 0 0 10 10Zm0 1.5c-3.03 0-5.5 1.57-5.5 3.5v.5h11v-.5c0-1.93-2.47-3.5-5.5-3.5Z"/></svg>
+                            </span>
+                            <span data-allocation-teacher-label class="min-w-0 flex-1 truncate font-medium"><?= View::escape($selectedTeacher['label'] ?? 'Unassigned') ?></span>
+                            <span class="ml-auto flex shrink-0 items-center gap-2">
+                                <span data-allocation-teacher-pending hidden class="rounded-full border border-amber-200/20 bg-amber-300/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-100">Unsaved</span>
+                                <span aria-hidden="true" class="grid h-6 w-6 place-items-center rounded-md border border-emerald-100/10 bg-black/10 text-emerald-100/70 transition">
+                                    <svg viewBox="0 0 20 20" fill="none" class="h-3.5 w-3.5"><path d="m5.5 7.5 4.5 4.5 4.5-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </span>
+                            </span>
+                        </button>
+                        <div aria-label="Choose teacher for <?= View::escape((string) $row['subject_name']) ?>" data-allocation-teacher-list data-allocation-subject-id="<?= (int) $row['subject_id'] ?>" hidden class="z-[110] w-[min(24rem,85vw)] rounded-xl border border-emerald-200/20 bg-[#082f2a] p-1.5 shadow-xl">
+                            <input type="search" aria-label="Search teachers" placeholder="Search by name or ID…" autocomplete="off" data-allocation-teacher-search class="mb-1.5 w-full rounded-lg border border-emerald-200/15 bg-[#062722] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-emerald-300/50 focus:outline-none focus:ring-2 focus:ring-emerald-300/10">
+                            <div role="listbox" aria-label="Teachers" data-allocation-teacher-options class="max-h-64 overflow-y-auto">
+                            <button type="button" role="option" aria-selected="<?= $selectedTeacher === null ? 'true' : 'false' ?>" data-allocation-teacher-option data-teacher-value="0" data-teacher-label="Unassigned" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-slate-300 hover:bg-emerald-300/10 focus:bg-emerald-300/10 focus:outline-none"><span>Unassigned</span><span data-teacher-option-check<?= $selectedTeacher === null ? '' : ' hidden' ?> aria-hidden="true" class="text-emerald-200">✓</span></button>
+                            <?php foreach ($teachers as $id => $teacher): ?>
+                                <?php $photoUrl = $teacher['photo'] !== '' ? Url::to('/uploads/file?path=' . rawurlencode($teacher['photo'])) : ''; ?>
+                                <button type="button" role="option" aria-selected="<?= (int) ($row['teacher_id'] ?? 0) === (int) $id ? 'true' : 'false' ?>" data-allocation-teacher-option data-teacher-value="<?= (int) $id ?>" data-teacher-label="<?= View::escape($teacher['label']) ?>" data-teacher-name="<?= View::escape($teacher['name']) ?>" data-teacher-employee-id="<?= View::escape($teacher['employee_id']) ?>" data-teacher-designation="<?= View::escape($teacher['designation']) ?>" data-teacher-department="<?= View::escape($teacher['department']) ?>" data-teacher-photo="<?= View::escape($photoUrl) ?>" class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-emerald-300/10 focus:bg-emerald-300/10 focus:outline-none" tabindex="-1">
+                                    <?php if ($photoUrl !== ''): ?>
+                                        <img src="<?= View::escape($photoUrl) ?>" alt="" loading="lazy" class="h-8 w-8 shrink-0 rounded-full border border-white/10 object-cover">
+                                    <?php else: ?>
+                                        <span aria-hidden="true" class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-300/10 text-xs font-semibold text-emerald-100"><?= View::escape(mb_strtoupper(mb_substr($teacher['name'], 0, 1))) ?></span>
+                                    <?php endif; ?>
+                                    <span class="min-w-0">
+                                        <span class="block truncate text-sm text-slate-100"><?= View::escape($teacher['name']) ?></span>
+                                        <span class="block truncate text-[11px] text-slate-400"><?= View::escape($teacher['employee_id']) ?></span>
+                                    </span>
+                                    <span data-teacher-option-check<?= (int) ($row['teacher_id'] ?? 0) === (int) $id ? '' : ' hidden' ?> aria-hidden="true" class="ml-auto text-emerald-200">✓</span>
+                                </button>
+                            <?php endforeach; ?>
+                            <p data-allocation-teacher-empty hidden class="px-3 py-3 text-sm text-slate-400">No teachers match your search.</p>
+                            </div>
+                        </div>
+                    </div>
                     <?php if ((int) ($row['is_class_teacher'] ?? 0) === 1): ?>
                         <span class="rounded-full bg-teal-400/10 px-2.5 py-1 text-xs text-teal-200">Class teacher</span>
                     <?php endif; ?>
@@ -104,3 +136,4 @@ use App\Core\View;
         </section>
     </form>
 </div>
+<script src="<?= Url::to('/assets/allocation-teachers.js?v=20261212-picker-scroll-anchor') ?>" defer></script>

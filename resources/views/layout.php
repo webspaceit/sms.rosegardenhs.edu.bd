@@ -288,6 +288,18 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
         .dashboard-shell main form button:not([class*="text-red-200"]):not([class*="text-rose-200"]){display:inline-flex;min-height:44px;align-items:center;gap:.7rem;border:1px solid rgba(187,247,208,.28);border-radius:.85rem;background:rgba(2,44,34,.5);padding:.4rem .85rem;color:#f0fdf4;font-size:.875rem;font-weight:600;transition:background-color .18s,border-color .18s,box-shadow .18s}
         .dashboard-shell main form button:not([class*="text-red-200"]):not([class*="text-rose-200"])::before{content:"＋";display:grid;height:2rem;width:2rem;flex:none;place-items:center;border:1px solid rgba(187,247,208,.24);border-radius:.65rem;background:rgba(134,239,172,.08);color:#bbf7d0;font-size:1rem}
         .dashboard-shell main form button:not([class*="text-red-200"]):not([class*="text-rose-200"])::after{content:"";height:.5rem;width:.5rem;flex:none;border-radius:999px;background:#f87171;box-shadow:0 0 9px rgba(239,35,60,.65)}
+        .dashboard-shell main form button.allocation-teacher-toggle:not([class*="text-red-200"]):not([class*="text-rose-200"]){min-height:42px;gap:.625rem;border-color:rgba(167,243,208,.16);border-radius:.75rem;background:#082f2a;padding:.4rem .65rem;color:#f1f5f9;font-size:.8rem;font-weight:500;box-shadow:inset 0 1px rgba(255,255,255,.025)}
+        .dashboard-shell main form button.allocation-teacher-toggle::before,.dashboard-shell main form button.allocation-teacher-toggle::after{display:none!important;content:none!important}
+        .dashboard-shell main form button.allocation-teacher-toggle:hover:not([class*="text-red-200"]):not([class*="text-rose-200"]){border-color:rgba(110,231,183,.48);background:#0a3931;box-shadow:0 0 0 3px rgba(16,185,129,.08)}
+        .dashboard-shell main form button.allocation-teacher-toggle[aria-expanded="true"]{border-color:rgba(110,231,183,.65);background:#0a3931}
+        .dashboard-shell main form button.allocation-teacher-toggle [data-allocation-teacher-pending][hidden]{display:none!important}
+        [data-allocation-teacher-options]{scrollbar-width:thin;scrollbar-color:rgba(74,222,128,.42) rgba(4,47,41,.72);overscroll-behavior:contain}
+        [data-allocation-teacher-option][hidden]{display:none!important}
+        [data-allocation-teacher-options]::-webkit-scrollbar{width:8px}
+        [data-allocation-teacher-options]::-webkit-scrollbar-track{border-radius:999px;background:rgba(4,47,41,.72);margin-block:5px}
+        [data-allocation-teacher-options]::-webkit-scrollbar-thumb{border:2px solid rgba(4,47,41,.72);border-radius:999px;background:linear-gradient(180deg,rgba(74,222,128,.58),rgba(16,185,129,.4))}
+        [data-allocation-teacher-options]::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(110,231,183,.78),rgba(52,211,153,.62))}
+        [data-allocation-teacher-options]::-webkit-scrollbar-corner{background:transparent}
         .dashboard-shell main form button:not([class*="text-red-200"]):not([class*="text-rose-200"]):hover{border-color:rgba(187,247,208,.48);background:rgba(134,239,172,.1);box-shadow:inset 0 0 18px rgba(34,197,94,.06),0 0 0 1px rgba(34,197,94,.08)}
         .dashboard-shell main form button.media-library-trigger{min-height:2.5rem;gap:.5rem;border-radius:.65rem;padding:.45rem .7rem;font-size:.75rem}
         .dashboard-shell main form button.image-media-library-trigger{margin-top:.5rem}
@@ -369,19 +381,26 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
         .nav-group>summary::-webkit-details-marker{display:none}
         .nav-group>summary::marker{content:""}
         .nav-group[open] .nav-chevron{transform:rotate(180deg)}
+        *{scrollbar-width:thin;scrollbar-color:rgba(22,135,83,.9) rgba(4,47,41,.72)}
+        *::-webkit-scrollbar{width:8px;height:8px}
+        *::-webkit-scrollbar-track{border-radius:999px;background:rgba(4,47,41,.72)}
+        *::-webkit-scrollbar-thumb{border:2px solid rgba(4,47,41,.72);border-radius:999px;background:linear-gradient(180deg,rgba(52,180,117,.86),rgba(19,121,75,.78));background-clip:padding-box}
+        *::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(110,231,183,.95),rgba(34,197,94,.88));background-clip:padding-box}
+        *::-webkit-scrollbar-corner{background:rgba(4,47,41,.72)}
         .sidebar-scroll{scrollbar-width:thin;scrollbar-color:rgba(74,222,128,.42) transparent;overscroll-behavior:contain;scrollbar-gutter:stable}
-        .sidebar-scroll::-webkit-scrollbar{width:6px}
-        .sidebar-scroll::-webkit-scrollbar-track{background:transparent;margin-block:10px}
-        .sidebar-scroll::-webkit-scrollbar-thumb{border-radius:999px;background:linear-gradient(180deg,rgba(74,222,128,.52),rgba(22,163,74,.35));border:1px solid rgba(220,252,231,.08)}
-        .sidebar-scroll::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(248,113,113,.85),rgba(220,38,38,.7))}
-        .sidebar-scroll::-webkit-scrollbar-corner{background:transparent}
+        .sidebar-scroll{scrollbar-color:rgba(22,135,83,.9) rgba(4,47,41,.72)}
+        .sidebar-scroll::-webkit-scrollbar{width:8px;height:8px}
+        .sidebar-scroll::-webkit-scrollbar-track{border-radius:999px;background:rgba(4,47,41,.72);margin-block:5px}
+        .sidebar-scroll::-webkit-scrollbar-thumb{border:2px solid rgba(4,47,41,.72);border-radius:999px;background:linear-gradient(180deg,rgba(52,180,117,.86),rgba(19,121,75,.78));background-clip:padding-box}
+        .sidebar-scroll::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(110,231,183,.95),rgba(34,197,94,.88));background-clip:padding-box}
+        .sidebar-scroll::-webkit-scrollbar-corner{background:rgba(4,47,41,.72)}
         #sidebar{transform:translateX(-100%)}
         #sidebar.nav-open{transform:translateX(0)}
         @media (min-width:1024px){#sidebar{transform:none}}
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261212-allocation-sort-v2') ?>" defer></script>
+    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261212-allocation-picker-fix') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased" data-csrf-token="<?= View::escape(\App\Core\Csrf::token()) ?>" data-media-library-picker="<?= in_array((string) ($appUser['role'] ?? ''), ['admin', 'superadmin'], true) ? 'true' : 'false' ?>" data-media-library-picker-url="<?= View::escape(\App\Core\Url::to('/media-library/picker')) ?>" data-media-library-upload-url="<?= View::escape(\App\Core\Url::to('/media-library/upload')) ?>" data-media-library-delete-images-url="<?= View::escape(\App\Core\Url::to('/media-library/picker/delete-images')) ?>">
     <?php if ($appUser !== null && empty($publicPage)): ?>

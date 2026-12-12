@@ -34,6 +34,12 @@ $portalRole = (string) ($portalUser['role'] ?? '');
         :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=reset]):not([type=file]):not([type=range]),textarea,select):focus{border-color:#34d399;outline:none;box-shadow:0 0 0 2px rgba(52,211,153,.18)}
         select option{background-color:#062f2d;color:#f1f5f9}
         select option:checked,select option:hover,select option:focus,select option:active{background-color:#047857;color:#fff}
+        *{scrollbar-width:thin;scrollbar-color:rgba(22,135,83,.9) rgba(4,47,41,.72)}
+        *::-webkit-scrollbar{width:8px;height:8px}
+        *::-webkit-scrollbar-track{border-radius:999px;background:rgba(4,47,41,.72)}
+        *::-webkit-scrollbar-thumb{border:2px solid rgba(4,47,41,.72);border-radius:999px;background:linear-gradient(180deg,rgba(52,180,117,.86),rgba(19,121,75,.78));background-clip:padding-box}
+        *::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(110,231,183,.95),rgba(34,197,94,.88));background-clip:padding-box}
+        *::-webkit-scrollbar-corner{background:rgba(4,47,41,.72)}
         .toast-enter{animation:toast-in .2s ease-out}
         .toast-auto-dismiss{animation:toast-in .2s ease-out,toast-out .35s ease 6.65s forwards}
         .toast-progress::after{content:"";display:block;width:100%;height:100%;background:rgba(110,231,183,.85);transform:scaleX(1);transform-origin:left center;animation:toast-progress-drain 7s linear forwards}
@@ -45,7 +51,7 @@ $portalRole = (string) ($portalUser['role'] ?? '');
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= Url::to('/assets/app.js?v=20261212-allocation-sort-v2') ?>" defer></script>
+    <script src="<?= Url::to('/assets/app.js?v=20261212-allocation-picker-fix') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-[#06150d] text-emerald-50 antialiased">
     <header class="sticky top-0 z-30 border-b border-white/10 bg-[#06150d]/95 backdrop-blur">

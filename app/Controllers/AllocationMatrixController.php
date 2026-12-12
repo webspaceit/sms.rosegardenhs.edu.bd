@@ -40,7 +40,7 @@ final class AllocationMatrixController
             'rows' => $this->matrix($classId),
             'usedSubjectCodes' => $this->usedSubjectCodes(),
             'availableSubjects' => $this->availableSubjects($classId),
-            'teachers' => Catalogue::teachers(),
+            'teachers' => $this->teachersWithEmployeeIds(),
             'assignmentCategories' => array_values(Catalogue::subjectTypes()),
         ]);
     }
@@ -167,7 +167,7 @@ final class AllocationMatrixController
         $subjectCodes = is_array($subjectCodes) ? $subjectCodes : [];
         $subjectOrder = $request->input('subject_order');
 
-        $teacherIds = array_map('intval', array_keys(Catalogue::teachers()));
+        $teacherIds = array_map('intval', array_keys($this->teachersWithEmployeeIds()));
         $validSubjects = array_map('intval', array_keys(Catalogue::subjects()));
         $validCategories = array_values(Catalogue::subjectTypes());
 
@@ -359,6 +359,31 @@ final class AllocationMatrixController
             ];
         }
         return $codes;
+    }
+
+    /** @return array<int, array{name: string, employee_id: string, designation: string, department: string, photo: string, label: string}> */
+    private function teachersWithEmployeeIds(): array
+    {
+        $statement = Database::connection()->prepare(
+            'SELECT t.id, t.name, t.employee_id, t.photo, COALESCE(d.name, \'\') AS designation,'
+            . ' COALESCE(dep.name, \'\') AS department FROM teachers t'
+            . ' LEFT JOIN designations d ON d.id=t.designation_id'
+            . ' LEFT JOIN departments dep ON dep.id=t.department_id'
+            . ' WHERE t.branch_id=:branch ORDER BY t.name, t.employee_id'
+        );
+        $statement->execute(['branch' => BranchContext::id()]);
+        $options = [];
+        foreach ($statement->fetchAll() as $row) {
+            $options[(int) $row['id']] = [
+                'name' => (string) $row['name'],
+                'employee_id' => (string) $row['employee_id'],
+                'designation' => (string) $row['designation'],
+                'department' => (string) $row['department'],
+                'photo' => (string) ($row['photo'] ?? ''),
+                'label' => (string) $row['name'] . ' (' . (string) $row['employee_id'] . ')',
+            ];
+        }
+        return $options;
     }
 
     /** @return array<int, string> subject id => name */
