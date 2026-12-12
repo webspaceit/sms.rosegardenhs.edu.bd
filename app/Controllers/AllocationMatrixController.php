@@ -168,7 +168,15 @@ final class AllocationMatrixController
         $subjectOrder = $request->input('subject_order');
 
         $teacherIds = array_map('intval', array_keys($this->teachersWithEmployeeIds()));
-        $validSubjects = array_map('intval', array_keys(Catalogue::subjects()));
+        // The matrix is built from this class's existing assignments. Validate
+        // against that same set instead of the general active-subject catalogue:
+        // a subject may remain assigned to a class after it is deactivated in
+        // the catalogue, and must still be editable here.
+        $assignedSubjectsQuery = Database::connection()->prepare(
+            'SELECT subject_id FROM class_subject WHERE class_id=:class_id AND branch_id=:branch'
+        );
+        $assignedSubjectsQuery->execute(['class_id' => $classId, 'branch' => BranchContext::id()]);
+        $validSubjects = array_map('intval', $assignedSubjectsQuery->fetchAll(\PDO::FETCH_COLUMN));
         $validCategories = array_values(Catalogue::subjectTypes());
 
         foreach ($subjects as $subjectId => $teacherId) {
