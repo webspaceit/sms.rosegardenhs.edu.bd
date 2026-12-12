@@ -264,6 +264,8 @@ final class Application
         // Teacher assignments
         $router->get('/allocation-matrix', [$allocation, 'index']);
         $router->post('/allocation-matrix/update', [$allocation, 'update']);
+        // Older and cached forms post back to the matrix URL itself.
+        $router->post('/allocation-matrix', [$allocation, 'update']);
         $router->post('/allocation-matrix/assign', [$allocation, 'assign']);
         $router->get('/class-teachers', [$classTeachers, 'index']);
         // Accept forms rendered before the explicit /update target was added.

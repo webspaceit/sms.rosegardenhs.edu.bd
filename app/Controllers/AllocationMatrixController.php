@@ -162,6 +162,8 @@ final class AllocationMatrixController
         $subjects = is_array($subjects) ? $subjects : [];
         $assignmentCategories = $request->input('assignment_categories', []);
         $assignmentCategories = is_array($assignmentCategories) ? $assignmentCategories : [];
+        $subjectCodes = $request->input('subject_codes', []);
+        $subjectCodes = is_array($subjectCodes) ? $subjectCodes : [];
 
         $teacherIds = array_map('intval', array_keys(Catalogue::teachers()));
         $validSubjects = array_map('intval', array_keys(Catalogue::subjects()));
@@ -186,6 +188,14 @@ final class AllocationMatrixController
                 exit;
             }
         }
+        foreach ($subjectCodes as $subjectId => $rawCode) {
+            $code = trim((string) $rawCode);
+            if (!in_array((int) $subjectId, $validSubjects, true) || ($code !== '' && preg_match('/^[0-9]{1,20}$/D', $code) !== 1)) {
+                Toast::flash('Class subject codes must contain numbers only (up to 20 digits).', 'error');
+                header('Location: ' . Url::to('/allocation-matrix?class_id=' . $classId));
+                exit;
+            }
+        }
 
         $db = Database::connection();
         $db->beginTransaction();
@@ -198,8 +208,12 @@ final class AllocationMatrixController
             $update = $db->prepare('UPDATE teacher_subject SET teacher_id = :teacher_id WHERE id = :id AND branch_id=:branch');
             $clear = $db->prepare('DELETE FROM teacher_subject WHERE class_id = :class_id AND subject_id = :subject_id AND branch_id=:branch');
             $updateCategory = $db->prepare(
-                'UPDATE class_subject SET assignment_category=:category, counts_in_result=:counts_in_result, updated_at=NOW()'
+                'UPDATE class_subject SET assignment_category=:category, subject_code=:subject_code, counts_in_result=:counts_in_result, updated_at=NOW()'
                 . ' WHERE class_id=:class_id AND subject_id=:subject_id AND branch_id=:branch'
+            );
+            $checkCode = $db->prepare(
+                'SELECT 1 FROM class_subject WHERE branch_id=:branch AND subject_code=:subject_code'
+                . ' AND NOT (class_id=:class_id AND subject_id=:subject_id) LIMIT 1'
             );
 
             foreach ($subjects as $subjectId => $teacherId) {
@@ -208,8 +222,21 @@ final class AllocationMatrixController
 
                 if (isset($assignmentCategories[$subjectId])) {
                     $category = (string) $assignmentCategories[$subjectId];
+                    $code = trim((string) ($subjectCodes[$subjectId] ?? ''));
+                    if ($code !== '') {
+                        $checkCode->execute([
+                            'branch' => BranchContext::id(),
+                            'subject_code' => $code,
+                            'class_id' => $classId,
+                            'subject_id' => $subjectId,
+                        ]);
+                        if ($checkCode->fetchColumn() !== false) {
+                            throw new \RuntimeException('Subject code ' . $code . ' is already used in this campus. Choose another number.');
+                        }
+                    }
                     $updateCategory->execute([
                         'category' => $category,
+                        'subject_code' => $code === '' ? null : $code,
                         'counts_in_result' => $category === 'Assessment Subject' ? 0 : 1,
                         'class_id' => $classId,
                         'subject_id' => $subjectId,
@@ -240,7 +267,10 @@ final class AllocationMatrixController
                 $db->rollBack();
             }
             \App\Core\ErrorLog::write($error);
-            Toast::flash('The allocation matrix could not be saved. Please try again.', 'error');
+            $message = $error instanceof \RuntimeException
+                ? $error->getMessage()
+                : 'The allocation matrix could not be saved. Please try again.';
+            Toast::flash($message, 'error');
             header('Location: ' . Url::to('/allocation-matrix?class_id=' . $classId));
             exit;
         }
@@ -262,7 +292,7 @@ final class AllocationMatrixController
         }
 
         $statement = Database::connection()->prepare(
-            'SELECT s.id AS subject_id, s.name AS subject_name, COALESCE(NULLIF(cs.subject_code, \'\'), s.code) AS code,'
+            'SELECT s.id AS subject_id, s.name AS subject_name, s.code AS catalog_code, cs.subject_code AS code,'
             . ' cs.assignment_category,'
             . ' ts.id AS assignment_id, ts.teacher_id, CASE WHEN c.class_teacher_id = ts.teacher_id THEN 1 ELSE 0 END AS is_class_teacher, t.name AS teacher_name'
             . ' FROM class_subject cs JOIN subjects s ON s.id = cs.subject_id AND s.branch_id=cs.branch_id'

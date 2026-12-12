@@ -326,6 +326,7 @@ CREATE TABLE IF NOT EXISTS class_subject (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     class_id BIGINT UNSIGNED NOT NULL,
     subject_id BIGINT UNSIGNED NOT NULL,
+    branch_id BIGINT UNSIGNED NOT NULL DEFAULT 1,
     subject_code VARCHAR(20) NULL,
     assignment_category VARCHAR(30) NOT NULL DEFAULT 'Main Subject',
     counts_in_result TINYINT(1) NOT NULL DEFAULT 1,
@@ -340,8 +341,10 @@ CREATE TABLE IF NOT EXISTS class_subject (
     updated_at DATETIME NULL,
     PRIMARY KEY (id),
     UNIQUE KEY class_subject_unique (class_id, subject_id),
+    UNIQUE KEY class_subject_branch_code_unique (branch_id, subject_code),
     CONSTRAINT class_subject_class_fk FOREIGN KEY (class_id) REFERENCES classes (id) ON DELETE CASCADE,
-    CONSTRAINT class_subject_subject_fk FOREIGN KEY (subject_id) REFERENCES subjects (id) ON DELETE CASCADE
+    CONSTRAINT class_subject_subject_fk FOREIGN KEY (subject_id) REFERENCES subjects (id) ON DELETE CASCADE,
+    CONSTRAINT class_subject_branch_fk FOREIGN KEY (branch_id) REFERENCES branches (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

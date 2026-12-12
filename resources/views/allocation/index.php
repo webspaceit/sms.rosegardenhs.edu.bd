@@ -63,7 +63,7 @@ use App\Core\View;
         <section class="overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80">
             <div class="border-b border-green-900/60 px-5 py-4">
                 <h2 class="font-semibold"><?= count($rows) ?> subject(s)</h2>
-                <p class="mt-1 text-xs text-slate-500">Set each subject’s workbook category. Assessment subjects are excluded from scored totals.</p>
+                <p class="mt-1 text-xs text-slate-500">Set each subject’s workbook category and optional numeric code. Codes must be unique across this campus. Assessment subjects are excluded from scored totals.</p>
             </div>
             <div class="divide-y divide-green-900/50">
             <?php if ($rows === []): ?>
@@ -72,8 +72,10 @@ use App\Core\View;
                 <div class="flex flex-nowrap items-center gap-3 overflow-x-auto px-5 py-3">
                     <span class="w-64 shrink-0 whitespace-nowrap">
                         <span class="block font-medium"><?= View::escape((string) $row['subject_name']) ?></span>
-                        <span class="font-mono text-[10px] text-slate-500"><?= View::escape((string) ($row['code'] ?? '')) ?></span>
+                        <span class="font-mono text-[10px] text-slate-500"><?= View::escape((string) ($row['code'] ?? $row['catalog_code'] ?? '')) ?></span>
                     </span>
+                    <label class="sr-only" for="subject-code-<?= (int) $row['subject_id'] ?>">Numeric code for <?= View::escape((string) $row['subject_name']) ?></label>
+                    <input id="subject-code-<?= (int) $row['subject_id'] ?>" name="subject_codes[<?= (int) $row['subject_id'] ?>]" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="20" value="<?= View::escape((string) ($row['code'] ?? '')) ?>" placeholder="Numeric code" title="Numbers only; must be unique in this campus" class="w-40 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
                     <label class="sr-only" for="category-<?= (int) $row['subject_id'] ?>">Category for <?= View::escape((string) $row['subject_name']) ?></label>
                     <select id="category-<?= (int) $row['subject_id'] ?>" name="assignment_categories[<?= (int) $row['subject_id'] ?>]" class="w-48 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
                         <?php foreach ($assignmentCategories as $category): ?>
