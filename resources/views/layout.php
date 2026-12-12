@@ -381,7 +381,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
     </style>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/index.js" defer></script>
-    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261212-allocation-code-validation') ?>" defer></script>
+    <script src="<?= \App\Core\Url::to('/assets/app.js?v=20261212-allocation-sort-v2') ?>" defer></script>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased" data-csrf-token="<?= View::escape(\App\Core\Csrf::token()) ?>" data-media-library-picker="<?= in_array((string) ($appUser['role'] ?? ''), ['admin', 'superadmin'], true) ? 'true' : 'false' ?>" data-media-library-picker-url="<?= View::escape(\App\Core\Url::to('/media-library/picker')) ?>" data-media-library-upload-url="<?= View::escape(\App\Core\Url::to('/media-library/upload')) ?>" data-media-library-delete-images-url="<?= View::escape(\App\Core\Url::to('/media-library/picker/delete-images')) ?>">
     <?php if ($appUser !== null && empty($publicPage)): ?>

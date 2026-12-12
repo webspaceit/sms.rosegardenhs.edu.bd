@@ -165,6 +165,7 @@ final class AllocationMatrixController
         $assignmentCategories = is_array($assignmentCategories) ? $assignmentCategories : [];
         $subjectCodes = $request->input('subject_codes', []);
         $subjectCodes = is_array($subjectCodes) ? $subjectCodes : [];
+        $subjectOrder = $request->input('subject_order');
 
         $teacherIds = array_map('intval', array_keys(Catalogue::teachers()));
         $validSubjects = array_map('intval', array_keys(Catalogue::subjects()));
@@ -262,6 +263,41 @@ final class AllocationMatrixController
                 }
             }
 
+            if (is_array($subjectOrder)) {
+                $currentMappings = $db->prepare(
+                    'SELECT subject_id FROM class_subject WHERE class_id=:class_id AND branch_id=:branch'
+                );
+                $currentMappings->execute(['class_id' => $classId, 'branch' => BranchContext::id()]);
+                $expectedOrder = array_map('intval', $currentMappings->fetchAll(\PDO::FETCH_COLUMN));
+                $orderedIds = [];
+                foreach ($subjectOrder as $rawSubjectId) {
+                    $subjectId = filter_var($rawSubjectId, FILTER_VALIDATE_INT);
+                    if ($subjectId === false || $subjectId <= 0) {
+                        throw new \RuntimeException('The subject order is invalid. Refresh the page and try again.');
+                    }
+                    $orderedIds[] = (int) $subjectId;
+                }
+                $expectedSorted = $expectedOrder;
+                $orderedSorted = $orderedIds;
+                sort($expectedSorted);
+                sort($orderedSorted);
+                if (count($orderedIds) !== count(array_unique($orderedIds)) || $orderedSorted !== $expectedSorted) {
+                    throw new \RuntimeException('The subject list changed. Refresh the page before saving its order.');
+                }
+                $updateOrder = $db->prepare(
+                    'UPDATE class_subject SET sort_order=:sort_order, updated_at=NOW()'
+                    . ' WHERE class_id=:class_id AND subject_id=:subject_id AND branch_id=:branch'
+                );
+                foreach ($orderedIds as $index => $subjectId) {
+                    $updateOrder->execute([
+                        'sort_order' => $index + 1,
+                        'class_id' => $classId,
+                        'subject_id' => $subjectId,
+                        'branch' => BranchContext::id(),
+                    ]);
+                }
+            }
+
             $db->commit();
         } catch (\Throwable $error) {
             if ($db->inTransaction()) {
@@ -276,7 +312,7 @@ final class AllocationMatrixController
             exit;
         }
 
-        Toast::flash('Class subject categories and teacher allocations saved.');
+        Toast::flash('Subject order, categories, codes, and teacher allocations saved.');
         header('Location: ' . Url::to('/allocation-matrix?class_id=' . $classId));
         exit;
     }

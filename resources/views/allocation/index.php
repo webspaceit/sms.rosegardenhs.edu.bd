@@ -56,20 +56,23 @@ use App\Core\View;
         </form>
     </div>
 
-    <form method="post" action="<?= Url::to('/allocation-matrix/update') ?>" class="mt-5" data-allocation-code-form data-existing-subject-codes="<?= View::escape((string) json_encode($usedSubjectCodes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
+    <form method="post" action="<?= Url::to('/allocation-matrix/update') ?>" class="mt-5" data-allocation-code-form data-allocation-sort-form data-existing-subject-codes="<?= View::escape((string) json_encode($usedSubjectCodes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
         <?= Csrf::field() ?>
         <input type="hidden" name="class_id" value="<?= (int) $classId ?>">
 
         <section class="overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80">
             <div class="border-b border-green-900/60 px-5 py-4">
                 <h2 class="font-semibold"><?= count($rows) ?> subject(s)</h2>
-                <p class="mt-1 text-xs text-slate-500">Set each subject’s workbook category and optional numeric code. Codes must be unique across this campus. Assessment subjects are excluded from scored totals.</p>
+                <p class="mt-1 text-xs text-slate-500">Drag subjects into your preferred order. Save allocation to keep the order, category, codes, and teacher assignments. Codes must be unique across this campus. Assessment subjects are excluded from scored totals.</p>
             </div>
-            <div class="divide-y divide-green-900/50">
+            <div class="divide-y divide-green-900/50" data-allocation-sort-list>
             <?php if ($rows === []): ?>
                 <p class="px-5 py-10 text-center text-sm text-slate-500">No subjects have been mapped to this class yet.</p>
-            <?php else: foreach ($rows as $row): ?>
-                <div class="flex flex-nowrap items-center gap-3 overflow-x-auto px-5 py-3">
+            <?php else: foreach ($rows as $loopIndex => $row): ?>
+                <div class="flex flex-nowrap items-center gap-3 overflow-x-auto px-5 py-3" data-allocation-sort-row data-subject-id="<?= (int) $row['subject_id'] ?>">
+                    <input type="hidden" name="subject_order[]" value="<?= (int) $row['subject_id'] ?>">
+                    <span data-allocation-order-number class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teal-400/10 font-mono text-xs text-teal-200"><?= (int) $loopIndex + 1 ?></span>
+                    <button type="button" data-allocation-drag-handle aria-label="Drag to reorder <?= View::escape((string) $row['subject_name']) ?>" title="Drag to reorder" class="shrink-0 cursor-grab touch-none rounded-md px-2 py-2 text-lg leading-none text-slate-400 hover:bg-white/5 hover:text-white active:cursor-grabbing">⠿</button>
                     <span class="w-64 shrink-0 whitespace-nowrap">
                         <span class="block font-medium"><?= View::escape((string) $row['subject_name']) ?></span>
                         <span class="font-mono text-[10px] text-slate-500"><?= View::escape((string) ($row['code'] ?? $row['catalog_code'] ?? '')) ?></span>

@@ -775,6 +775,49 @@
     });
   }
 
+  const allocationSortForm = document.querySelector('[data-allocation-sort-form]');
+  const allocationSortList = allocationSortForm?.querySelector('[data-allocation-sort-list]');
+  if (allocationSortForm && allocationSortList) {
+    let draggedRow = null;
+    const sortRows = () => [...allocationSortList.querySelectorAll('[data-allocation-sort-row]')];
+    const updateOrderNumbers = () => {
+      sortRows().forEach((row, index) => {
+        const number = row.querySelector('[data-allocation-order-number]');
+        if (number) number.textContent = String(index + 1);
+      });
+    };
+
+    allocationSortList.addEventListener('pointerdown', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const handle = target?.closest('[data-allocation-drag-handle]');
+      const row = handle?.closest('[data-allocation-sort-row]');
+      if (!handle || !row || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      event.preventDefault();
+      draggedRow = row;
+      draggedRow.classList.add('opacity-50', 'ring-2', 'ring-teal-300/60');
+      handle.setPointerCapture?.(event.pointerId);
+    });
+    allocationSortList.addEventListener('pointermove', (event) => {
+      if (!draggedRow) return;
+      const targetElement = document.elementFromPoint(event.clientX, event.clientY);
+      const target = targetElement instanceof Element ? targetElement.closest('[data-allocation-sort-row]') : null;
+      if (!target || target === draggedRow) return;
+      event.preventDefault();
+      const bounds = target.getBoundingClientRect();
+      const insertBefore = event.clientY < bounds.top + bounds.height / 2;
+      allocationSortList.insertBefore(draggedRow, insertBefore ? target : target.nextElementSibling);
+      updateOrderNumbers();
+    });
+    const finishReorder = () => {
+      draggedRow?.classList.remove('opacity-50', 'ring-2', 'ring-teal-300/60');
+      draggedRow = null;
+      updateOrderNumbers();
+    };
+    allocationSortList.addEventListener('pointerup', finishReorder);
+    allocationSortList.addEventListener('pointercancel', finishReorder);
+    updateOrderNumbers();
+  }
+
   function confirmInToast(message, onConfirm, options = {}) {
     document.getElementById('app-toast')?.remove();
     const toast = document.createElement('div');
