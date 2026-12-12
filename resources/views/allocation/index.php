@@ -72,21 +72,21 @@ use App\Core\View;
                 <div class="flex flex-nowrap items-center gap-3 overflow-x-auto px-5 py-3" data-allocation-sort-row data-subject-id="<?= (int) $row['subject_id'] ?>">
                     <input type="hidden" name="subject_order[]" value="<?= (int) $row['subject_id'] ?>">
                     <span data-allocation-order-number class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teal-400/10 font-mono text-xs text-teal-200"><?= (int) $loopIndex + 1 ?></span>
-                    <button type="button" data-allocation-drag-handle aria-label="Drag to reorder <?= View::escape((string) $row['subject_name']) ?>" title="Drag to reorder" class="shrink-0 cursor-grab touch-none rounded-md px-2 py-2 text-lg leading-none text-slate-400 hover:bg-white/5 hover:text-white active:cursor-grabbing">⠿</button>
+                    <span role="button" tabindex="0" data-allocation-drag-handle aria-label="Drag to reorder <?= View::escape((string) $row['subject_name']) ?>" title="Drag to reorder" class="shrink-0 cursor-grab select-none touch-none px-1 py-2 text-lg leading-none text-slate-400 hover:text-white active:cursor-grabbing">⠿</span>
                     <span class="w-64 shrink-0 whitespace-nowrap">
                         <span class="block font-medium"><?= View::escape((string) $row['subject_name']) ?></span>
                         <span class="font-mono text-[10px] text-slate-500"><?= View::escape((string) ($row['code'] ?? $row['catalog_code'] ?? '')) ?></span>
                     </span>
                     <label class="sr-only" for="subject-code-<?= (int) $row['subject_id'] ?>">Numeric code for <?= View::escape((string) $row['subject_name']) ?></label>
-                    <input id="subject-code-<?= (int) $row['subject_id'] ?>" name="subject_codes[<?= (int) $row['subject_id'] ?>]" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="20" value="<?= View::escape((string) ($row['code'] ?? '')) ?>" placeholder="Numeric code" title="Numbers only; must be unique in this campus" data-subject-code-input data-subject-id="<?= (int) $row['subject_id'] ?>" data-class-id="<?= (int) $classId ?>" class="w-40 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                    <input id="subject-code-<?= (int) $row['subject_id'] ?>" name="subject_codes[<?= (int) $row['subject_id'] ?>]" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="20" value="<?= View::escape((string) ($row['code'] ?? '')) ?>" placeholder="Numeric code" title="Numbers only; must be unique in this campus" data-subject-code-input data-subject-id="<?= (int) $row['subject_id'] ?>" data-class-id="<?= (int) $classId ?>" class="w-32 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
                     <label class="sr-only" for="category-<?= (int) $row['subject_id'] ?>">Category for <?= View::escape((string) $row['subject_name']) ?></label>
-                    <select id="category-<?= (int) $row['subject_id'] ?>" name="assignment_categories[<?= (int) $row['subject_id'] ?>]" class="w-48 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                    <select id="category-<?= (int) $row['subject_id'] ?>" name="assignment_categories[<?= (int) $row['subject_id'] ?>]" class="w-40 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
                         <?php foreach ($assignmentCategories as $category): ?>
                             <option value="<?= View::escape($category) ?>"<?= (string) ($row['assignment_category'] ?? 'Main Subject') === $category ? ' selected' : '' ?>><?= View::escape($category) ?></option>
                         <?php endforeach; ?>
                     </select>
                     <label class="sr-only" for="teacher-<?= (int) $row['subject_id'] ?>">Teacher for <?= View::escape((string) $row['subject_name']) ?></label>
-                    <select id="teacher-<?= (int) $row['subject_id'] ?>" name="subjects[<?= (int) $row['subject_id'] ?>]" class="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                    <select id="teacher-<?= (int) $row['subject_id'] ?>" name="subjects[<?= (int) $row['subject_id'] ?>]" class="w-72 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
                         <option value="0">Unassigned</option>
                         <?php foreach ($teachers as $id => $name): ?>
                             <option value="<?= (int) $id ?>"<?= (int) ($row['teacher_id'] ?? 0) === (int) $id ? ' selected' : '' ?>><?= View::escape($name) ?></option>
