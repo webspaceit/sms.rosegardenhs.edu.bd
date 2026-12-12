@@ -38,6 +38,7 @@ final class AllocationMatrixController
             'classes' => Catalogue::classes(),
             'classId' => $classId,
             'rows' => $this->matrix($classId),
+            'usedSubjectCodes' => $this->usedSubjectCodes(),
             'availableSubjects' => $this->availableSubjects($classId),
             'teachers' => Catalogue::teachers(),
             'assignmentCategories' => array_values(Catalogue::subjectTypes()),
@@ -303,6 +304,25 @@ final class AllocationMatrixController
         );
         $statement->execute(['class_id' => $classId, 'branch' => BranchContext::id()]);
         return $statement->fetchAll();
+    }
+
+    /** @return array<int, array{code: string, class_id: int, subject_id: int}> */
+    private function usedSubjectCodes(): array
+    {
+        $statement = Database::connection()->prepare(
+            'SELECT subject_code, class_id, subject_id FROM class_subject'
+            . ' WHERE branch_id=:branch AND subject_code IS NOT NULL AND subject_code <> \'\''
+        );
+        $statement->execute(['branch' => BranchContext::id()]);
+        $codes = [];
+        foreach ($statement->fetchAll() as $row) {
+            $codes[] = [
+                'code' => (string) $row['subject_code'],
+                'class_id' => (int) $row['class_id'],
+                'subject_id' => (int) $row['subject_id'],
+            ];
+        }
+        return $codes;
     }
 
     /** @return array<int, string> subject id => name */

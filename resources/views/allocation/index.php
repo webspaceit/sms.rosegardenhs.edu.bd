@@ -56,7 +56,7 @@ use App\Core\View;
         </form>
     </div>
 
-    <form method="post" action="<?= Url::to('/allocation-matrix/update') ?>" class="mt-5">
+    <form method="post" action="<?= Url::to('/allocation-matrix/update') ?>" class="mt-5" data-allocation-code-form data-existing-subject-codes="<?= View::escape((string) json_encode($usedSubjectCodes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
         <?= Csrf::field() ?>
         <input type="hidden" name="class_id" value="<?= (int) $classId ?>">
 
@@ -75,7 +75,7 @@ use App\Core\View;
                         <span class="font-mono text-[10px] text-slate-500"><?= View::escape((string) ($row['code'] ?? $row['catalog_code'] ?? '')) ?></span>
                     </span>
                     <label class="sr-only" for="subject-code-<?= (int) $row['subject_id'] ?>">Numeric code for <?= View::escape((string) $row['subject_name']) ?></label>
-                    <input id="subject-code-<?= (int) $row['subject_id'] ?>" name="subject_codes[<?= (int) $row['subject_id'] ?>]" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="20" value="<?= View::escape((string) ($row['code'] ?? '')) ?>" placeholder="Numeric code" title="Numbers only; must be unique in this campus" class="w-40 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                    <input id="subject-code-<?= (int) $row['subject_id'] ?>" name="subject_codes[<?= (int) $row['subject_id'] ?>]" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="20" value="<?= View::escape((string) ($row['code'] ?? '')) ?>" placeholder="Numeric code" title="Numbers only; must be unique in this campus" data-subject-code-input data-subject-id="<?= (int) $row['subject_id'] ?>" data-class-id="<?= (int) $classId ?>" class="w-40 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
                     <label class="sr-only" for="category-<?= (int) $row['subject_id'] ?>">Category for <?= View::escape((string) $row['subject_name']) ?></label>
                     <select id="category-<?= (int) $row['subject_id'] ?>" name="assignment_categories[<?= (int) $row['subject_id'] ?>]" class="w-48 shrink-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
                         <?php foreach ($assignmentCategories as $category): ?>

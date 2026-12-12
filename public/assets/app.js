@@ -740,6 +740,41 @@
     initializeToast(toast);
   }
 
+  const allocationCodeForm = document.querySelector('[data-allocation-code-form]');
+  if (allocationCodeForm) {
+    let savedCodes = [];
+    try {
+      savedCodes = JSON.parse(allocationCodeForm.dataset.existingSubjectCodes || '[]');
+    } catch {
+      savedCodes = [];
+    }
+    const codeInputs = [...allocationCodeForm.querySelectorAll('[data-subject-code-input]')];
+    codeInputs.forEach((input) => {
+      input.addEventListener('input', () => {
+        const code = input.value.trim();
+        if (!code) {
+          input.setCustomValidity('');
+          input.dataset.notifiedDuplicate = '';
+          return;
+        }
+        const subjectId = Number(input.dataset.subjectId);
+        const classId = Number(input.dataset.classId);
+        const savedDuplicate = savedCodes.some((saved) => String(saved.code) === code
+          && !(Number(saved.subject_id) === subjectId && Number(saved.class_id) === classId));
+        const formDuplicate = codeInputs.some((other) => other !== input && other.value.trim() === code);
+        const duplicate = savedDuplicate || formDuplicate;
+        const message = `Subject code ${code} is already used in this campus. Choose another number.`;
+        input.setCustomValidity(duplicate ? message : '');
+        if (duplicate && input.dataset.notifiedDuplicate !== code) {
+          showToast(message);
+          input.dataset.notifiedDuplicate = code;
+        } else if (!duplicate) {
+          input.dataset.notifiedDuplicate = '';
+        }
+      });
+    });
+  }
+
   function confirmInToast(message, onConfirm, options = {}) {
     document.getElementById('app-toast')?.remove();
     const toast = document.createElement('div');
