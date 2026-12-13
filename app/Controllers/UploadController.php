@@ -50,7 +50,7 @@ final class UploadController
             return (bool) $query->fetchColumn();
         }
         if (str_starts_with($relative, 'teacher-photos/')) {
-            if (!Guard::can('teachers.view')) return false;
+            if (!Guard::can('teachers.view') && !Guard::can('attendance.manage')) return false;
             $query = Database::connection()->prepare('SELECT 1 FROM teachers WHERE photo=:path AND branch_id=:branch LIMIT 1');
             $query->execute(['path' => $relative, 'branch' => BranchContext::id()]);
             return (bool) $query->fetchColumn();
@@ -68,7 +68,7 @@ final class UploadController
             return (bool) $query->fetchColumn();
         }
         if (str_starts_with($relative, 'staff-photos/')) {
-            if (!Guard::can('staff.view')) return false;
+            if (!Guard::can('staff.view') && !Guard::can('staff-attendance.manage')) return false;
             $query = Database::connection()->prepare('SELECT 1 FROM staff WHERE photo=:path AND branch_id=:branch LIMIT 1');
             $query->execute(['path' => $relative, 'branch' => BranchContext::id()]);
             return (bool) $query->fetchColumn();
@@ -102,6 +102,13 @@ final class UploadController
                     . ' WHERE s.branch_id=:branch AND (s.photo=:student_photo OR s.father_photo=:father_photo OR s.mother_photo=:mother_photo OR g.photo=:guardian_photo) LIMIT 1'
                 );
                 $query->execute(['branch' => BranchContext::id(), 'student_photo' => $relative, 'father_photo' => $relative, 'mother_photo' => $relative, 'guardian_photo' => $relative]);
+                return (bool) $query->fetchColumn();
+            }
+            if (Guard::can('attendance.manage')) {
+                $query = Database::connection()->prepare(
+                    'SELECT 1 FROM students WHERE photo=:photo AND branch_id=:branch LIMIT 1'
+                );
+                $query->execute(['photo' => $relative, 'branch' => BranchContext::id()]);
                 return (bool) $query->fetchColumn();
             }
             $linkType = (string) ($user['link_type'] ?? '');

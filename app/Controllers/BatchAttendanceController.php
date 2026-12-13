@@ -134,7 +134,7 @@ final class BatchAttendanceController
             return [];
         }
 
-        $sql = 'SELECT id, name, student_id, roll_no FROM students WHERE class_id = :class_id AND branch_id=:branch';
+        $sql = 'SELECT id, name, student_id, roll_no, photo FROM students WHERE class_id = :class_id AND branch_id=:branch';
         $bindings = ['class_id' => $classId, 'branch' => BranchContext::id()];
 
         if ($sectionId > 0) {

@@ -29,6 +29,21 @@ $bulkDeleteFormId = 'bulk-delete-' . trim(str_replace('/', '-', (string) ($modul
 $sortableColumns = $sortableColumns ?? [];
 $sort = $sort ?? '';
 $sortDirection = $sortDirection ?? 'asc';
+$faceRosterAttribute = static function (array $people): string {
+    $roster = [];
+    foreach ($people as $person) {
+        if (empty($person['photo'])) continue;
+        $roster[] = [
+            'id' => (int) $person['id'],
+            'name' => (string) $person['name'],
+            'reference' => (string) ($person['employee_id'] ?? ''),
+            'details' => (string) ($person['designation'] ?? ''),
+            'photo_url' => Url::to('/uploads/file?path=' . rawurlencode((string) $person['photo'])),
+        ];
+    }
+    return View::escape((string) json_encode($roster, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+};
+$faceModelBase = View::escape(Url::to('/assets/face-attendance/models/'));
 ?>
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
@@ -39,13 +54,14 @@ $sortDirection = $sortDirection ?? 'asc';
 </div>
 
 <?php if (isset($teacherRegister) && is_array($teacherRegister)): ?>
-<section class="mt-6 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80">
+<section class="mt-6 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80" data-face-attendance-root data-roster="<?= $faceRosterAttribute($teacherRegister['teachers']) ?>" data-model-base="<?= $faceModelBase ?>">
     <div class="flex flex-wrap items-end justify-between gap-4 border-b border-green-900/60 px-5 py-4">
         <div><h2 class="text-xl font-semibold">Teacher attendance register</h2><p class="mt-1 text-sm text-green-50/60">Mark daily attendance for teachers. Existing entries for this date are preloaded.</p></div>
         <form method="get" action="<?= Url::to('/teacher-attendances') ?>" class="flex flex-wrap items-end gap-2">
             <label class="text-xs text-green-50/65">Attendance date<input type="date" name="register_date" value="<?= View::escape($teacherRegister['date']) ?>" max="<?= View::escape(date('Y-m-d')) ?>" class="mt-1 block rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"></label>
             <button class="rounded-lg border border-green-100/20 px-3 py-2 text-sm">Load register</button>
         </form>
+        <?php if ($faceRosterAttribute($teacherRegister['teachers']) !== '[]'): ?><button type="button" data-face-attendance-open class="rounded-lg border border-emerald-200/20 bg-emerald-300/10 px-3 py-2 text-xs font-semibold text-emerald-100 hover:bg-emerald-300/15">Scan face</button><?php endif; ?>
     </div>
     <?php if ($teacherRegister['teachers'] === []): ?>
         <p class="p-6 text-center text-sm text-green-50/60">No teachers are registered in this campus yet.</p>
@@ -62,10 +78,10 @@ $sortDirection = $sortDirection ?? 'asc';
                 <thead class="bg-emerald-700/80 text-xs uppercase tracking-wide text-green-50"><tr><th class="px-3 py-2.5">Sl.</th><th class="px-3 py-2.5">Employee ID</th><th class="px-3 py-2.5">Staff name</th><th class="px-3 py-2.5">Designation</th><th class="px-3 py-2.5">Attendance status</th><th class="px-3 py-2.5">Remarks</th></tr></thead>
                 <tbody id="teacher-register-rows" class="divide-y divide-green-900/60">
                 <?php foreach ($teacherRegister['teachers'] as $index => $teacher): ?>
-                    <tr data-teacher-row data-search="<?= View::escape(mb_strtolower($teacher['employee_id'] . ' ' . $teacher['name'] . ' ' . ($teacher['designation'] ?? ''))) ?>">
+                    <tr data-teacher-row data-face-person-row="<?= (int) $teacher['id'] ?>" data-search="<?= View::escape(mb_strtolower($teacher['employee_id'] . ' ' . $teacher['name'] . ' ' . ($teacher['designation'] ?? ''))) ?>">
                         <td class="px-3 py-2.5 text-green-50/55"><?= $index + 1 ?></td>
                         <td class="px-3 py-2.5 font-mono text-xs text-teal-100"><?= View::escape($teacher['employee_id']) ?></td>
-                        <td class="px-3 py-2.5 font-medium"><?= View::escape($teacher['name']) ?></td>
+                        <td class="px-3 py-2.5 font-medium"><?= View::escape($teacher['name']) ?> <span data-face-attendance-confirmed hidden class="ml-2 rounded-full border border-emerald-200/20 bg-emerald-300/10 px-2 py-0.5 text-[10px] font-medium text-emerald-100">Face checked</span></td>
                         <td class="px-3 py-2.5"><?= View::escape($teacher['designation'] ?: '—') ?></td>
                         <td class="px-3 py-2.5"><select name="statuses[<?= (int) $teacher['id'] ?>]" class="w-full max-w-[180px] rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"><?php foreach (['present' => 'Present', 'absent' => 'Absent', 'late' => 'Late', 'half_day' => 'Half day', 'leave' => 'Leave'] as $statusValue => $statusLabel): ?><option value="<?= $statusValue ?>"<?= (($teacher['status'] ?? null) === null ? $statusValue === 'present' : $teacher['status'] === $statusValue) ? ' selected' : '' ?>><?= $statusLabel ?></option><?php endforeach; ?></select></td>
                         <td class="px-3 py-2.5"><input name="remarks[<?= (int) $teacher['id'] ?>]" maxlength="255" value="<?= View::escape($teacher['remarks'] ?? '') ?>" placeholder="Optional" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"></td>
@@ -87,16 +103,18 @@ $sortDirection = $sortDirection ?? 'asc';
     </script>
     <?php endif; ?>
 </section>
+<?php if ($faceRosterAttribute($teacherRegister['teachers']) !== '[]'): require BASE_PATH . '/resources/views/attendance/face-dialog.php'; endif; ?>
 <?php endif; ?>
 
 <?php if (isset($staffRegister) && is_array($staffRegister)): ?>
-<section class="mt-6 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80">
+<section class="mt-6 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80" data-face-attendance-root data-roster="<?= $faceRosterAttribute($staffRegister['staff']) ?>" data-model-base="<?= $faceModelBase ?>">
     <div class="flex flex-wrap items-end justify-between gap-4 border-b border-green-900/60 px-5 py-4">
         <div><h2 class="text-xl font-semibold">Staff attendance register</h2><p class="mt-1 text-sm text-green-50/60">All staff registered in this campus appear here. Existing attendance for this date is preloaded.</p></div>
         <form method="get" action="<?= Url::to('/staff-attendances') ?>" class="flex flex-wrap items-end gap-2">
             <label class="text-xs text-green-50/65">Attendance date<input type="date" name="register_date" value="<?= View::escape($staffRegister['date']) ?>" max="<?= View::escape(date('Y-m-d')) ?>" class="mt-1 block rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"></label>
             <button class="rounded-lg border border-green-100/20 px-3 py-2 text-sm">Load register</button>
         </form>
+        <?php if ($faceRosterAttribute($staffRegister['staff']) !== '[]'): ?><button type="button" data-face-attendance-open class="rounded-lg border border-emerald-200/20 bg-emerald-300/10 px-3 py-2 text-xs font-semibold text-emerald-100 hover:bg-emerald-300/15">Scan face</button><?php endif; ?>
     </div>
     <?php if ($staffRegister['staff'] === []): ?>
         <p class="p-6 text-center text-sm text-green-50/60">No staff are registered in this campus yet.</p>
@@ -113,10 +131,10 @@ $sortDirection = $sortDirection ?? 'asc';
                 <thead class="bg-emerald-700/80 text-xs uppercase tracking-wide text-green-50"><tr><th class="px-3 py-2.5">Sl.</th><th class="px-3 py-2.5">Employee ID</th><th class="px-3 py-2.5">Staff name</th><th class="px-3 py-2.5">Designation</th><th class="px-3 py-2.5">Attendance status</th><th class="px-3 py-2.5">Remarks</th></tr></thead>
                 <tbody id="staff-register-rows" class="divide-y divide-green-900/60">
                 <?php foreach ($staffRegister['staff'] as $index => $staff): ?>
-                    <tr data-staff-row data-search="<?= View::escape(mb_strtolower($staff['employee_id'] . ' ' . $staff['name'] . ' ' . ($staff['designation'] ?? ''))) ?>">
+                    <tr data-staff-row data-face-person-row="<?= (int) $staff['id'] ?>" data-search="<?= View::escape(mb_strtolower($staff['employee_id'] . ' ' . $staff['name'] . ' ' . ($staff['designation'] ?? ''))) ?>">
                         <td class="px-3 py-2.5 text-green-50/55"><?= $index + 1 ?></td>
                         <td class="px-3 py-2.5 font-mono text-xs text-teal-100"><?= View::escape($staff['employee_id']) ?></td>
-                        <td class="px-3 py-2.5 font-medium"><?= View::escape($staff['name']) ?></td>
+                        <td class="px-3 py-2.5 font-medium"><?= View::escape($staff['name']) ?> <span data-face-attendance-confirmed hidden class="ml-2 rounded-full border border-emerald-200/20 bg-emerald-300/10 px-2 py-0.5 text-[10px] font-medium text-emerald-100">Face checked</span></td>
                         <td class="px-3 py-2.5"><?= View::escape($staff['designation'] ?: '—') ?></td>
                         <td class="px-3 py-2.5"><select name="statuses[<?= (int) $staff['id'] ?>]" class="w-full max-w-[180px] rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"><?php foreach (['present' => 'Present', 'absent' => 'Absent', 'late' => 'Late', 'half_day' => 'Half day', 'leave' => 'Leave'] as $statusValue => $statusLabel): ?><option value="<?= $statusValue ?>"<?= (($staff['status'] ?? null) === null ? $statusValue === 'present' : $staff['status'] === $statusValue) ? ' selected' : '' ?>><?= $statusLabel ?></option><?php endforeach; ?></select></td>
                         <td class="px-3 py-2.5"><input name="remarks[<?= (int) $staff['id'] ?>]" maxlength="255" value="<?= View::escape($staff['remarks'] ?? '') ?>" placeholder="Optional" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"></td>
@@ -138,6 +156,7 @@ $sortDirection = $sortDirection ?? 'asc';
     </script>
     <?php endif; ?>
 </section>
+<?php if ($faceRosterAttribute($staffRegister['staff']) !== '[]'): require BASE_PATH . '/resources/views/attendance/face-dialog.php'; endif; ?>
 <?php endif; ?>
 
 <?php if ($canSearch): ?>
