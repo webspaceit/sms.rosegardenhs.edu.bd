@@ -28,7 +28,7 @@ $sourceIsProtected = (int) ($source['is_main'] ?? 0) === 1;
                 <p class="font-semibold text-amber-100">Before you continue</p>
                 <ul class="mt-2 list-disc space-y-1 pl-5">
                     <li>All records assigned to this campus will be reassigned to the destination.</li>
-                    <li>Academic groups and academic years with matching names are merged into the destination. Other duplicate conflicts cancel the whole transfer with no changes.</li>
+                    <li>Academic groups, academic years, teacher designations, and compatible fee heads with matching names are merged into the destination. Different fee settings or class amounts must be reconciled first; any conflict cancels the whole transfer.</li>
                     <li>The campus itself will not be deleted. You can delete it separately after the move succeeds.</li>
                 </ul>
             </div>

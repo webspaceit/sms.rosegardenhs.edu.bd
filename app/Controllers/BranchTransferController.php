@@ -110,6 +110,8 @@ final class BranchTransferController
                 $movedRows += $mergeGroups->rowCount();
             }
             $movedRows += $this->mergeAcademicYears($db, $sourceId, $targetId);
+            $movedRows += $this->mergeDesignations($db, $sourceId, $targetId);
+            $movedRows += $this->mergeFeeHeads($db, $sourceId, $targetId);
             foreach ($tables as $table) {
                 if ($table === 'academic_groups') continue;
                 $quotedTable = '`' . str_replace('`', '``', $table) . '`';
@@ -127,7 +129,7 @@ final class BranchTransferController
                 'count' => $movedRows,
                 'source' => $source['name'],
             ]);
-            Toast::flash(number_format($movedRows) . ' linked record(s) moved from ' . $source['name'] . ' to ' . $target['name'] . '. Matching academic groups and years were merged. You can now delete the empty campus if you no longer need it.');
+            Toast::flash(number_format($movedRows) . ' linked record(s) moved from ' . $source['name'] . ' to ' . $target['name'] . '. Matching groups, years, designations, and compatible fee heads were merged. You can now delete the empty campus if you no longer need it.');
             header('Location: ' . Url::to('/branches'));
             exit;
         } catch (Throwable $error) {
@@ -234,6 +236,147 @@ final class BranchTransferController
         }
 
         return $mergedRows;
+    }
+
+    private function mergeDesignations(PDO $db, int $sourceId, int $targetId): int
+    {
+        $sourceQuery = $db->prepare('SELECT id, name FROM designations WHERE branch_id=:branch ORDER BY id FOR UPDATE');
+        $sourceQuery->execute(['branch' => $sourceId]);
+        $sourceRows = $sourceQuery->fetchAll();
+        $targetQuery = $db->prepare('SELECT id, name FROM designations WHERE branch_id=:branch ORDER BY id FOR UPDATE');
+        $targetQuery->execute(['branch' => $targetId]);
+        $targetRows = $targetQuery->fetchAll();
+        $mergedRows = 0;
+
+        foreach ($sourceRows as $sourceRow) {
+            $matchingRow = null;
+            foreach ($targetRows as $targetRow) {
+                if (strcasecmp((string) $sourceRow['name'], (string) $targetRow['name']) === 0) {
+                    $matchingRow = $targetRow;
+                    break;
+                }
+            }
+            if ($matchingRow === null) continue;
+
+            // Teachers use designation_id without a declared FK in some
+            // deployed schemas, so re-point the records explicitly first.
+            if ($this->tableHasColumn($db, 'teachers', 'designation_id')) {
+                $sql = 'UPDATE `teachers` SET designation_id=:target WHERE designation_id=:source';
+                if ($this->tableHasColumn($db, 'teachers', 'branch_id')) $sql .= ' AND branch_id=:branch';
+                $reassignTeachers = $db->prepare($sql);
+                $params = ['target' => (int) $matchingRow['id'], 'source' => (int) $sourceRow['id']];
+                if ($this->tableHasColumn($db, 'teachers', 'branch_id')) $params['branch'] = $sourceId;
+                $reassignTeachers->execute($params);
+                $mergedRows += $reassignTeachers->rowCount();
+            }
+
+            $deleteDuplicate = $db->prepare('DELETE FROM designations WHERE id=:id AND branch_id=:branch');
+            $deleteDuplicate->execute(['id' => (int) $sourceRow['id'], 'branch' => $sourceId]);
+            $mergedRows += $deleteDuplicate->rowCount();
+        }
+
+        return $mergedRows;
+    }
+
+    private function mergeFeeHeads(PDO $db, int $sourceId, int $targetId): int
+    {
+        $sourceQuery = $db->prepare('SELECT id, name, frequency, is_optional FROM fee_heads WHERE branch_id=:branch ORDER BY id FOR UPDATE');
+        $sourceQuery->execute(['branch' => $sourceId]);
+        $sourceRows = $sourceQuery->fetchAll();
+        $targetQuery = $db->prepare('SELECT id, name, frequency, is_optional FROM fee_heads WHERE branch_id=:branch ORDER BY id FOR UPDATE');
+        $targetQuery->execute(['branch' => $targetId]);
+        $targetRows = $targetQuery->fetchAll();
+        $referenceQuery = $db->prepare(
+            "SELECT c.TABLE_NAME FROM information_schema.COLUMNS c
+             JOIN information_schema.TABLES t
+               ON t.TABLE_SCHEMA=c.TABLE_SCHEMA AND t.TABLE_NAME=c.TABLE_NAME
+             WHERE c.TABLE_SCHEMA=DATABASE() AND c.COLUMN_NAME='fee_head_id'
+               AND c.TABLE_NAME <> 'fee_heads' AND t.TABLE_TYPE='BASE TABLE'
+             ORDER BY c.TABLE_NAME"
+        );
+        $referenceQuery->execute();
+        $referenceTables = array_values(array_map('strval', $referenceQuery->fetchAll(PDO::FETCH_COLUMN)));
+        $mergedRows = 0;
+
+        foreach ($sourceRows as $sourceRow) {
+            $matchingRow = null;
+            foreach ($targetRows as $targetRow) {
+                if (strcasecmp((string) $sourceRow['name'], (string) $targetRow['name']) === 0) {
+                    $matchingRow = $targetRow;
+                    break;
+                }
+            }
+            if ($matchingRow === null) continue;
+
+            if ((string) $sourceRow['frequency'] !== (string) $matchingRow['frequency']
+                || (int) $sourceRow['is_optional'] !== (int) $matchingRow['is_optional']) {
+                throw new \RuntimeException(
+                    'The fee head “' . $sourceRow['name'] . '” has different frequency or optional settings between campuses. Align those settings before moving campus data.'
+                );
+            }
+
+            foreach ($referenceTables as $table) {
+                $quotedTable = '`' . str_replace('`', '``', $table) . '`';
+                if ($table === 'fee_structures') {
+                    $hasBranch = $this->tableHasColumn($db, $table, 'branch_id');
+                    $sourceSql = 'SELECT id, class_id, amount FROM `fee_structures` WHERE fee_head_id=:source'
+                        . ($hasBranch ? ' AND branch_id=:branch' : '') . ' ORDER BY id FOR UPDATE';
+                    $sourceStructures = $db->prepare($sourceSql);
+                    $sourceParams = ['source' => (int) $sourceRow['id']];
+                    if ($hasBranch) $sourceParams['branch'] = $sourceId;
+                    $sourceStructures->execute($sourceParams);
+                    foreach ($sourceStructures->fetchAll() as $structure) {
+                        $targetSql = 'SELECT id, amount FROM `fee_structures` WHERE class_id=:class_id AND fee_head_id=:target'
+                            . ($hasBranch ? ' AND branch_id=:branch' : '') . ' LIMIT 1 FOR UPDATE';
+                        $targetStructure = $db->prepare($targetSql);
+                        $targetParams = ['class_id' => (int) $structure['class_id'], 'target' => (int) $matchingRow['id']];
+                        if ($hasBranch) $targetParams['branch'] = $targetId;
+                        $targetStructure->execute($targetParams);
+                        $existingStructure = $targetStructure->fetch();
+                        if ($existingStructure && (float) $existingStructure['amount'] !== (float) $structure['amount']) {
+                            throw new \RuntimeException(
+                                'The “' . $sourceRow['name'] . '” fee head has different amounts for the same class in each campus. Reconcile those fee structures before moving campus data.'
+                            );
+                        }
+                        if ($existingStructure) {
+                            $deleteStructure = $db->prepare('DELETE FROM `fee_structures` WHERE id=:id');
+                            $deleteStructure->execute(['id' => (int) $structure['id']]);
+                            $mergedRows += $deleteStructure->rowCount();
+                        } else {
+                            $updateStructure = $db->prepare('UPDATE `fee_structures` SET fee_head_id=:target WHERE id=:id');
+                            $updateStructure->execute(['target' => (int) $matchingRow['id'], 'id' => (int) $structure['id']]);
+                            $mergedRows += $updateStructure->rowCount();
+                        }
+                    }
+                    continue;
+                }
+
+                $sql = "UPDATE {$quotedTable} SET fee_head_id=:target WHERE fee_head_id=:source";
+                $params = ['target' => (int) $matchingRow['id'], 'source' => (int) $sourceRow['id']];
+                if ($this->tableHasColumn($db, $table, 'branch_id')) {
+                    $sql .= ' AND branch_id=:branch';
+                    $params['branch'] = $sourceId;
+                }
+                $updateReferences = $db->prepare($sql);
+                $updateReferences->execute($params);
+                $mergedRows += $updateReferences->rowCount();
+            }
+
+            $deleteDuplicate = $db->prepare('DELETE FROM fee_heads WHERE id=:id AND branch_id=:branch');
+            $deleteDuplicate->execute(['id' => (int) $sourceRow['id'], 'branch' => $sourceId]);
+            $mergedRows += $deleteDuplicate->rowCount();
+        }
+
+        return $mergedRows;
+    }
+
+    private function tableHasColumn(PDO $db, string $table, string $column): bool
+    {
+        $statement = $db->prepare(
+            'SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=:table AND COLUMN_NAME=:column LIMIT 1'
+        );
+        $statement->execute(['table' => $table, 'column' => $column]);
+        return (bool) $statement->fetchColumn();
     }
 
     /** @return list<array{table:string,count:int}> */
