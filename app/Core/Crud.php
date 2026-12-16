@@ -405,7 +405,7 @@ final class Crud
         if ((int) ($error->errorInfo[1] ?? 0) !== 1451) return null;
 
         if ($this->table() === 'branches') {
-            return 'This campus is still linked to school records and cannot be deleted. Deactivate it or move/remove its linked records first.';
+            return 'This campus is still linked to school records and cannot be deleted. Use its Move data action to transfer the records to another active campus first, then delete it.';
         }
 
         return 'This record is still linked to other records and cannot be deleted. Remove the linked records first.';

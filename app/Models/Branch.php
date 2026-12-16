@@ -13,6 +13,7 @@ final class Branch
         return [
             'table' => 'branches',
             'route' => '/branches',
+            'branchTransfer' => true,
             'title' => 'Branches',
             'singular' => 'branch',
             'permission' => 'branches.manage',

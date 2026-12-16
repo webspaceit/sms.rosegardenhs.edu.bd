@@ -6,6 +6,7 @@ namespace App\Core;
 use App\Controllers\AcademicSetupController;
 use App\Controllers\AuditLogController;
 use App\Controllers\BranchContextController;
+use App\Controllers\BranchTransferController;
 use App\Controllers\AccountController;
 use App\Controllers\AllocationMatrixController;
 use App\Controllers\AttendanceRegisterController;
@@ -124,6 +125,7 @@ final class Application
         $studentPayments = new StudentPaymentController();
         $auditLogs = new AuditLogController();
         $branchContext = new BranchContextController();
+        $branchTransfer = new BranchTransferController();
 
         // The public website, open to everyone.
         $router->get('/', [$public, 'home']);
@@ -337,6 +339,8 @@ final class Application
         $router->post('/media-library/picker/delete-images', [$mediaLibrary, 'deletePickerImages']);
         $router->get('/audit-logs', [$auditLogs, 'index']);
         $router->post('/branches/active', [$branchContext, 'switch']);
+        $router->get('/branches/transfer', [$branchTransfer, 'show']);
+        $router->post('/branches/transfer', [$branchTransfer, 'move']);
         $router->post('/settings/school', [$schoolSettings, 'update']);
         $router->get('/permissions', [$permissions, 'index']);
         $router->post('/permissions', [$permissions, 'update']);
