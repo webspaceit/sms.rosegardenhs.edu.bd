@@ -321,29 +321,98 @@ final class PortalController
         $selected ??= $children[0] ?? null;
 
         $attendance = $selected === null ? [] : PortalData::studentAttendance((int) $selected['id']);
-        $fees = $selected === null ? [] : PortalData::studentFees((int) $selected['id']);
+        $fees = $selected === null ? [] : PortalData::studentFeeHistory((int) $selected['id']);
         $reports = $selected === null ? [] : PortalData::studentReports((int) $selected['id']);
 
         $due = 0.0;
         foreach ($fees as $invoice) {
-            if ($invoice['status'] !== 'paid') {
-                $due += (float) $invoice['amount'];
-            }
+            $due += (float) $invoice['balance'];
         }
 
         View::render('portal/parent', [
             'layout' => 'portal',
             'title' => 'My children',
             'guardian' => $guardian,
-            'portalMenu' => $this->menu('parent'),
+            'portalMenu' => $this->parentMenu($selected),
             'children' => $children,
             'selected' => $selected,
             'attendance' => $attendance,
             'fees' => $fees,
+            'paymentHistory' => $selected === null ? [] : PortalData::studentPaymentHistory((int) $selected['id']),
             'reports' => $reports,
             'due' => $due,
             'notices' => PortalData::latestNotices(5, 'parent'),
         ]);
+    }
+
+    public function parentAttendance(Request $request): void
+    {
+        [$guardian, $children, $selected] = $this->parentChild($request);
+        $month = trim((string) $request->input('month', date('Y-m')));
+        if (!preg_match('/^\\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+            $month = date('Y-m');
+        }
+        $studentId = (int) ($selected['id'] ?? 0);
+        View::render('portal/parent-attendance', [
+            'layout' => 'portal',
+            'title' => 'Child attendance',
+            'guardian' => $guardian,
+            'portalMenu' => $this->parentMenu($selected),
+            'children' => $children,
+            'selected' => $selected,
+            'month' => $month,
+            'summary' => $studentId > 0 ? PortalData::studentAttendance($studentId) : [],
+            'monthSummary' => $studentId > 0 ? PortalData::studentAttendance($studentId, $month . '-01') : [],
+            'records' => $studentId > 0 ? PortalData::studentAttendanceRecords($studentId, $month) : [],
+        ]);
+    }
+
+    public function parentFees(Request $request): void
+    {
+        [$guardian, $children, $selected] = $this->parentChild($request);
+        $studentId = (int) ($selected['id'] ?? 0);
+        $invoices = $studentId > 0 ? PortalData::studentFeeHistory($studentId) : [];
+        $payments = $studentId > 0 ? PortalData::studentPaymentHistory($studentId) : [];
+        $balance = array_sum(array_map(static fn (array $invoice): float => (float) $invoice['balance'], $invoices));
+        View::render('portal/parent-fees', [
+            'layout' => 'portal',
+            'title' => 'Child fees',
+            'guardian' => $guardian,
+            'portalMenu' => $this->parentMenu($selected),
+            'children' => $children,
+            'selected' => $selected,
+            'invoices' => $invoices,
+            'payments' => $payments,
+            'balance' => $balance,
+        ]);
+    }
+
+    /** @return array{0: array<string,mixed>, 1: array<int,array<string,mixed>>, 2: array<string,mixed>|null} */
+    private function parentChild(Request $request): array
+    {
+        $guardian = $this->requireGuardian();
+        $children = Person::children((int) $guardian['id']);
+        $childId = (int) $request->input('child', 0);
+        $selected = null;
+        foreach ($children as $child) {
+            if ((int) $child['id'] === $childId) {
+                $selected = $child;
+                break;
+            }
+        }
+        $selected ??= $children[0] ?? null;
+        return [$guardian, $children, $selected];
+    }
+
+    /** @return array<int, array{title:string,href:string}> */
+    private function parentMenu(?array $selected): array
+    {
+        $childQuery = $selected === null ? '' : '?child=' . (int) $selected['id'];
+        return [
+            ['title' => 'Overview', 'href' => '/portal/parent' . $childQuery],
+            ['title' => 'Attendance', 'href' => '/portal/parent/attendance' . $childQuery],
+            ['title' => 'Fees & payments', 'href' => '/portal/parent/fees' . $childQuery],
+        ];
     }
 
     /* ------------------------------------------------------------------
@@ -432,9 +501,7 @@ final class PortalController
                 ['title' => 'Home', 'href' => '/portal/teacher'],
                 ['title' => 'Administration', 'href' => '/dashboard'],
             ],
-            'parent' => [
-                ['title' => 'My children', 'href' => '/portal/parent'],
-            ],
+            'parent' => [],
             default => [],
         };
     }

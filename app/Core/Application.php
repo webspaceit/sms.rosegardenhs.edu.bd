@@ -133,6 +133,8 @@ final class Application
         $router->get('/portal/student', [$portal, 'student']);
         $router->get('/portal/teacher', [$portal, 'teacher']);
         $router->get('/portal/parent', [$portal, 'parent']);
+        $router->get('/portal/parent/attendance', [$portal, 'parentAttendance']);
+        $router->get('/portal/parent/fees', [$portal, 'parentFees']);
         $router->get('/portal/exams', [$portal, 'exams']);
         $router->get('/portal/exams/take', [$portal, 'takeExam']);
         $router->post('/portal/exams/submit', [$portal, 'submitExam']);

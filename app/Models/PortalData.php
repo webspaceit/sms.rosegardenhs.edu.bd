@@ -146,6 +146,54 @@ final class PortalData
         return $statement->fetchAll();
     }
 
+    /** @return array<int, array<string, mixed>> */
+    public static function studentFeeHistory(int $studentId): array
+    {
+        $statement = Database::read()->prepare(
+            'SELECT fc.id,fc.invoice_no,fc.month,fc.amount,fc.status,fc.due_date,fc.paid_on,h.name AS head_name,'
+            . ' COALESCE((SELECT SUM(a.amount) FROM student_payment_allocations a JOIN student_payments p ON p.id=a.payment_id'
+            . ' WHERE a.fee_collection_id=fc.id AND p.branch_id=fc.branch_id),0) AS paid_amount,'
+            . ' (COALESCE((SELECT SUM(d.amount) FROM fee_invoice_discounts d WHERE d.fee_collection_id=fc.id AND d.approved_by IS NOT NULL),0)'
+            . " + COALESCE((SELECT SUM(fd.amount) FROM fee_discounts fd WHERE fd.student_id=fc.student_id AND fd.fee_head_id=fc.fee_head_id"
+            . " AND fd.branch_id=fc.branch_id AND fd.approved_by IS NOT NULL AND ((h.frequency='monthly' AND DATE_FORMAT(fd.date,'%Y-%m')=fc.month)"
+            . " OR (h.frequency IN ('yearly','one-time') AND YEAR(fd.date)=CAST(SUBSTRING_INDEX(fc.month,' ',-1) AS UNSIGNED)))),0)) AS discount_amount"
+            . ' FROM fee_collections fc JOIN fee_heads h ON h.id=fc.fee_head_id AND h.branch_id=fc.branch_id'
+            . ' WHERE fc.student_id=:student AND fc.branch_id=:branch ORDER BY fc.id DESC'
+        );
+        $statement->execute(['student' => $studentId, 'branch' => BranchContext::id()]);
+        $rows = $statement->fetchAll();
+        foreach ($rows as &$row) {
+            $row['balance'] = max(0.0, (float) $row['amount'] - (float) $row['paid_amount'] - (float) $row['discount_amount']);
+            $row['display_status'] = $row['balance'] <= 0.001
+                ? ((float) $row['paid_amount'] > 0 ? 'Paid' : 'Covered')
+                : (((float) $row['paid_amount'] > 0 || (float) $row['discount_amount'] > 0) ? 'Partial' : 'Due');
+        }
+        unset($row);
+        return $rows;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public static function studentPaymentHistory(int $studentId): array
+    {
+        $statement = Database::read()->prepare(
+            'SELECT p.id,p.receipt_no,p.paid_on,p.amount,p.payment_method,p.reference_no,p.created_at'
+            . ' FROM student_payments p WHERE p.student_id=:student AND p.branch_id=:branch ORDER BY p.paid_on DESC,p.id DESC LIMIT 100'
+        );
+        $statement->execute(['student' => $studentId, 'branch' => BranchContext::id()]);
+        return $statement->fetchAll();
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public static function studentAttendanceRecords(int $studentId, string $month): array
+    {
+        $statement = Database::read()->prepare(
+            'SELECT date,status,remarks FROM attendances WHERE student_id=:student AND branch_id=:branch'
+            . ' AND DATE_FORMAT(date,"%Y-%m")=:month ORDER BY date DESC'
+        );
+        $statement->execute(['student' => $studentId, 'branch' => BranchContext::id(), 'month' => $month]);
+        return $statement->fetchAll();
+    }
+
     /**
      * The classes a teacher takes.
      *

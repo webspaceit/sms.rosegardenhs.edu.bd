@@ -8,6 +8,7 @@
  * @var array<string, mixed> $attendance
  * @var array<int, array<string, mixed>> $fees
  * @var array<int, array<string, mixed>> $reports
+ * @var array<int, array<string, mixed>> $paymentHistory
  * @var float $due
  */
 use App\Core\Url;
@@ -94,4 +95,11 @@ use App\Core\View;
             </div>
         </section>
     </div>
+
+    <?php if ($selected !== null): $childQuery = '?child=' . (int) $selected['id']; ?>
+        <div class="mt-5 flex flex-wrap gap-3">
+            <a href="<?= Url::to('/portal/parent/attendance' . $childQuery) ?>" class="rounded-xl border border-emerald-200/20 bg-emerald-400/10 px-4 py-2.5 text-sm font-semibold text-emerald-100 hover:bg-emerald-400/15">View attendance report</a>
+            <a href="<?= Url::to('/portal/parent/fees' . $childQuery) ?>" class="rounded-xl border border-emerald-200/20 bg-emerald-400/10 px-4 py-2.5 text-sm font-semibold text-emerald-100 hover:bg-emerald-400/15">View fees and payments</a>
+        </div>
+    <?php endif; ?>
 <?php endif; ?>
