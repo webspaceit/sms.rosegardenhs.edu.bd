@@ -44,7 +44,12 @@ final class AuthController
     }
     public function logout(Request $request): void
     {
-        if (!Csrf::verify($request)) { http_response_code(419); return; }
+        if (!Csrf::verify($request)) {
+            Toast::flash('Your session expired before sign out completed. Please try again.', 'error');
+            $destination = Auth::check() ? Auth::homeRoute() : '/login';
+            header('Location: ' . Url::to($destination), true, 303);
+            exit;
+        }
         Auth::logout();
         Toast::flash('You have signed out.');
         header('Location: ' . Url::to('/login')); exit;

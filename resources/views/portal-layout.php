@@ -78,7 +78,7 @@ $portalRole = (string) ($portalUser['role'] ?? '');
                     <span class="block font-mono text-[9px] uppercase tracking-[0.18em] text-emerald-100/50"><?= View::escape($portalRole) ?></span>
                 </span>
                 <span class="grid h-9 w-9 place-items-center rounded-full bg-green-400/15 text-sm font-semibold text-green-100"><?= View::escape(strtoupper(substr((string) ($portalUser['name'] ?? 'U'), 0, 1))) ?></span>
-                <form method="post" action="<?= Url::to('/logout') ?>">
+                <form method="post" action="<?= Url::to('/logout') ?>" data-no-ajax>
                     <?= \App\Core\Csrf::field() ?>
                     <button class="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-emerald-100/60 transition hover:border-red-300/40 hover:text-red-200">Sign out</button>
                 </form>
