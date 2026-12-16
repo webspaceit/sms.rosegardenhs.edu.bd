@@ -269,7 +269,16 @@ final class Crud
             $branch = $this->branchScope($this->table());
             $sql = 'DELETE FROM ' . $this->table() . ' WHERE id = :id' . ($branch === null ? '' : ' AND branch_id = :__branch_id');
             $stmt = Database::connection()->prepare($sql);
-            $stmt->execute(['id' => $id] + ($branch === null ? [] : ['__branch_id' => $branch['id']]));
+            try {
+                $stmt->execute(['id' => $id] + ($branch === null ? [] : ['__branch_id' => $branch['id']]));
+            } catch (PDOException $error) {
+                $message = $this->foreignKeyDeleteMessage($error);
+                if ($message === null) throw $error;
+                error_log((string) $error);
+                Toast::flash($message, 'error');
+                header('Location: ' . Url::to($this->route()));
+                exit;
+            }
             AuditLog::record('record.deleted', $this->table(), $id, ['route' => $this->route()]);
             Toast::flash(ucfirst($this->module['singular']) . ' deleted.');
         }
@@ -337,7 +346,9 @@ final class Crud
         } catch (\Throwable $error) {
             if ($connection->inTransaction()) $connection->rollBack();
             error_log((string) $error);
-            Toast::flash($error instanceof \RuntimeException ? $error->getMessage() : 'The selected routines could not be deleted. No changes were saved.', 'error');
+            $foreignKeyMessage = $error instanceof PDOException ? $this->foreignKeyDeleteMessage($error) : null;
+            $fallback = $foreignKeyMessage ?? 'The selected ' . $itemPlural . ' could not be deleted. No changes were saved.';
+            Toast::flash($error instanceof \RuntimeException ? $error->getMessage() : $fallback, 'error');
         }
 
         $query = [];
@@ -387,6 +398,17 @@ final class Crud
     private function route(): string
     {
         return (string) $this->module['route'];
+    }
+
+    private function foreignKeyDeleteMessage(PDOException $error): ?string
+    {
+        if ((int) ($error->errorInfo[1] ?? 0) !== 1451) return null;
+
+        if ($this->table() === 'branches') {
+            return 'This campus is still linked to school records and cannot be deleted. Deactivate it or move/remove its linked records first.';
+        }
+
+        return 'This record is still linked to other records and cannot be deleted. Remove the linked records first.';
     }
 
     /** The whitelisted, always safe to interpolate table and column names. */
