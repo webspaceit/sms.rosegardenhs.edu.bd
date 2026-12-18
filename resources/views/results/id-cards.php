@@ -38,7 +38,7 @@ $onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#172
     #student-id-cards .card-details *{color:var(--card-ink)!important}
     #student-id-cards .card-type{position:absolute;top:80%;left:50%;transform:translateX(-50%);width:max-content;max-width:85%;padding:.25em 1em;border-radius:999px;text-align:center;background:var(--card-primary)!important;color:var(--card-on-primary)!important;font-size:4.5cqw;font-weight:800;line-height:1.2;letter-spacing:.06em;text-transform:uppercase}
     #student-id-cards .card-signatures{position:absolute;top:88%;left:0;right:0;display:grid;grid-template-columns:1fr 1fr;align-items:end;text-align:center;color:var(--card-ink)!important;font-size:3.2cqw;font-weight:700}
-    #student-id-cards .card-signatures img{display:block;height:7cqw;width:100%;max-width:none;object-fit:contain;transform:scale(1.4);transform-origin:center bottom}
+    #student-id-cards .card-signatures img{display:block;height:7cqw;width:100%;max-width:none;object-fit:contain;transform:translateY(2cqw) scale(1.4);transform-origin:center bottom}
     #student-id-cards .card-signatures span{color:var(--card-ink)!important}
     #student-id-cards .card-footer{position:absolute;bottom:0;left:0;right:0;height:5%;display:grid;grid-template-columns:1fr 1fr;text-align:center;align-items:center;color:var(--card-on-primary)!important;background:var(--card-primary)!important;font-size:3.5cqw;font-weight:700}
     #student-id-cards .card-footer span{color:var(--card-on-primary)!important}
