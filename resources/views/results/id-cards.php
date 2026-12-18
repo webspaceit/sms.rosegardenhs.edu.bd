@@ -58,6 +58,10 @@ $onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#172
     #student-id-cards [data-layout="4"] .card-name,
     #student-id-cards [data-layout="4"] .card-id{left:40%;max-width:55%}
     #student-id-cards [data-layout="4"] .card-details{top:46%;left:9%;right:7%}
+    #student-id-cards [data-layout="3"] .card-heading,
+    #student-id-cards [data-layout="4"] .card-heading{top:0;left:0;right:0;min-height:26%;box-sizing:border-box;padding:1.5% 4% 2%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:var(--card-primary)!important}
+    #student-id-cards .card-heading .card-school,
+    #student-id-cards .card-heading .card-campus{max-width:100%;overflow-wrap:anywhere}
     #student-id-cards [data-layout="3"] .card-type,
     #student-id-cards [data-layout="4"] .card-type{top:76%}
     @media print{
