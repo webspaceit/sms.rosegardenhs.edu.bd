@@ -8,7 +8,7 @@ $foilDark = IdCardDesign::mix($foil, $deep, .25);
 <svg class="card-art" viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true">
     <defs>
         <linearGradient id="<?= $artId ?>-paper" x1="0" y1="0" x2="1" y2="1">
-            <stop stop-color="<?= $pale ?>"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="<?= $pale ?>"/>
+            <stop stop-color="<?= $pale ?>"/><stop offset=".5" stop-color="<?= IdCardDesign::mix($pale, '#ffffff', .15) ?>"/><stop offset="1" stop-color="<?= $pale ?>"/>
         </linearGradient>
         <linearGradient id="<?= $artId ?>-header" x1="0" y1="0" x2="1" y2="1">
             <stop stop-color="<?= $deep ?>"/><stop offset=".55" stop-color="<?= $headerMid ?>"/><stop offset="1" stop-color="<?= $deep ?>"/>

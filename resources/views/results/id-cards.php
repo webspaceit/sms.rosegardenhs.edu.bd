@@ -16,10 +16,10 @@ if ($logoPath === '') {
 }
 $logoUrl = $logoPath !== '' ? Url::to('/uploads/file?path=' . rawurlencode($logoPath)) : Url::to('/favicon.png');
 $signaturePath = trim((string) ($schoolSettings['principal_signature'] ?? ''));
-$cardColor = static fn (string $key, string $default): string => preg_match('/^#[0-9a-f]{6}$/i', (string) ($schoolSettings[$key] ?? '')) ? (string) $schoolSettings[$key] : $default;
-$primary = $cardColor('id_card_primary_color', '#285b36');
-$accent = $cardColor('id_card_accent_color', '#163c24');
-$ink = $cardColor('id_card_text_color', '#17251c');
+$templateColors = IdCardDesign::colorsFor($template, $schoolSettings);
+$primary = $templateColors['primary'];
+$accent = $templateColors['accent'];
+$ink = $templateColors['text'];
 $luminance = static function (string $hex): float {
     $channels = array_map('hexdec', str_split(substr($hex, 1), 2));
     $channels = array_map(static function ($value): float {
@@ -30,6 +30,10 @@ $luminance = static function (string $hex): float {
 };
 $primaryLuminance = $luminance($primary);
 $onPrimary = ($primaryLuminance + 0.05) / 0.05 >= 1.05 / ($primaryLuminance + 0.05) ? '#000000' : '#ffffff';
+$onColor = static function (string $color) use ($luminance): string {
+    $light = $luminance($color);
+    return ($light + 0.05) / 0.05 >= 1.05 / ($light + 0.05) ? '#000000' : '#ffffff';
+};
 $readableOnWhite = static function (string $color) use ($luminance): string {
     while (1.05 / ($luminance($color) + 0.05) < 4.5) {
         $channels = array_map('hexdec', str_split(substr($color, 1), 2));
@@ -38,7 +42,11 @@ $readableOnWhite = static function (string $color) use ($luminance): string {
     return $color;
 };
 $cardInk = $readableOnWhite($ink);
-$cardTitle = $readableOnWhite($primary);
+$cardTitle = $readableOnWhite($templateColors['student_name']);
+$idBadgeInk = $onColor($templateColors['id_badge']);
+$titleInk = $onColor($templateColors['card_title']);
+$sealInk = $onColor($templateColors['seal']);
+$footerInk = $onColor($templateColors['footer']);
 $textLength = static fn (string $text): int => function_exists('mb_strlen') ? mb_strlen($text, 'UTF-8') : strlen($text);
 $schoolSize = max(3.1, min(5.1, 185 / max(1, $textLength($schoolName))));
 $campusSize = max(3.2, min(4.8, 150 / max(1, $textLength((string) ($campusName ?? '')))));
@@ -54,26 +62,14 @@ $campusSize = max(3.2, min(4.8, 150 / max(1, $textLength((string) ($campusName ?
     </div>
 
     <form method="get" action="<?= Url::to('/id-cards') ?>" class="id-card-screen-controls id-card-filters mt-7 grid gap-3 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4 sm:grid-cols-2">
-        <div class="grid gap-2 rounded-xl border border-emerald-300/25 bg-[#062f2d] p-4 sm:col-span-2 xl:col-span-4">
-            <label for="id-card-template" class="text-base font-semibold text-white">Card template</label>
-            <p class="text-sm text-slate-300">Choose a design, then click Preview cards below.</p>
+        <div class="flex flex-wrap items-center gap-3 sm:col-span-2 xl:col-span-4">
+            <span class="text-sm">Card template: <?= sprintf('%02d', $template) ?> · <?= View::escape($templates[$template]) ?></span>
             <?php if ($canSaveTemplate): ?>
                 <div class="flex flex-wrap gap-3 text-sm">
-                    <a class="text-emerald-200 underline" href="<?= Url::to('/settings/display') ?>">Upload a custom template</a>
-                    <?php if ($hasCustomTemplate): ?><a class="text-emerald-200 underline" href="<?= Url::to('/id-cards/custom-layout') ?>">Position custom fields</a><?php endif; ?>
+                    <a class="text-emerald-200 underline" href="<?= Url::to('/settings/display') ?>">Change in Display Preferences</a>
+                    <?php if ($template === 21 && $hasCustomTemplate): ?><a class="text-emerald-200 underline" href="<?= Url::to('/id-cards/custom-layout') ?>">Position custom fields</a><?php endif; ?>
                 </div>
             <?php endif; ?>
-            <select id="id-card-template" name="template" class="w-full max-w-xl rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
-                <?php foreach (['Classic designs' => [1, 20], 'Uploaded design' => [21, 21], 'Decorative designs' => [22, 29], 'Decorative collection II' => [30, 51]] as $group => [$first, $last]): ?>
-                    <?php $options = array_filter($templates, static fn ($number) => $number >= $first && $number <= $last, ARRAY_FILTER_USE_KEY); ?>
-                    <?php if ($options === []) continue; ?>
-                    <optgroup label="<?= View::escape($group) ?>">
-                    <?php foreach ($options as $number => $name): ?>
-                        <option value="<?= $number ?>"<?= $template === $number ? ' selected' : '' ?>><?= sprintf('%02d', $number) ?> · <?= View::escape($name) ?></option>
-                    <?php endforeach; ?>
-                    </optgroup>
-                <?php endforeach; ?>
-            </select>
         </div>
         <label class="text-sm">
             <span class="mb-1.5 block text-slate-300">Class</span>
@@ -114,18 +110,6 @@ $campusSize = max(3.2, min(4.8, 150 / max(1, $textLength((string) ($campusName ?
             <button class="w-full rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium hover:border-teal-400">Preview cards</button>
         </div>
     </form>
-    <?php if ($canSaveTemplate && $yearId > 0): ?>
-        <form method="post" action="<?= Url::to('/id-cards/template') ?>" class="id-card-screen-controls mt-3 flex flex-wrap items-center gap-3">
-            <?= \App\Core\Csrf::field() ?>
-            <input type="hidden" name="academic_year_id" value="<?= $yearId ?>">
-            <input type="hidden" name="template" value="<?= $template ?>">
-            <input type="hidden" name="class_id" value="<?= $classId ?>">
-            <input type="hidden" name="section_id" value="<?= $sectionId ?>">
-            <input type="hidden" name="shift" value="<?= View::escape($shift) ?>">
-            <button class="form-action-button" type="submit">Save template for this year</button>
-            <span class="text-sm">Saved design: <?= sprintf('%02d', $savedTemplate) ?> · <?= View::escape($templates[$savedTemplate]) ?></span>
-        </form>
-    <?php endif; ?>
 
     <div class="student-id-card-grid mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
     <?php if ($students === []): ?>
@@ -139,14 +123,19 @@ $campusSize = max(3.2, min(4.8, 150 / max(1, $textLength((string) ($campusName ?
         $compact = $textLength($schoolName) > 65 || $textLength((string) $student['name']) > 45
             || $textLength((string) ($student['class_name'] ?? '')) > 25 || $textLength((string) ($student['section_name'] ?? '')) > 20;
         $artId = 'card-' . (int) $student['id'] . '-' . $template;
-        $foil = [22 => '#d7b56d', 23 => '#b8c7dc', 24 => '#a8c98e', 25 => '#db9caa',
-            26 => '#61c9d0', 27 => '#b9a6ef', 28 => '#d7b56d', 29 => '#b8c7dc'][$template]
-            ?? ($template >= 30 ? \App\Core\IdCardOrnament::design($template)[3] : '#d7b56d');
+        $foil = $templateColors['decoration'];
         $deep = IdCardDesign::mix($primary, '#08121f', .64);
         $mid = IdCardDesign::mix($deep, $primary, .08);
-        $pale = IdCardDesign::mix($primary, '#ffffff', .93);
+        $pale = $templateColors['paper'];
         ?>
-        <article class="student-id-card<?= $compact ? ' card-compact' : '' ?><?= $template >= 30 ? ' card-ornament' : '' ?>" data-layout="<?= $layout ?>" data-variant="<?= $variant ?>" style="--card-primary:<?= $primary ?>;--card-accent:<?= $accent ?>;--card-readable-ink:<?= $cardInk ?>;--card-readable-title:<?= $cardTitle ?>;--card-on-primary:<?= $onPrimary ?>;--school-size:<?= $schoolSize ?>cqw;--campus-size:<?= $campusSize ?>cqw;--name-size:<?= $nameSize ?>cqw;--card-foil:<?= $foil ?>;--card-deep:<?= $deep ?>;--card-mid:<?= $mid ?>;--card-pale:<?= $pale ?>">
+        <article class="student-id-card<?= $compact ? ' card-compact' : '' ?><?= $template >= 30 ? ' card-ornament' : '' ?>" data-layout="<?= $layout ?>" data-variant="<?= $variant ?>" style="
+            --card-primary:<?= $primary ?>;--card-accent:<?= $accent ?>;--card-readable-ink:<?= $cardInk ?>;
+            --card-readable-title:<?= $cardTitle ?>;--card-on-primary:<?= $onPrimary ?>;
+            --card-id-badge:<?= $templateColors['id_badge'] ?>;--card-id-ink:<?= $idBadgeInk ?>;
+            --card-title-badge:<?= $templateColors['card_title'] ?>;--card-title-ink:<?= $titleInk ?>;
+            --card-footer:<?= $templateColors['footer'] ?>;--card-footer-ink:<?= $footerInk ?>;
+            --school-size:<?= $schoolSize ?>cqw;--campus-size:<?= $campusSize ?>cqw;--name-size:<?= $nameSize ?>cqw;
+            --card-foil:<?= $foil ?>;--card-deep:<?= $deep ?>;--card-mid:<?= $mid ?>;--card-pale:<?= $pale ?>">
             <?php require __DIR__ . ($template >= 30 ? '/id-card-ornament-art.php' : ($layout >= 5 ? '/id-card-premium-art.php' : '/id-card-art.php')); ?>
             <header class="card-heading">
                 <?php require __DIR__ . ($template >= 30 ? '/id-card-ornament-heading.php' : ($layout >= 5 ? '/id-card-premium-heading.php' : '/id-card-heading-art.php')); ?>
@@ -184,10 +173,10 @@ $campusSize = max(3.2, min(4.8, 150 / max(1, $textLength((string) ($campusName ?
             </div>
             <div class="card-footer"><span>Validity Year</span><span>Verified By</span></div>
             <svg class="card-seal" viewBox="0 0 48 52" aria-hidden="true">
-                <path d="M13 29 7 48l10-5 5 7 5-18M35 29l6 19-10-5-5 7-5-18" fill="<?= $primary ?>" stroke="<?= $onPrimary ?>" stroke-width="1.3" stroke-linejoin="round"/>
-                <circle cx="24" cy="22" r="20" fill="<?= $primary ?>" stroke="<?= $onPrimary ?>" stroke-width="1.5"/>
-                <circle cx="24" cy="22" r="14.5" fill="none" stroke="<?= $onPrimary ?>" stroke-width="1.3"/>
-                <path d="m17 22 5 5 10-11" fill="none" stroke="<?= $onPrimary ?>" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M13 29 7 48l10-5 5 7 5-18M35 29l6 19-10-5-5 7-5-18" fill="<?= $templateColors['seal'] ?>" stroke="<?= $sealInk ?>" stroke-width="1.3" stroke-linejoin="round"/>
+                <circle cx="24" cy="22" r="20" fill="<?= $templateColors['seal'] ?>" stroke="<?= $sealInk ?>" stroke-width="1.5"/>
+                <circle cx="24" cy="22" r="14.5" fill="none" stroke="<?= $sealInk ?>" stroke-width="1.3"/>
+                <path d="m17 22 5 5 10-11" fill="none" stroke="<?= $sealInk ?>" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
         </article>
     <?php endforeach; endif; ?>

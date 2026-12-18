@@ -8,6 +8,7 @@ use App\Core\BranchContext;
 use App\Core\Csrf;
 use App\Core\Database;
 use App\Core\Guard;
+use App\Core\IdCardDesign;
 use App\Core\Request;
 use App\Core\Toast;
 use App\Core\Url;
@@ -126,9 +127,7 @@ final class SchoolSettingController
                 'fields' => [
                     'id_card_logo' => ['label' => 'ID card logo', 'type' => 'file', 'max' => 2097152, 'directory' => 'id-card-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'JPG, PNG, or WebP · maximum 2 MB. The school logo is used if no ID card logo is uploaded.', 'removeLabel' => 'Remove ID card logo'],
                     'id_card_custom_background' => ['label' => 'Custom ID card template', 'type' => 'file', 'max' => 5242880, 'directory' => 'id-card-templates', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'Upload a blank portrait card design, ideally in a 2:3 ratio. JPG, PNG, or WebP · maximum 5 MB. Position the text after saving.', 'removeLabel' => 'Remove custom template'],
-                    'id_card_primary_color' => ['label' => 'Primary color', 'type' => 'color', 'default' => '#285b36'],
-                    'id_card_accent_color' => ['label' => 'Accent color', 'type' => 'color', 'default' => '#163c24'],
-                    'id_card_text_color' => ['label' => 'Text color', 'type' => 'color', 'default' => '#17251c'],
+                    'id_card_template_colors' => ['label' => 'Template colors', 'type' => 'card_palette'],
                 ],
             ],
             'print_signatures' => [
@@ -177,11 +176,16 @@ final class SchoolSettingController
     private function renderSettings(array $groups, string $title, string $description, string $formAction, bool $wideLayout = false): void
     {
         Guard::requireAdmin();
+        $values = $this->values();
+        $yearId = $formAction === '/settings/display' ? (int) (\App\Core\AcademicYearContext::selected()['id'] ?? 0) : 0;
+        $paletteTemplate = (int) ($values['id_card_design_template'] ?? $values[IdCardDesign::key(BranchContext::id(), $yearId)] ?? 1);
+        if (!IdCardDesign::valid($paletteTemplate) || ($paletteTemplate === 21 && empty($values['id_card_custom_background']))) $paletteTemplate = 1;
         View::render('settings/school', [
             'title' => $title,
             'user' => Auth::user(),
             'groups' => $groups,
-            'values' => $this->values(),
+            'values' => $values,
+            'paletteTemplate' => $paletteTemplate,
             'pageDescription' => $description,
             'formAction' => $formAction,
             'wideLayout' => $wideLayout,
@@ -355,7 +359,27 @@ final class SchoolSettingController
                     $saved++;
                     continue;
                 }
-                if ($fieldType === 'checkbox') {
+                if ($fieldType === 'card_palette') {
+                    if ($request->input($key) === null) continue;
+                    $value = json_encode(IdCardDesign::colorOverrides((string) $request->input($key)), JSON_THROW_ON_ERROR);
+                    $selectedTemplate = (int) $request->input('id_card_design_template', 1);
+                    if (!IdCardDesign::valid($selectedTemplate)) $selectedTemplate = 1;
+                    if ($selectedTemplate === 21) {
+                        $findSetting->execute(['key' => 'id_card_custom_background', 'branch' => BranchContext::id()]);
+                        if (trim((string) ($findSetting->fetch()['value'] ?? '')) === '') {
+                            Toast::flash('Upload a custom ID card template before selecting it.', 'error');
+                            header('Location: ' . Url::to($redirectPath));
+                            exit;
+                        }
+                    }
+                    $findSetting->execute(['key' => 'id_card_design_template', 'branch' => BranchContext::id()]);
+                    $selectedSetting = $findSetting->fetch();
+                    if ($selectedSetting !== false) {
+                        $updateSetting->execute(['id' => (int) $selectedSetting['id'], 'value' => (string) $selectedTemplate]);
+                    } else {
+                        $insertSetting->execute(['key' => 'id_card_design_template', 'value' => (string) $selectedTemplate, 'branch' => BranchContext::id()]);
+                    }
+                } elseif ($fieldType === 'checkbox') {
                     $value = $request->input($key) === '1' ? '1' : '0';
                 } elseif ($fieldType === 'select') {
                     $value = (string) $request->input($key, '');

@@ -7,7 +7,7 @@
 #student-id-cards .student-id-card {
     position:relative; container-type:inline-size; width:100%; max-width:280px;
     aspect-ratio:2/3; margin-inline:auto; overflow:hidden; display:flex; flex-direction:column;
-    background:#fff!important; border:1px solid #cbd5d1; border-radius:5px;
+    background:var(--card-pale)!important; border:1px solid #cbd5d1; border-radius:5px;
     box-shadow:0 8px 22px #0003; print-color-adjust:exact; -webkit-print-color-adjust:exact;
     color:var(--card-readable-ink)!important;
 }
@@ -172,6 +172,18 @@
     background:linear-gradient(120deg,var(--card-deep),var(--card-mid),var(--card-deep))!important;
 }
 #student-id-cards .card-ornament .card-footer span {color:#fff!important}
+#student-id-cards .student-id-card[data-layout] .card-id {
+    background:var(--card-id-badge)!important;color:var(--card-id-ink)!important;
+}
+#student-id-cards .student-id-card[data-layout] .card-type {
+    background:var(--card-title-badge)!important;color:var(--card-title-ink)!important;
+}
+#student-id-cards .student-id-card[data-layout] .card-footer {
+    background:var(--card-footer)!important;color:var(--card-footer-ink)!important;
+}
+#student-id-cards .student-id-card[data-layout] .card-footer span {
+    color:var(--card-footer-ink)!important;
+}
 @media print {
     @page {size:A4 portrait;margin:10mm}
     body * {visibility:hidden!important}

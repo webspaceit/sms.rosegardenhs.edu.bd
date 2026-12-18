@@ -1140,6 +1140,59 @@
     loadPage(target.href, { method, body: formData, scroll: false });
   });
 
+  function cardPaletteState(root) {
+    const values = root.querySelector('[data-palette-values]');
+    const select = root.querySelector('[data-palette-template]');
+    if (!values || !select) return null;
+    return {
+      values, select,
+      palettes: JSON.parse(values.value || '{}'),
+      base: JSON.parse(root.dataset.baseColors || '{}'),
+    };
+  }
+
+  function showCardPalette(root) {
+    const state = cardPaletteState(root);
+    if (!state) return;
+    const uploaded = state.select.value === '21';
+    root.querySelectorAll('[data-palette-controls], [data-palette-reset]').forEach((element) => {
+      element.style.display = uploaded ? 'none' : '';
+    });
+    const colors = { ...state.base[state.select.value], ...(state.palettes[state.select.value] || {}) };
+    root.querySelectorAll('[data-palette-color]').forEach((input) => {
+      input.value = colors[input.dataset.paletteColor];
+    });
+  }
+
+  document.addEventListener('change', (event) => {
+    if (!event.target.matches('[data-palette-template]')) return;
+    showCardPalette(event.target.closest('[data-card-palette]'));
+  });
+
+  document.addEventListener('input', (event) => {
+    if (!event.target.matches('[data-palette-color]')) return;
+    const root = event.target.closest('[data-card-palette]');
+    const state = cardPaletteState(root);
+    if (!state) return;
+    const colors = { ...state.base[state.select.value] };
+    root.querySelectorAll('[data-palette-color]').forEach((input) => {
+      colors[input.dataset.paletteColor] = input.value;
+    });
+    state.palettes[state.select.value] = colors;
+    state.values.value = JSON.stringify(state.palettes);
+  });
+
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-palette-reset]');
+    if (!button) return;
+    const root = button.closest('[data-card-palette]');
+    const state = cardPaletteState(root);
+    if (!state) return;
+    delete state.palettes[state.select.value];
+    state.values.value = JSON.stringify(state.palettes);
+    showCardPalette(root);
+  });
+
   window.addEventListener('popstate', (event) => {
     loadPage(window.location.href, { push: false, scroll: false }).then(() => {
       window.scrollTo(0, Number(event.state?.scrollY || 0));

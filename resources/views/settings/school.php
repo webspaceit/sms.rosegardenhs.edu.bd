@@ -26,7 +26,46 @@ use App\Core\View;
 
                 <div class="mt-5 grid gap-5 sm:grid-cols-2">
                     <?php foreach ($group['fields'] as $key => $field): ?>
-                        <?php if (($field['type'] ?? 'text') === 'file'): ?>
+                        <?php if (($field['type'] ?? 'text') === 'card_palette'): ?>
+                            <?php
+                            $paletteTemplate = $paletteTemplate ?? 1;
+                            $overrides = \App\Core\IdCardDesign::colorOverrides((string) ($values[$key] ?? ''));
+                            foreach (array_keys($overrides) as $number) {
+                                $overrides[$number] = \App\Core\IdCardDesign::colorsFor($number, $values);
+                            }
+                            $baseColors = [];
+                            foreach (\App\Core\IdCardDesign::templates() as $number => $name) {
+                                $baseColors[$number] = \App\Core\IdCardDesign::templateDefaults($number, $values);
+                            }
+                            $templateBase = $baseColors[$paletteTemplate];
+                            $activeColors = array_replace($templateBase, $overrides[$paletteTemplate] ?? []);
+                            ?>
+                            <div class="sm:col-span-2 grid gap-3" data-card-palette data-base-colors="<?= View::escape(json_encode($baseColors, JSON_THROW_ON_ERROR)) ?>">
+                                <label class="text-sm text-slate-300" for="card-palette-template">Card template</label>
+                                <select id="card-palette-template" name="id_card_design_template" data-palette-template class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm text-white">
+                                    <?php foreach (\App\Core\IdCardDesign::templates() as $number => $name): ?>
+                                        <?php if ($number === 21 && empty($values['id_card_custom_background'])) continue; ?>
+                                        <option value="<?= $number ?>"<?= $number === $paletteTemplate ? ' selected' : '' ?>><?= sprintf('%02d', $number) ?> · <?= View::escape($name) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <input type="hidden" name="<?= View::escape($key) ?>" data-palette-values value="<?= View::escape(json_encode((object) $overrides, JSON_THROW_ON_ERROR)) ?>">
+                                <div data-palette-controls class="grid gap-4 sm:grid-cols-2"<?= $paletteTemplate === 21 ? ' style="display:none"' : '' ?>>
+                                    <?php foreach ([
+                                        'primary' => 'Primary color', 'accent' => 'Accent color', 'text' => 'Details text color',
+                                        'id_badge' => 'Student ID badge', 'student_name' => 'Student name',
+                                        'card_title' => 'Student ID Card badge', 'seal' => 'Seal icon', 'footer' => 'Footer background',
+                                        'decoration' => 'Decorative pattern and border', 'paper' => 'Card background',
+                                    ] as $color => $label): ?>
+                                        <label class="grid gap-1 text-sm text-slate-300">
+                                            <?= View::escape($label) ?>
+                                            <input type="color" data-palette-color="<?= $color ?>" value="<?= View::escape($activeColors[$color]) ?>" class="h-11 w-full cursor-pointer rounded-lg border border-green-800/80 bg-[#062f2d] p-1.5">
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                                <button type="button" data-palette-reset class="justify-self-start rounded-lg border border-green-800 px-3 py-2 text-sm"<?= $paletteTemplate === 21 ? ' style="display:none"' : '' ?>>Reset this template’s colors</button>
+                                <p class="text-xs text-slate-400">The selected template applies to this campus after saving. Colors are saved separately for each template. Uploaded backgrounds retain their original colors.</p>
+                            </div>
+                        <?php elseif (($field['type'] ?? 'text') === 'file'): ?>
                             <?php $existingSettingFile = (string) ($values[$key] ?? ''); ?>
                             <div data-setting-file-control data-current-src="<?= View::escape($existingSettingFile !== '' ? Url::to('/uploads/file?path=' . rawurlencode($existingSettingFile)) : '') ?>">
                                 <label for="setting-<?= View::escape($key) ?>" class="mb-1.5 block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>

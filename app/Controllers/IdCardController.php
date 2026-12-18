@@ -65,12 +65,11 @@ final class IdCardController
         foreach (Database::read()->query("SELECT `key`, value FROM school_settings WHERE branch_id=" . BranchContext::id())->fetchAll() as $setting) {
             $schoolSettings[(string) $setting['key']] = (string) ($setting['value'] ?? '');
         }
-        $savedTemplate = (int) ($schoolSettings[IdCardDesign::key($branchId, $yearId)] ?? 1);
+        $savedTemplate = (int) ($schoolSettings['id_card_design_template'] ?? $schoolSettings[IdCardDesign::key($branchId, $yearId)] ?? 1);
         if (!IdCardDesign::valid($savedTemplate)) $savedTemplate = 1;
         $hasCustomTemplate = trim((string) ($schoolSettings['id_card_custom_background'] ?? '')) !== '';
         if ($savedTemplate === 21 && !$hasCustomTemplate) $savedTemplate = 1;
-        $template = (int) $request->input('template', $savedTemplate);
-        if (!IdCardDesign::valid($template) || ($template === 21 && !$hasCustomTemplate)) $template = $savedTemplate;
+        $template = $savedTemplate;
         $templates = IdCardDesign::templates();
         if (!$hasCustomTemplate) unset($templates[21]);
         $campusName = '';
