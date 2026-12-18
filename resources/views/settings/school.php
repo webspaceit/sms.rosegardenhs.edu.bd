@@ -20,6 +20,9 @@ use App\Core\View;
             <section class="rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-5 sm:p-6 <?= !empty($wideLayout) && (count($groups) === 1 || in_array($groupKey, ['print_signatures', 'sidebar'], true)) ? 'lg:col-span-2' : '' ?>">
                 <h2 class="font-semibold"><?= View::escape($group['title']) ?></h2>
                 <p class="mt-1 text-sm text-slate-500"><?= View::escape($group['hint']) ?></p>
+                <?php if (!empty($group['actionUrl']) && !empty($group['actionLabel'])): ?>
+                    <a href="<?= Url::to((string) $group['actionUrl']) ?>" class="mt-3 inline-flex rounded-lg border border-emerald-300/30 bg-emerald-400/10 px-3 py-2 text-sm font-semibold text-emerald-100"><?= View::escape($group['actionLabel']) ?></a>
+                <?php endif; ?>
 
                 <div class="mt-5 grid gap-5 sm:grid-cols-2">
                     <?php foreach ($group['fields'] as $key => $field): ?>

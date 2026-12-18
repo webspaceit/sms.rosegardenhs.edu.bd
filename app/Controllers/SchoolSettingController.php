@@ -121,6 +121,8 @@ final class SchoolSettingController
             'id_cards' => [
                 'title' => 'ID card design',
                 'hint' => 'Customize the student ID card logo and printed colors for this campus.',
+                'actionUrl' => '/id-cards',
+                'actionLabel' => 'Choose from 20 ID card templates',
                 'fields' => [
                     'id_card_logo' => ['label' => 'ID card logo', 'type' => 'file', 'max' => 2097152, 'directory' => 'id-card-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'JPG, PNG, or WebP · maximum 2 MB. The school logo is used if no ID card logo is uploaded.', 'removeLabel' => 'Remove ID card logo'],
                     'id_card_primary_color' => ['label' => 'Primary color', 'type' => 'color', 'default' => '#285b36'],

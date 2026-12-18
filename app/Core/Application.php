@@ -311,6 +311,7 @@ final class Application
         $this->crud($router, new Crud(ExamSuggestion::module()), '/exam-suggestions');
         $this->crud($router, new Crud(ExamAttendance::module()), '/exam-attendances');
         $router->get('/id-cards', [$idCards, 'index']);
+        $router->post('/id-cards/template', [$idCards, 'saveTemplate']);
         $router->get('/marks', [$bulkMarks, 'index']);
         $router->post('/marks/save', [$bulkMarks, 'store']);
         $router->get('/marks/sheet', [$bulkMarks, 'sheet']);
