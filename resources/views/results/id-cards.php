@@ -27,7 +27,7 @@ $onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#172
     #student-id-cards .card-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
     #student-id-cards .card-heading{position:absolute;top:2%;left:4%;right:4%;text-align:center;color:#fff!important}
     #student-id-cards .card-heading *{color:var(--card-on-primary)!important}
-    #student-id-cards .card-logo{display:block;width:18%;max-width:48px;aspect-ratio:1;object-fit:contain;margin:0 auto 2%;border-radius:0}
+    #student-id-cards .card-logo{display:block;width:18%;max-width:48px;height:auto;object-fit:contain;margin:0 auto 2%;border-radius:0;box-sizing:border-box;padding:2px;overflow:visible}
     #student-id-cards .card-school{font-size:5.1cqw;font-weight:800;line-height:1.15;text-transform:uppercase}
     #student-id-cards .card-campus{font-size:5cqw;font-weight:700;line-height:1.2;margin-top:1%}
     #student-id-cards .card-photo{position:absolute;top:24%;left:35%;width:30%;height:auto;aspect-ratio:1;border:1.5px solid var(--card-primary);outline:2px solid #fff;border-radius:17%;background:#e9edf1!important;object-fit:cover;display:grid;place-items:center;color:var(--card-ink)!important;font-size:9cqw;font-weight:700}
@@ -47,7 +47,8 @@ $onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#172
     #student-id-cards [data-layout="1"] .card-id{top:46%}
     #student-id-cards [data-layout="2"] .card-photo{top:26%}
     #student-id-cards [data-layout="2"] .card-id{top:47%}
-    #student-id-cards [data-layout="2"] .card-heading{top:3.5%}
+    #student-id-cards [data-layout="2"] .card-heading{top:5%}
+    #student-id-cards [data-layout="2"] .card-logo{width:16%;max-width:44px}
     #student-id-cards [data-layout="3"] .card-photo,
     #student-id-cards [data-layout="4"] .card-photo{top:26%;left:17%;width:27%}
     #student-id-cards [data-layout="3"] .card-name,
