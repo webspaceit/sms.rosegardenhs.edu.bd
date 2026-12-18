@@ -9,9 +9,40 @@
 use App\Core\Url;
 use App\Core\View;
 $schoolName = trim((string) ($schoolSettings['school_name'] ?? '')) ?: 'WSIT School';
+$logoPath = trim((string) ($schoolSettings['id_card_logo'] ?? ''));
+if ($logoPath === '') {
+    $logoPath = trim((string) ($schoolSettings['school_logo'] ?? ''));
+}
+$logoUrl = $logoPath !== '' ? Url::to('/uploads/file?path=' . rawurlencode($logoPath)) : Url::to('/favicon.png');
+$signaturePath = trim((string) ($schoolSettings['principal_signature'] ?? ''));
+$cardColor = static fn (string $key, string $default): string => preg_match('/^#[0-9a-f]{6}$/i', (string) ($schoolSettings[$key] ?? '')) ? (string) $schoolSettings[$key] : $default;
+$primary = $cardColor('id_card_primary_color', '#285b36');
+$accent = $cardColor('id_card_accent_color', '#163c24');
+$ink = $cardColor('id_card_text_color', '#17251c');
+$rgb = array_map('hexdec', str_split(substr($primary, 1), 2));
+$onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#17251c' : '#ffffff';
 ?>
 <style>
-    .student-id-card{width:100%;max-width:280px;aspect-ratio:2.125 / 3.375;margin-inline:auto;display:flex;flex-direction:column}
+    #student-id-cards .student-id-card{position:relative;container-type:inline-size;width:100%;max-width:280px;aspect-ratio:2 / 3;margin-inline:auto;overflow:hidden;background:#fff!important;border:1px solid #cbd5d1;border-radius:5px;box-shadow:0 8px 22px #0003;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    #student-id-cards .card-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    #student-id-cards .card-heading{position:absolute;top:2%;left:4%;right:4%;text-align:center;color:#fff!important}
+    #student-id-cards .card-heading *{color:var(--card-on-primary)!important}
+    #student-id-cards .card-logo{display:block;width:18%;max-width:48px;aspect-ratio:1;object-fit:contain;margin:0 auto 2%;border-radius:50%}
+    #student-id-cards .card-school{font-size:5.1cqw;font-weight:800;line-height:1.15;text-transform:uppercase}
+    #student-id-cards .card-campus{font-size:5cqw;font-weight:700;line-height:1.2;margin-top:1%}
+    #student-id-cards .card-photo{position:absolute;top:24%;left:35%;width:30%;height:auto;aspect-ratio:1;border:1.5px solid var(--card-primary);outline:2px solid #fff;border-radius:17%;background:#e9edf1!important;object-fit:cover;display:grid;place-items:center;color:var(--card-ink)!important;font-size:9cqw;font-weight:700}
+    #student-id-cards .card-id{position:absolute;top:47%;left:30%;width:40%;text-align:center;background:var(--card-primary)!important;color:var(--card-on-primary)!important;border:1px solid var(--card-accent);border-radius:20px;font-size:3cqw;font-weight:700;line-height:1.5}
+    #student-id-cards .card-name{position:absolute;top:52%;left:5%;width:90%;text-align:center;color:var(--card-primary)!important;font-size:6cqw;font-weight:800;line-height:1.15}
+    #student-id-cards .card-details{position:absolute;top:58%;left:9%;right:7%;margin:0;color:var(--card-ink)!important;font-size:4.1cqw;line-height:1.55;font-weight:600}
+    #student-id-cards .card-details div{display:grid;grid-template-columns:30% 4% 1fr;gap:1%}
+    #student-id-cards .card-details *{color:var(--card-ink)!important}
+    #student-id-cards .card-type{position:absolute;top:82%;width:100%;text-align:center;color:var(--card-primary)!important;font-size:5.5cqw;font-weight:800}
+    #student-id-cards .card-signatures{position:absolute;top:88%;left:5%;right:5%;display:grid;grid-template-columns:1fr 1fr;gap:16%;align-items:end;text-align:center;color:var(--card-ink)!important;font-size:3.2cqw;font-weight:700}
+    #student-id-cards .card-signatures img{height:5cqw;width:100%;object-fit:contain}
+    #student-id-cards .card-signatures span{color:var(--card-ink)!important}
+    #student-id-cards .card-footer{position:absolute;bottom:0;left:0;right:0;height:5%;display:flex;justify-content:space-around;align-items:center;color:var(--card-on-primary)!important;background:var(--card-primary)!important;font-size:3.5cqw;font-weight:700}
+    #student-id-cards .card-footer span{color:var(--card-on-primary)!important}
+    #student-id-cards .card-seal{position:absolute;bottom:.5%;left:44%;width:12%;height:auto;z-index:2;pointer-events:none}
     @media print{
         @page{size:A4 portrait;margin:10mm}
         body *{visibility:hidden!important}
@@ -19,7 +50,7 @@ $schoolName = trim((string) ($schoolSettings['school_name'] ?? '')) ?: 'WSIT Sch
         #student-id-cards{position:absolute;inset:0;width:100%;margin:0;padding:0;background:#fff}
         .id-card-screen-controls{display:none!important}
         .student-id-card-grid{display:grid!important;grid-template-columns:repeat(3,2.125in)!important;justify-content:center;gap:5mm!important;margin:0!important}
-        .student-id-card{width:2.125in!important;height:3.375in!important;max-width:none!important;aspect-ratio:auto!important;break-inside:avoid;page-break-inside:avoid;box-shadow:none!important;border:1px solid #94a3b8!important}
+        #student-id-cards .student-id-card{width:2.125in!important;height:3.1875in!important;max-width:none!important;aspect-ratio:auto!important;break-inside:avoid;page-break-inside:avoid;box-shadow:none!important;border:1px solid #94a3b8!important}
     }
 </style>
 <div id="student-id-cards">
@@ -59,29 +90,48 @@ $schoolName = trim((string) ($schoolSettings['school_name'] ?? '')) ?: 'WSIT Sch
     <?php if ($students === []): ?>
         <p class="rounded-2xl border border-dashed border-slate-700 p-10 text-center text-sm text-slate-500 sm:col-span-2 xl:col-span-3">Choose a class to print its identity cards.</p>
     <?php else: foreach ($students as $student): ?>
-        <article class="student-id-card overflow-hidden rounded-2xl border border-slate-800 bg-white pb-1 text-slate-900 shadow-xl">
-            <header class="flex h-16 shrink-0 items-center gap-2.5 bg-gradient-to-r from-emerald-800 to-teal-600 px-3 text-white">
-                <img src="<?= Url::to('/favicon.png') ?>" alt="" class="h-10 w-10 shrink-0 rounded-full border border-white/40 object-cover">
-                <div class="min-w-0"><p class="truncate text-xs font-bold leading-tight"><?= View::escape($schoolName) ?></p><p class="mt-1 text-[8px] font-semibold uppercase tracking-[.18em] text-emerald-50/80">Student identity card</p></div>
+        <article class="student-id-card" style="--card-primary:<?= $primary ?>;--card-accent:<?= $accent ?>;--card-ink:<?= $ink ?>;--card-on-primary:<?= $onPrimary ?>">
+            <svg class="card-art" viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 0H200V72Q100 153 0 72Z" fill="<?= $accent ?>"/>
+                <path d="M0 0H200V69Q100 148 0 69Z" fill="<?= $primary ?>"/>
+                <path d="M0 154H11V167H0ZM189 154H200V167H189ZM0 172H11V240H0ZM189 172H200V240H189Z" fill="<?= $primary ?>"/>
+            </svg>
+            <header class="card-heading">
+                <img class="card-logo" src="<?= View::escape($logoUrl) ?>" alt="">
+                <div class="card-school"><?= View::escape($schoolName) ?></div>
+                <div class="card-campus"><?= View::escape($campusName ?: 'Main Campus') ?></div>
             </header>
-            <div class="flex flex-1 flex-col items-center px-4 pb-3 pt-3">
-                <?php if (!empty($student['photo'])): ?>
-                    <img src="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $student['photo'])) ?>" alt="<?= View::escape((string) $student['name']) ?>" class="h-[4.5rem] w-[4.5rem] shrink-0 rounded-xl border-2 border-emerald-100 object-cover">
-                <?php else: ?>
-                    <span class="grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-xl border-2 border-emerald-100 bg-slate-100 text-2xl font-bold text-slate-500"><?= View::escape(strtoupper(substr((string) $student['name'], 0, 1))) ?></span>
-                <?php endif; ?>
-                <p class="mt-2 text-center text-sm font-bold leading-tight"><?= View::escape((string) $student['name']) ?></p>
-                <p class="mt-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-emerald-800"><?= View::escape((string) $student['student_id']) ?></p>
-                <dl class="mt-3 w-full space-y-2 text-[10px] text-slate-600">
-                    <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-1.5"><dt>Class / Section</dt><dd class="break-words text-right font-semibold text-slate-900"><?= View::escape((string) $student['class_name']) ?> · <?= View::escape((string) $student['section_name']) ?></dd></div>
-                    <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-1.5"><dt>Roll number</dt><dd class="text-right font-semibold text-slate-900"><?= (int) $student['roll_no'] ?></dd></div>
-                    <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-1.5"><dt>Academic year</dt><dd class="text-right font-semibold text-slate-900"><?= View::escape((string) ($student['academic_year'] ?? '—')) ?></dd></div>
-                    <?php if ((string) ($student['guardian_phone'] ?? '') !== ''): ?>
-                        <div class="flex items-start justify-between gap-2"><dt>Guardian phone</dt><dd class="break-all text-right font-semibold text-slate-900"><?= View::escape((string) $student['guardian_phone']) ?></dd></div>
-                    <?php endif; ?>
-                </dl>
-                <div class="mt-auto w-full border-t border-slate-200 pt-2 text-center text-[8px] font-semibold uppercase tracking-[.18em] text-teal-700"><?= View::escape($schoolName) ?></div>
+            <?php if (!empty($student['photo'])): ?>
+                <img class="card-photo" src="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $student['photo'])) ?>" alt="<?= View::escape((string) $student['name']) ?>">
+            <?php else: ?>
+                <span class="card-photo"><?= View::escape(strtoupper(substr((string) $student['name'], 0, 1))) ?></span>
+            <?php endif; ?>
+            <div class="card-id"><?= View::escape((string) $student['student_id']) ?></div>
+            <div class="card-name"><?= View::escape((string) $student['name']) ?></div>
+            <dl class="card-details">
+                <?php foreach ([
+                    'Class' => $student['class_name'] ?? '',
+                    'Section' => $student['section_name'] ?? '',
+                    'Shift' => $student['shift'] ?? '',
+                    'Roll' => $student['roll_no'] ?? '',
+                    'Blood' => $student['blood_group'] ?? '',
+                    'Mobile' => $student['mobile_number'] ?: ($student['guardian_phone'] ?? ''),
+                ] as $label => $value): ?>
+                    <div><dt><?= View::escape($label) ?></dt><span>:</span><dd><?= View::escape(trim((string) $value) !== '' ? (string) $value : '—') ?></dd></div>
+                <?php endforeach; ?>
+            </dl>
+            <div class="card-type">Student ID Card</div>
+            <div class="card-signatures">
+                <div><span><?= preg_match('/^\d{4}$/', (string) ($student['academic_year'] ?? '')) ? '31 December, ' . View::escape((string) $student['academic_year']) : View::escape((string) ($student['academic_year'] ?? '—')) ?></span></div>
+                <div><?php if ($signaturePath !== ''): ?><img src="<?= Url::to('/uploads/file?path=' . rawurlencode($signaturePath)) ?>" alt="Principal signature"><?php else: ?><span>Authorized</span><?php endif; ?></div>
             </div>
+            <div class="card-footer"><span>Validity Year</span><span>Verified By</span></div>
+            <svg class="card-seal" viewBox="0 0 48 52" aria-hidden="true">
+                <path d="M13 29 7 48l10-5 5 7 5-18M35 29l6 19-10-5-5 7-5-18" fill="<?= $primary ?>" stroke="<?= $onPrimary ?>" stroke-width="1.3" stroke-linejoin="round"/>
+                <circle cx="24" cy="22" r="20" fill="<?= $primary ?>" stroke="<?= $onPrimary ?>" stroke-width="1.5"/>
+                <circle cx="24" cy="22" r="14.5" fill="none" stroke="<?= $onPrimary ?>" stroke-width="1.3"/>
+                <path d="m17 22 5 5 10-11" fill="none" stroke="<?= $onPrimary ?>" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
         </article>
     <?php endforeach; endif; ?>
     </div>

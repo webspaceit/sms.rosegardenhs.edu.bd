@@ -395,7 +395,7 @@
 
   const enhanceImageUpload = (input) => {
     if (!(input instanceof HTMLInputElement) || input.type !== 'file' || input.dataset.imageUploadEnhanced === 'true') return;
-    if (input.dataset.imagePreview || input.dataset.settingFileInput || input.dataset.mediaTriggerTarget) return;
+    if (input.dataset.imagePreview || input.hasAttribute('data-setting-file-input') || input.dataset.mediaTriggerTarget) return;
     if (!/(?:image\/|\.jpe?g|\.png|\.webp|\.gif|\.bmp|\.svg)/i.test(input.accept || '')) return;
     const field = input.closest('label') || input.parentElement;
     if (!field) return;

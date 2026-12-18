@@ -23,7 +23,7 @@ final class IdCardController
         $classId = (int) $request->input('class_id', 0);
         $sectionId = (int) $request->input('section_id', 0);
 
-        $sql = 'SELECT s.id, s.name, s.student_id, s.roll_no, s.photo, ay.name AS academic_year,'
+        $sql = 'SELECT s.id, s.name, s.student_id, s.roll_no, s.photo, s.shift, s.blood_group, s.mobile_number, ay.name AS academic_year,'
             . ' c.name AS class_name, sec.name AS section_name, g.phone AS guardian_phone'
             . ' FROM students s JOIN classes c ON c.id = s.class_id AND c.branch_id=s.branch_id JOIN sections sec ON sec.id = s.section_id AND sec.branch_id=s.branch_id'
             . ' LEFT JOIN academic_years ay ON ay.id=s.academic_year_id AND ay.branch_id=s.branch_id'
@@ -44,6 +44,13 @@ final class IdCardController
         foreach (Database::read()->query("SELECT `key`, value FROM school_settings WHERE branch_id=" . BranchContext::id())->fetchAll() as $setting) {
             $schoolSettings[(string) $setting['key']] = (string) ($setting['value'] ?? '');
         }
+        $campusName = '';
+        foreach (BranchContext::activeBranches() as $branch) {
+            if ((int) $branch['id'] === BranchContext::id()) {
+                $campusName = (string) $branch['name'];
+                break;
+            }
+        }
 
         View::render('results/id-cards', [
             'title' => 'ID cards',
@@ -54,6 +61,7 @@ final class IdCardController
             'sectionId' => $sectionId,
             'students' => $statement->fetchAll(),
             'schoolSettings' => $schoolSettings,
+            'campusName' => $campusName,
         ]);
     }
 }

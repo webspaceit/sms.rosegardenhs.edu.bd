@@ -88,7 +88,7 @@ final class SchoolSettingController
                 ],
             ],
             'display' => [
-                'title' => 'Display preferences',
+                'title' => 'Dashboard colors',
                 'hint' => 'Customize the dashboard colors for this campus.',
                 'fields' => [
                     'dashboard_color_scheme' => [
@@ -118,6 +118,16 @@ final class SchoolSettingController
                     'dashboard_button_color' => ['label' => 'Buttons', 'type' => 'color', 'default' => '#062f2d'],
                 ],
             ],
+            'id_cards' => [
+                'title' => 'ID card design',
+                'hint' => 'Customize the student ID card logo and printed colors for this campus.',
+                'fields' => [
+                    'id_card_logo' => ['label' => 'ID card logo', 'type' => 'file', 'max' => 2097152, 'directory' => 'id-card-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'JPG, PNG, or WebP · maximum 2 MB. The school logo is used if no ID card logo is uploaded.', 'removeLabel' => 'Remove ID card logo'],
+                    'id_card_primary_color' => ['label' => 'Primary color', 'type' => 'color', 'default' => '#285b36'],
+                    'id_card_accent_color' => ['label' => 'Accent color', 'type' => 'color', 'default' => '#163c24'],
+                    'id_card_text_color' => ['label' => 'Text color', 'type' => 'color', 'default' => '#17251c'],
+                ],
+            ],
             'print_signatures' => [
                 'title' => 'Print signatures',
                 'hint' => 'Head teacher signature is linked to the signature uploaded on the teacher record designated as Head Teacher.',
@@ -141,7 +151,7 @@ final class SchoolSettingController
     public function index(Request $request): void
     {
         $groups = self::groups();
-        unset($groups['identity'], $groups['contact'], $groups['display'], $groups['print_signatures']);
+        unset($groups['identity'], $groups['contact'], $groups['display'], $groups['id_cards'], $groups['print_signatures']);
         $this->renderSettings($groups, 'School Settings', 'Academic defaults and admission form settings.', '/settings/school', true);
     }
 
@@ -157,7 +167,8 @@ final class SchoolSettingController
 
     public function display(Request $request): void
     {
-        $this->renderSettings(['display' => self::groups()['display']], 'Display Preferences', 'Customize the dashboard colors for this campus.', '/settings/display', true);
+        $groups = self::groups();
+        $this->renderSettings(['display' => $groups['display'], 'id_cards' => $groups['id_cards']], 'Display Preferences', 'Customize dashboard and ID card colors for this campus.', '/settings/display', true);
     }
 
     private function renderSettings(array $groups, string $title, string $description, string $formAction, bool $wideLayout = false): void
@@ -186,7 +197,7 @@ final class SchoolSettingController
 
     public function updateDisplay(Request $request): void
     {
-        $this->save($request, ['display'], '/settings/display');
+        $this->save($request, ['display', 'id_cards'], '/settings/display');
     }
 
     public function restoreDisplayColor(Request $request): void
@@ -201,7 +212,8 @@ final class SchoolSettingController
         }
 
         $key = trim((string) $request->input('color_setting', ''));
-        $field = self::groups()['display']['fields'][$key] ?? null;
+        $groups = self::groups();
+        $field = $groups['display']['fields'][$key] ?? $groups['id_cards']['fields'][$key] ?? null;
         if (!is_array($field) || ($field['type'] ?? '') !== 'color') {
             Toast::flash('That color setting cannot be reset.', 'error');
             header('Location: ' . Url::to($redirect));
