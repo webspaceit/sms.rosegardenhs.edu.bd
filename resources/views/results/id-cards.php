@@ -32,8 +32,8 @@ $onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#172
     #student-id-cards .card-campus{font-size:5cqw;font-weight:700;line-height:1.2;margin-top:1%}
     #student-id-cards .card-photo{position:absolute;top:24%;left:35%;width:30%;height:auto;aspect-ratio:1;border:1.5px solid var(--card-primary);outline:2px solid #fff;border-radius:17%;background:#e9edf1!important;object-fit:cover;display:grid;place-items:center;color:var(--card-ink)!important;font-size:9cqw;font-weight:700}
     #student-id-cards .card-id{position:absolute;top:45.5%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:0 .8em;text-align:center;overflow-wrap:anywhere;background:var(--card-primary)!important;color:var(--card-on-primary)!important;border:1px solid var(--card-accent);border-radius:20px;font-size:4cqw;font-weight:700;line-height:1.3}
-    #student-id-cards .card-name{position:absolute;top:50%;left:5%;width:90%;text-align:center;color:var(--card-primary)!important;font-size:6cqw;font-weight:800;line-height:1.15}
-    #student-id-cards .card-details{position:absolute;top:56.5%;left:9%;right:7%;margin:0;color:var(--card-ink)!important;font-size:4.1cqw;line-height:1.25;font-weight:600}
+    #student-id-cards .card-name{position:absolute;top:51.5%;left:5%;width:90%;text-align:center;color:var(--card-primary)!important;font-size:6cqw;font-weight:800;line-height:1.15}
+    #student-id-cards .card-details{position:absolute;top:58%;left:9%;right:7%;margin:0;color:var(--card-ink)!important;font-size:4.1cqw;line-height:1.25;font-weight:600}
     #student-id-cards .card-details div{display:grid;grid-template-columns:30% 4% 1fr;gap:1%}
     #student-id-cards .card-details *{color:var(--card-ink)!important}
     #student-id-cards .card-type{position:absolute;top:80%;left:50%;transform:translateX(-50%);width:max-content;max-width:85%;padding:.25em 1em;border-radius:999px;text-align:center;background:var(--card-primary)!important;color:var(--card-on-primary)!important;font-size:4.5cqw;font-weight:800;line-height:1.2;letter-spacing:.06em;text-transform:uppercase}
