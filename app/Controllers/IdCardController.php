@@ -27,6 +27,8 @@ final class IdCardController
 
         $classId = (int) $request->input('class_id', 0);
         $sectionId = (int) $request->input('section_id', 0);
+        $shift = (string) $request->input('shift', '');
+        if (!in_array($shift, ['', 'Morning', 'Day'], true)) $shift = '';
         $branchId = BranchContext::id();
         $years = AcademicYearContext::years();
         $yearId = (int) $request->input('academic_year_id', AcademicYearContext::selected()['id'] ?? 0);
@@ -51,6 +53,10 @@ final class IdCardController
             $sql .= ' AND s.section_id = :section_id';
             $bindings['section_id'] = $sectionId;
         }
+        if ($shift !== '') {
+            $sql .= ' AND s.shift = :shift';
+            $bindings['shift'] = $shift;
+        }
         $sql .= ' ORDER BY s.roll_no ASC';
 
         $statement = Database::connection()->prepare($sql);
@@ -61,8 +67,12 @@ final class IdCardController
         }
         $savedTemplate = (int) ($schoolSettings[IdCardDesign::key($branchId, $yearId)] ?? 1);
         if (!IdCardDesign::valid($savedTemplate)) $savedTemplate = 1;
+        $hasCustomTemplate = trim((string) ($schoolSettings['id_card_custom_background'] ?? '')) !== '';
+        if ($savedTemplate === 21 && !$hasCustomTemplate) $savedTemplate = 1;
         $template = (int) $request->input('template', $savedTemplate);
-        if (!IdCardDesign::valid($template)) $template = $savedTemplate;
+        if (!IdCardDesign::valid($template) || ($template === 21 && !$hasCustomTemplate)) $template = $savedTemplate;
+        $templates = IdCardDesign::templates();
+        if (!$hasCustomTemplate) unset($templates[21]);
         $campusName = '';
         foreach (BranchContext::activeBranches() as $branch) {
             if ((int) $branch['id'] === BranchContext::id()) {
@@ -78,12 +88,15 @@ final class IdCardController
             'sections' => Catalogue::sections(),
             'classId' => $classId,
             'sectionId' => $sectionId,
+            'shift' => $shift,
             'students' => $statement->fetchAll(),
             'schoolSettings' => $schoolSettings,
             'campusName' => $campusName,
             'years' => $years,
             'yearId' => $yearId,
-            'templates' => IdCardDesign::templates(),
+            'templates' => $templates,
+            'hasCustomTemplate' => $hasCustomTemplate,
+            'customLayout' => IdCardDesign::customLayout($schoolSettings[IdCardDesign::customKey($branchId)] ?? null),
             'template' => $template,
             'savedTemplate' => $savedTemplate,
             'canSaveTemplate' => Guard::isStaff(),
@@ -103,6 +116,11 @@ final class IdCardController
             exit;
         }
         $branchId = BranchContext::id();
+        if ($template === 21 && !$this->customBackground($branchId)) {
+            Toast::flash('Upload a custom ID card template first.', 'error');
+            header('Location: ' . Url::to('/settings/display'));
+            exit;
+        }
         $key = IdCardDesign::key($branchId, $yearId);
         $statement = Database::connection()->prepare(
             'INSERT INTO school_settings (`key`, value, branch_id) VALUES (:key, :value, :branch)'
@@ -114,8 +132,66 @@ final class IdCardController
             'academic_year_id' => $yearId,
             'class_id' => max(0, (int) $request->input('class_id', 0)),
             'section_id' => max(0, (int) $request->input('section_id', 0)),
+            'shift' => in_array($request->input('shift', ''), ['Morning', 'Day'], true) ? $request->input('shift') : '',
         ]);
         header('Location: ' . Url::to('/id-cards?' . $query));
+        exit;
+    }
+
+    private function customBackground(int $branchId): string
+    {
+        $statement = Database::connection()->prepare('SELECT value FROM school_settings WHERE branch_id=:branch AND `key`=:key LIMIT 1');
+        $statement->execute(['branch' => $branchId, 'key' => 'id_card_custom_background']);
+        return trim((string) ($statement->fetchColumn() ?: ''));
+    }
+
+    public function customLayout(Request $request): void
+    {
+        Guard::requireAdmin();
+        $branchId = BranchContext::id();
+        $background = $this->customBackground($branchId);
+        if ($background === '') {
+            Toast::flash('Upload a custom ID card template first.', 'error');
+            header('Location: ' . Url::to('/settings/display'));
+            exit;
+        }
+        $statement = Database::connection()->prepare('SELECT value FROM school_settings WHERE branch_id=:branch AND `key`=:key LIMIT 1');
+        $statement->execute(['branch' => $branchId, 'key' => IdCardDesign::customKey($branchId)]);
+        View::render('results/id-card-editor', [
+            'title' => 'Custom ID card layout',
+            'user' => Auth::user(),
+            'background' => $background,
+            'fields' => IdCardDesign::customFields(),
+            'positions' => IdCardDesign::customLayout((string) ($statement->fetchColumn() ?: '')),
+        ]);
+    }
+
+    public function saveCustomLayout(Request $request): void
+    {
+        Guard::requireAdmin();
+        $branchId = BranchContext::id();
+        if (!Csrf::verify($request) || !$this->customBackground($branchId)) {
+            Toast::flash('Upload a template and refresh the editor before saving.', 'error');
+            header('Location: ' . Url::to('/id-cards/custom-layout'));
+            exit;
+        }
+        $input = $request->input('positions', []);
+        $positions = [];
+        foreach (IdCardDesign::customFields() as $key => $field) {
+            $row = is_array($input[$key] ?? null) ? $input[$key] : [];
+            foreach (['x', 'y', 'w', 'h', 'font'] as $property) {
+                if (isset($row[$property]) && is_numeric($row[$property])) $positions[$key][$property] = (float) $row[$property];
+            }
+            $positions[$key]['visible'] = isset($row['visible']) && $row['visible'] === '1';
+        }
+        $layout = IdCardDesign::customLayout(json_encode($positions, JSON_THROW_ON_ERROR));
+        $statement = Database::connection()->prepare(
+            'INSERT INTO school_settings (`key`, value, branch_id) VALUES (:key, :value, :branch)'
+            . ' ON DUPLICATE KEY UPDATE value=VALUES(value), updated_at=CURRENT_TIMESTAMP'
+        );
+        $statement->execute(['key' => IdCardDesign::customKey($branchId), 'value' => json_encode($layout, JSON_THROW_ON_ERROR), 'branch' => $branchId]);
+        Toast::flash('Custom ID card positions saved.');
+        header('Location: ' . Url::to('/id-cards/custom-layout'));
         exit;
     }
 }

@@ -122,9 +122,10 @@ final class SchoolSettingController
                 'title' => 'ID card design',
                 'hint' => 'Customize the student ID card logo and printed colors for this campus.',
                 'actionUrl' => '/id-cards',
-                'actionLabel' => 'Choose from 20 ID card templates',
+                'actionLabel' => 'Browse ID card templates',
                 'fields' => [
                     'id_card_logo' => ['label' => 'ID card logo', 'type' => 'file', 'max' => 2097152, 'directory' => 'id-card-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'JPG, PNG, or WebP · maximum 2 MB. The school logo is used if no ID card logo is uploaded.', 'removeLabel' => 'Remove ID card logo'],
+                    'id_card_custom_background' => ['label' => 'Custom ID card template', 'type' => 'file', 'max' => 5242880, 'directory' => 'id-card-templates', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'Upload a blank portrait card design, ideally in a 2:3 ratio. JPG, PNG, or WebP · maximum 5 MB. Position the text after saving.', 'removeLabel' => 'Remove custom template'],
                     'id_card_primary_color' => ['label' => 'Primary color', 'type' => 'color', 'default' => '#285b36'],
                     'id_card_accent_color' => ['label' => 'Accent color', 'type' => 'color', 'default' => '#163c24'],
                     'id_card_text_color' => ['label' => 'Text color', 'type' => 'color', 'default' => '#17251c'],

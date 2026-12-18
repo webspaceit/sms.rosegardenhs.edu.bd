@@ -8,6 +8,7 @@
  */
 use App\Core\Url;
 use App\Core\View;
+use App\Core\IdCardDesign;
 $schoolName = trim((string) ($schoolSettings['school_name'] ?? '')) ?: 'WSIT School';
 $logoPath = trim((string) ($schoolSettings['id_card_logo'] ?? ''));
 if ($logoPath === '') {
@@ -19,66 +20,30 @@ $cardColor = static fn (string $key, string $default): string => preg_match('/^#
 $primary = $cardColor('id_card_primary_color', '#285b36');
 $accent = $cardColor('id_card_accent_color', '#163c24');
 $ink = $cardColor('id_card_text_color', '#17251c');
-$rgb = array_map('hexdec', str_split(substr($primary, 1), 2));
-$onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#17251c' : '#ffffff';
-?>
-<style>
-    #student-id-cards .student-id-card{position:relative;container-type:inline-size;width:100%;max-width:280px;aspect-ratio:2 / 3;margin-inline:auto;overflow:hidden;background:#fff!important;border:1px solid #cbd5d1;border-radius:5px;box-shadow:0 8px 22px #0003;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-    #student-id-cards .card-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-    #student-id-cards .card-heading{position:absolute;top:2%;left:4%;right:4%;text-align:center;color:#fff!important}
-    #student-id-cards .card-heading *{color:var(--card-on-primary)!important}
-    #student-id-cards .card-logo{display:block;width:18%;max-width:48px;height:auto;object-fit:contain;margin:0 auto 2%;border-radius:0}
-    #student-id-cards .card-school{font-size:5.1cqw;font-weight:800;line-height:1.15;text-transform:uppercase}
-    #student-id-cards .card-campus{font-size:5cqw;font-weight:700;line-height:1.2;margin-top:1%}
-    #student-id-cards .card-photo{position:absolute;top:24%;left:35%;width:30%;height:auto;aspect-ratio:1;border:1.5px solid var(--card-primary);outline:2px solid #fff;border-radius:17%;background:#e9edf1!important;object-fit:cover;display:grid;place-items:center;color:var(--card-ink)!important;font-size:9cqw;font-weight:700}
-    #student-id-cards .card-id{position:absolute;top:45.5%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:0 .8em;text-align:center;overflow-wrap:anywhere;background:var(--card-primary)!important;color:var(--card-on-primary)!important;border:1px solid var(--card-accent);border-radius:20px;font-size:4cqw;font-weight:700;line-height:1.3}
-    #student-id-cards .card-name{position:absolute;top:51.5%;left:5%;width:90%;text-align:center;color:var(--card-primary)!important;font-size:6cqw;font-weight:800;line-height:1.15}
-    #student-id-cards .card-details{position:absolute;top:58%;left:9%;right:7%;margin:0;color:var(--card-ink)!important;font-size:4.1cqw;line-height:1.25;font-weight:600}
-    #student-id-cards .card-details div{display:grid;grid-template-columns:30% 4% 1fr;gap:1%}
-    #student-id-cards .card-details *{color:var(--card-ink)!important}
-    #student-id-cards .card-type{position:absolute;top:80%;left:50%;transform:translateX(-50%);width:max-content;max-width:85%;padding:.25em 1em;border-radius:999px;text-align:center;background:var(--card-primary)!important;color:var(--card-on-primary)!important;font-size:4.5cqw;font-weight:800;line-height:1.2;letter-spacing:.06em;text-transform:uppercase}
-    #student-id-cards .card-signatures{position:absolute;top:88%;left:0;right:0;display:grid;grid-template-columns:1fr 1fr;align-items:end;text-align:center;color:var(--card-ink)!important;font-size:3.2cqw;font-weight:700}
-    #student-id-cards .card-signatures img{display:block;height:7cqw;width:100%;max-width:none;object-fit:contain;transform:translateY(2cqw) scale(1.4);transform-origin:center bottom}
-    #student-id-cards .card-signatures span{color:var(--card-ink)!important}
-    #student-id-cards .card-footer{position:absolute;bottom:0;left:0;right:0;height:5%;display:grid;grid-template-columns:1fr 1fr;text-align:center;align-items:center;color:var(--card-on-primary)!important;background:var(--card-primary)!important;font-size:3.5cqw;font-weight:700}
-    #student-id-cards .card-footer span{color:var(--card-on-primary)!important}
-    #student-id-cards .card-seal{position:absolute;bottom:.5%;left:44%;width:12%;height:auto;z-index:2;pointer-events:none}
-    #student-id-cards [data-layout="1"] .card-photo{top:25%}
-    #student-id-cards [data-layout="1"] .card-id{top:46%}
-    #student-id-cards [data-layout="2"] .card-photo{top:26%}
-    #student-id-cards [data-layout="2"] .card-id{top:47%}
-    #student-id-cards [data-layout="2"] .card-heading{top:2%}
-    #student-id-cards [data-layout="3"] .card-photo,
-    #student-id-cards [data-layout="4"] .card-photo{top:26%;left:17%;width:27%}
-    #student-id-cards [data-layout="3"] .card-name,
-    #student-id-cards [data-layout="4"] .card-name{top:27%;left:48%;width:46%;text-align:left;font-size:5.2cqw}
-    #student-id-cards [data-layout="3"] .card-id,
-    #student-id-cards [data-layout="4"] .card-id{top:36%;left:48%;width:max-content;max-width:48%;transform:none;font-size:3.5cqw}
-    #student-id-cards [data-layout="3"] .card-details{top:48%;left:18%;right:8%}
-    #student-id-cards [data-layout="4"] .card-photo{left:5%;width:30%}
-    #student-id-cards [data-layout="4"] .card-name,
-    #student-id-cards [data-layout="4"] .card-id{left:40%;max-width:55%}
-    #student-id-cards [data-layout="4"] .card-details{top:46%;left:9%;right:7%}
-    #student-id-cards [data-layout="3"] .card-heading,
-    #student-id-cards [data-layout="4"] .card-heading{top:0;left:0;right:0;min-height:24%;box-sizing:border-box;padding:.7% 4% 1%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:var(--card-primary)!important}
-    #student-id-cards [data-layout="3"] .card-logo,
-    #student-id-cards [data-layout="4"] .card-logo{margin-bottom:1%}
-    #student-id-cards [data-layout="3"] .card-photo,
-    #student-id-cards [data-layout="4"] .card-photo{top:24%}
-    #student-id-cards .card-heading .card-school,
-    #student-id-cards .card-heading .card-campus{max-width:100%;overflow-wrap:anywhere}
-    #student-id-cards [data-layout="3"] .card-type,
-    #student-id-cards [data-layout="4"] .card-type{top:76%}
-    @media print{
-        @page{size:A4 portrait;margin:10mm}
-        body *{visibility:hidden!important}
-        #student-id-cards,#student-id-cards *{visibility:visible!important}
-        #student-id-cards{position:absolute;inset:0;width:100%;margin:0;padding:0;background:#fff}
-        .id-card-screen-controls{display:none!important}
-        .student-id-card-grid{display:grid!important;grid-template-columns:repeat(3,2.125in)!important;justify-content:center;gap:5mm!important;margin:0!important}
-        #student-id-cards .student-id-card{width:2.125in!important;height:3.1875in!important;max-width:none!important;aspect-ratio:auto!important;break-inside:avoid;page-break-inside:avoid;box-shadow:none!important;border:1px solid #94a3b8!important}
+$luminance = static function (string $hex): float {
+    $channels = array_map('hexdec', str_split(substr($hex, 1), 2));
+    $channels = array_map(static function ($value): float {
+        $value /= 255;
+        return $value <= 0.04045 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
+    }, $channels);
+    return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+};
+$primaryLuminance = $luminance($primary);
+$onPrimary = ($primaryLuminance + 0.05) / 0.05 >= 1.05 / ($primaryLuminance + 0.05) ? '#000000' : '#ffffff';
+$readableOnWhite = static function (string $color) use ($luminance): string {
+    while (1.05 / ($luminance($color) + 0.05) < 4.5) {
+        $channels = array_map('hexdec', str_split(substr($color, 1), 2));
+        $color = sprintf('#%02x%02x%02x', ...array_map(static fn ($v) => (int) floor($v * 0.9), $channels));
     }
-</style>
+    return $color;
+};
+$cardInk = $readableOnWhite($ink);
+$cardTitle = $readableOnWhite($primary);
+$textLength = static fn (string $text): int => function_exists('mb_strlen') ? mb_strlen($text, 'UTF-8') : strlen($text);
+$schoolSize = max(3.1, min(5.1, 185 / max(1, $textLength($schoolName))));
+$campusSize = max(3.2, min(4.8, 150 / max(1, $textLength((string) ($campusName ?? '')))));
+?>
+<link rel="stylesheet" href="<?= Url::to('/assets/id-cards.css?v=' . (string) @filemtime(__DIR__ . '/../../../public/assets/id-cards.css')) ?>">
 <div id="student-id-cards">
     <div class="id-card-screen-controls flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -88,13 +53,25 @@ $onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#172
         <button type="button" onclick="window.print()" class="id-card-screen-controls form-action-button">Print ID cards</button>
     </div>
 
-    <form method="get" action="<?= Url::to('/id-cards') ?>" class="id-card-screen-controls mt-7 grid gap-3 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4 sm:grid-cols-2 xl:grid-cols-4">
+    <form method="get" action="<?= Url::to('/id-cards') ?>" class="id-card-screen-controls id-card-filters mt-7 grid gap-3 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4 sm:grid-cols-2">
         <div class="grid gap-2 rounded-xl border border-emerald-300/25 bg-[#062f2d] p-4 sm:col-span-2 xl:col-span-4">
             <label for="id-card-template" class="text-base font-semibold text-white">Card template</label>
-            <p class="text-sm text-slate-300">Choose one of 20 designs, then click Preview cards below.</p>
+            <p class="text-sm text-slate-300">Choose a design, then click Preview cards below.</p>
+            <?php if ($canSaveTemplate): ?>
+                <div class="flex flex-wrap gap-3 text-sm">
+                    <a class="text-emerald-200 underline" href="<?= Url::to('/settings/display') ?>">Upload a custom template</a>
+                    <?php if ($hasCustomTemplate): ?><a class="text-emerald-200 underline" href="<?= Url::to('/id-cards/custom-layout') ?>">Position custom fields</a><?php endif; ?>
+                </div>
+            <?php endif; ?>
             <select id="id-card-template" name="template" class="w-full max-w-xl rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
-                <?php foreach ($templates as $number => $name): ?>
-                    <option value="<?= $number ?>"<?= $template === $number ? ' selected' : '' ?>><?= sprintf('%02d', $number) ?> · <?= View::escape($name) ?></option>
+                <?php foreach (['Classic designs' => [1, 20], 'Uploaded design' => [21, 21], 'Decorative designs' => [22, 29], 'Decorative collection II' => [30, 51]] as $group => [$first, $last]): ?>
+                    <?php $options = array_filter($templates, static fn ($number) => $number >= $first && $number <= $last, ARRAY_FILTER_USE_KEY); ?>
+                    <?php if ($options === []) continue; ?>
+                    <optgroup label="<?= View::escape($group) ?>">
+                    <?php foreach ($options as $number => $name): ?>
+                        <option value="<?= $number ?>"<?= $template === $number ? ' selected' : '' ?>><?= sprintf('%02d', $number) ?> · <?= View::escape($name) ?></option>
+                    <?php endforeach; ?>
+                    </optgroup>
                 <?php endforeach; ?>
             </select>
         </div>
@@ -124,6 +101,15 @@ $onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#172
                 <?php endforeach; ?>
             </select>
         </label>
+        <label class="text-sm">
+            <span class="mb-1.5 block text-slate-300">Shift</span>
+            <select name="shift" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
+                <option value="">All shifts</option>
+                <?php foreach (['Morning', 'Day'] as $option): ?>
+                    <option value="<?= $option ?>"<?= $shift === $option ? ' selected' : '' ?>><?= $option ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
         <div class="flex items-end">
             <button class="w-full rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium hover:border-teal-400">Preview cards</button>
         </div>
@@ -135,6 +121,7 @@ $onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#172
             <input type="hidden" name="template" value="<?= $template ?>">
             <input type="hidden" name="class_id" value="<?= $classId ?>">
             <input type="hidden" name="section_id" value="<?= $sectionId ?>">
+            <input type="hidden" name="shift" value="<?= View::escape($shift) ?>">
             <button class="form-action-button" type="submit">Save template for this year</button>
             <span class="text-sm">Saved design: <?= sprintf('%02d', $savedTemplate) ?> · <?= View::escape($templates[$savedTemplate]) ?></span>
         </form>
@@ -144,21 +131,39 @@ $onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#172
     <?php if ($students === []): ?>
         <p class="rounded-2xl border border-dashed border-slate-700 p-10 text-center text-sm text-slate-500 sm:col-span-2 xl:col-span-3">Choose a class to print its identity cards.</p>
     <?php else: foreach ($students as $student): ?>
-        <?php $layout = intdiv($template - 1, 4); $variant = ($template - 1) % 4; ?>
-        <article class="student-id-card" data-layout="<?= $layout ?>" data-variant="<?= $variant ?>" style="--card-primary:<?= $primary ?>;--card-accent:<?= $accent ?>;--card-ink:<?= $ink ?>;--card-on-primary:<?= $onPrimary ?>">
-            <?php require __DIR__ . '/id-card-art.php'; ?>
+        <?php if ($template === 21): require __DIR__ . '/id-card-custom.php'; continue; endif; ?>
+        <?php [$layout, $variant] = IdCardDesign::layout($template); ?>
+        <?php
+        $sideName = in_array($layout, [3, 4, 7], true);
+        $nameSize = max(3.5, min($sideName ? 5.2 : 6, ($sideName ? 65 : 110) / max(1, $textLength((string) $student['name']))));
+        $compact = $textLength($schoolName) > 65 || $textLength((string) $student['name']) > 45
+            || $textLength((string) ($student['class_name'] ?? '')) > 25 || $textLength((string) ($student['section_name'] ?? '')) > 20;
+        $artId = 'card-' . (int) $student['id'] . '-' . $template;
+        $foil = [22 => '#d7b56d', 23 => '#b8c7dc', 24 => '#a8c98e', 25 => '#db9caa',
+            26 => '#61c9d0', 27 => '#b9a6ef', 28 => '#d7b56d', 29 => '#b8c7dc'][$template]
+            ?? ($template >= 30 ? \App\Core\IdCardOrnament::design($template)[3] : '#d7b56d');
+        $deep = IdCardDesign::mix($primary, '#08121f', .64);
+        $mid = IdCardDesign::mix($deep, $primary, .08);
+        $pale = IdCardDesign::mix($primary, '#ffffff', .93);
+        ?>
+        <article class="student-id-card<?= $compact ? ' card-compact' : '' ?><?= $template >= 30 ? ' card-ornament' : '' ?>" data-layout="<?= $layout ?>" data-variant="<?= $variant ?>" style="--card-primary:<?= $primary ?>;--card-accent:<?= $accent ?>;--card-readable-ink:<?= $cardInk ?>;--card-readable-title:<?= $cardTitle ?>;--card-on-primary:<?= $onPrimary ?>;--school-size:<?= $schoolSize ?>cqw;--campus-size:<?= $campusSize ?>cqw;--name-size:<?= $nameSize ?>cqw;--card-foil:<?= $foil ?>;--card-deep:<?= $deep ?>;--card-mid:<?= $mid ?>;--card-pale:<?= $pale ?>">
+            <?php require __DIR__ . ($template >= 30 ? '/id-card-ornament-art.php' : ($layout >= 5 ? '/id-card-premium-art.php' : '/id-card-art.php')); ?>
             <header class="card-heading">
+                <?php require __DIR__ . ($template >= 30 ? '/id-card-ornament-heading.php' : ($layout >= 5 ? '/id-card-premium-heading.php' : '/id-card-heading-art.php')); ?>
                 <img class="card-logo" src="<?= View::escape($logoUrl) ?>" alt="">
                 <div class="card-school"><?= View::escape($schoolName) ?></div>
                 <div class="card-campus"><?= View::escape($campusName ?: 'Main Campus') ?></div>
             </header>
+            <div class="card-content">
+            <div class="card-identity">
             <?php if (!empty($student['photo'])): ?>
                 <img class="card-photo" src="<?= Url::to('/uploads/file?path=' . rawurlencode((string) $student['photo'])) ?>" alt="<?= View::escape((string) $student['name']) ?>">
             <?php else: ?>
                 <span class="card-photo"><?= View::escape(strtoupper(substr((string) $student['name'], 0, 1))) ?></span>
             <?php endif; ?>
-            <div class="card-id"><?= View::escape((string) $student['student_id']) ?></div>
             <div class="card-name"><?= View::escape((string) $student['name']) ?></div>
+            <div class="card-id"><?= View::escape((string) $student['student_id']) ?></div>
+            </div>
             <dl class="card-details">
                 <?php foreach ([
                     'Class' => $student['class_name'] ?? '',
@@ -172,6 +177,7 @@ $onPrimary = (0.299 * $rgb[0] + 0.587 * $rgb[1] + 0.114 * $rgb[2]) > 155 ? '#172
                 <?php endforeach; ?>
             </dl>
             <div class="card-type">Student ID Card</div>
+            </div>
             <div class="card-signatures">
                 <div><span><?= preg_match('/^\d{4}$/', (string) ($student['academic_year'] ?? '')) ? '31 December, ' . View::escape((string) $student['academic_year']) : View::escape((string) ($student['academic_year'] ?? '—')) ?></span></div>
                 <div><?php if ($signaturePath !== ''): ?><img src="<?= Url::to('/uploads/file?path=' . rawurlencode($signaturePath)) ?>" alt="Principal signature"><?php else: ?><span>Authorized</span><?php endif; ?></div>
