@@ -37,7 +37,7 @@ use App\Core\View;
                             'Back QR code' => ['id_card_back_qr_content', 'id_card_back_qr'],
                             'Footer campus' => ['id_card_back_footer_campus', 'id_card_back_footer_typography'],
                             'Footer contact details' => ['id_card_back_footer_contact', 'id_card_back_footer_address_typography'],
-                            'Back colors' => ['id_card_back_body_color', 'id_card_back_terms_heading_color', 'id_card_back_terms_heading_text_color', 'id_card_back_terms_text_color', 'id_card_back_rails_color', 'id_card_back_signature_text_color', 'id_card_back_decoration_color', 'id_card_back_pin_color'],
+                            'Back colors' => ['id_card_back_body_color', 'id_card_back_terms_heading_color', 'id_card_back_terms_heading_text_color', 'id_card_back_terms_text_color', 'id_card_back_rails_color', 'id_card_back_signature_text_color', 'id_card_back_footer_color', 'id_card_back_decoration_color', 'id_card_back_pin_color'],
                         ] as $blockTitle => $blockKeys) {
                             $blockFields = array_intersect_key($group['fields'], array_flip($blockKeys));
                             if ($blockFields !== []) $settingsBlocks[] = ['title' => $blockTitle, 'fields' => $blockFields];

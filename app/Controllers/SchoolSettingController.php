@@ -158,6 +158,7 @@ final class SchoolSettingController
                     'id_card_back_terms_text_color' => ['label' => 'Back terms text color', 'type' => 'color', 'default' => '#000000'],
                     'id_card_back_rails_color' => ['label' => 'Back side bars color', 'type' => 'color', 'default' => '#285b36'],
                     'id_card_back_signature_text_color' => ['label' => 'Back signature text color', 'type' => 'color', 'default' => '#000000'],
+                    'id_card_back_footer_color' => ['label' => 'Back footer background', 'type' => 'color', 'default' => '#285b36', 'templateColor' => 'footer'],
                     'id_card_back_decoration_color' => ['label' => 'Decorative pattern and border color', 'type' => 'color', 'default' => '#285b36', 'templateColor' => 'decoration'],
                     'id_card_back_pin_color' => ['label' => 'Back location pin color', 'type' => 'color', 'default' => '#ffffff'],
                 ],
