@@ -17,7 +17,7 @@ use App\Core\View;
 
         <div class="<?= !empty($wideLayout) ? 'grid gap-6 lg:grid-cols-2' : 'space-y-6' ?>">
         <?php foreach ($groups as $groupKey => $group): ?>
-            <section class="rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-5 sm:p-6 <?= !empty($wideLayout) && (count($groups) === 1 || in_array($groupKey, ['print_signatures', 'sidebar'], true)) ? 'lg:col-span-2' : '' ?>">
+            <section class="rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-5 sm:p-6 <?= !empty($wideLayout) && (count($groups) === 1 || in_array($groupKey, ['display', 'print_signatures', 'sidebar'], true)) ? 'lg:col-span-2' : '' ?>">
                 <h2 class="font-semibold"><?= View::escape($group['title']) ?></h2>
                 <p class="mt-1 text-sm text-slate-500"><?= View::escape($group['hint']) ?></p>
                 <?php if (!empty($group['actionUrl']) && !empty($group['actionLabel'])): ?>
@@ -25,8 +25,40 @@ use App\Core\View;
                 <?php endif; ?>
 
                 <div class="mt-5 grid gap-5 sm:grid-cols-2">
-                    <?php foreach ($group['fields'] as $key => $field): ?>
-                        <?php if (($field['type'] ?? 'text') === 'card_palette'): ?>
+                    <?php
+                    $settingsBlocks = [['title' => '', 'fields' => $group['fields']]];
+                    if ($groupKey === 'id_cards_back') {
+                        $settingsBlocks = [];
+                        foreach ([
+                            'Back header identity' => ['id_card_back_school_name', 'id_card_back_school_typography', 'id_card_back_logo'],
+                            'Heading' => ['id_card_back_terms_heading', 'id_card_back_heading_typography'],
+                            'Terms & Conditions' => ['id_card_back_term_1', 'id_card_back_terms_typography', 'id_card_back_term_2', 'id_card_back_term_3', 'id_card_back_term_4', 'id_card_back_term_5'],
+                            'Authorized signature' => ['id_card_back_signature_label', 'id_card_back_signature_typography', 'id_card_back_signature_role'],
+                            'Back QR code' => ['id_card_back_qr_content', 'id_card_back_qr'],
+                            'Footer campus' => ['id_card_back_footer_campus', 'id_card_back_footer_typography'],
+                            'Footer contact details' => ['id_card_back_footer_contact', 'id_card_back_footer_address_typography'],
+                            'Back colors' => ['id_card_back_body_color', 'id_card_back_terms_heading_color', 'id_card_back_terms_heading_text_color', 'id_card_back_terms_text_color', 'id_card_back_rails_color', 'id_card_back_signature_text_color', 'id_card_back_decoration_color', 'id_card_back_pin_color'],
+                        ] as $blockTitle => $blockKeys) {
+                            $blockFields = array_intersect_key($group['fields'], array_flip($blockKeys));
+                            if ($blockFields !== []) $settingsBlocks[] = ['title' => $blockTitle, 'fields' => $blockFields];
+                        }
+                    }
+                    ?>
+                    <?php foreach ($settingsBlocks as $settingsBlock): ?>
+                    <?php if ($groupKey === 'id_cards_back'): ?>
+                    <div class="sm:col-span-2 rounded-xl border border-green-800/70 bg-[#062f2d]/45 p-4" data-id-card-setting-block>
+                        <h3 class="text-sm font-semibold text-emerald-100"><?= View::escape($settingsBlock['title']) ?></h3>
+                        <div class="mt-3 grid <?= $settingsBlock['title'] === 'Authorized signature' ? 'items-end' : 'items-center' ?> gap-4 sm:grid-cols-2">
+                    <?php else: ?><div class="contents"><?php endif; ?>
+                    <?php foreach ($settingsBlock['fields'] as $key => $field): ?>
+                        <?php if (($field['type'] ?? 'text') === 'section_title'): ?>
+                            <div class="sm:col-span-2 border-b border-green-800/70 pb-2 pt-2">
+                                <h3 class="text-sm font-semibold text-emerald-100"><?= View::escape((string) ($field['label'] ?? '')) ?></h3>
+                                <?php if (!empty($field['hint'])): ?><p class="mt-1 text-xs text-slate-400"><?= View::escape((string) $field['hint']) ?></p><?php endif; ?>
+                            </div>
+                        <?php elseif (($field['type'] ?? 'text') === 'card_typography'): ?>
+                            <?php require __DIR__ . '/id-card-typography.php'; ?>
+                        <?php elseif (($field['type'] ?? 'text') === 'card_palette'): ?>
                             <?php
                             $paletteTemplate = $paletteTemplate ?? 1;
                             $overrides = \App\Core\IdCardDesign::colorOverrides((string) ($values[$key] ?? ''));
@@ -70,6 +102,7 @@ use App\Core\View;
                             <div data-setting-file-control data-current-src="<?= View::escape($existingSettingFile !== '' ? Url::to('/uploads/file?path=' . rawurlencode($existingSettingFile)) : '') ?>">
                                 <label for="setting-<?= View::escape($key) ?>" class="mb-1.5 block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
                                 <input id="setting-<?= View::escape($key) ?>" type="file" name="<?= View::escape($key) ?>" accept="<?= View::escape((string) ($field['accept'] ?? 'image/jpeg,image/png,image/webp')) ?>" data-setting-file-input class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm">
+                                <input type="hidden" name="media_path_<?= View::escape($key) ?>" value="" data-setting-media-path>
                                 <p class="mt-1 text-xs text-slate-500"><?= View::escape((string) ($field['hint'] ?? 'JPG, PNG, or WebP · maximum 2 MB')) ?></p>
                                 <div data-setting-file-preview <?= $existingSettingFile === '' ? 'hidden' : '' ?> class="mt-2 flex items-center gap-3">
                                     <img data-setting-preview <?= $existingSettingFile !== '' ? 'src="' . View::escape(Url::to('/uploads/file?path=' . rawurlencode($existingSettingFile))) . '"' : '' ?> alt="Current <?= View::escape($field['label']) ?>" class="h-12 max-w-40 rounded border border-green-800/80 bg-white object-contain p-1">
@@ -198,22 +231,36 @@ use App\Core\View;
                             </div>
                         <?php elseif (($field['type'] ?? 'text') === 'color'): ?>
                             <div>
-                                <?php $defaultColor = (string) ($field['default'] ?? '#34d399'); ?>
+                                <?php $defaultColor = isset($field['templateColor']) ? (string) (\App\Core\IdCardDesign::colorsFor((int) ($paletteTemplate ?? 1), $values)[(string) $field['templateColor']] ?? '#34d399') : (string) ($field['default'] ?? '#34d399'); ?>
                                 <div class="mb-1.5 flex items-center justify-between gap-3">
                                     <label for="setting-<?= View::escape($key) ?>" class="block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
-                                    <button type="button" data-restore-display-color data-restore-url="<?= View::escape(Url::to('/settings/display/restore-color')) ?>" data-color-setting="<?= View::escape($key) ?>" class="shrink-0 rounded-md border border-green-100/15 px-2.5 py-1 text-xs font-medium text-green-100/75 transition hover:border-emerald-300/40 hover:bg-emerald-300/10 hover:text-white">Restore default</button>
+                                    <button type="button" data-restore-display-color data-restore-url="<?= View::escape(Url::to('/settings/display/restore-color')) ?>" data-color-setting="<?= View::escape($key) ?>"<?= isset($field['templateColor']) ? ' data-template-color="' . View::escape((string) $field['templateColor']) . '"' : '' ?> class="shrink-0 rounded-md border border-green-100/15 px-2.5 py-1 text-xs font-medium text-green-100/75 transition hover:border-emerald-300/40 hover:bg-emerald-300/10 hover:text-white">Restore default</button>
                                 </div>
-                                <input id="setting-<?= View::escape($key) ?>" type="color" name="<?= View::escape($key) ?>" value="<?= View::escape($values[$key] ?? $defaultColor) ?>" class="h-11 w-full cursor-pointer rounded-lg border border-green-800/80 bg-[#062f2d] p-1.5">
+                                <?php
+                                    $savedColor = strtoupper(trim((string) ($values[$key] ?? '')));
+                                    $colorTemplate = (int) ($values[$key . '_template'] ?? 0);
+                                    $automaticColor = $savedColor === '' || $savedColor === '#285B36';
+                                    if (isset($field['templateColor']) && $colorTemplate > 0 && \App\Core\IdCardDesign::valid($colorTemplate)) {
+                                        $previousTemplateColor = strtoupper((string) (\App\Core\IdCardDesign::colorsFor($colorTemplate, $values)[(string) $field['templateColor']] ?? ''));
+                                        $automaticColor = $savedColor === $previousTemplateColor;
+                                    }
+                                    $displayColor = isset($field['templateColor']) && $automaticColor ? $defaultColor : ($values[$key] ?? $defaultColor);
+                                ?>
+                                <input id="setting-<?= View::escape($key) ?>" type="color" name="<?= View::escape($key) ?>" value="<?= View::escape($displayColor) ?>" class="h-11 w-full cursor-pointer rounded-lg border border-green-800/80 bg-[#062f2d] p-1.5">
                                 <p class="mt-1 text-xs text-slate-500"><?= View::escape((string) ($field['hint'] ?? 'Choose a color.')) ?></p>
                             </div>
                         <?php else: ?>
-                            <div class="<?= (int) ($field['max'] ?? 0) > 150 ? 'sm:col-span-2' : '' ?>">
+                            <?php $fieldWide = (int) ($field['max'] ?? 0) > 150 && !str_starts_with((string) $key, 'id_card_back_'); ?>
+                            <div class="<?= $fieldWide ? 'sm:col-span-2' : '' ?>">
                                 <label for="setting-<?= View::escape($key) ?>" class="mb-1.5 block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
+                                <?php if ($key === 'id_card_back_signature_label'): ?><p class="mb-1.5 text-xs text-slate-500">Customize this text on printed ID cards.</p><?php endif; ?>
                                 <?php $isPhone = str_contains(strtolower($key), 'phone') || str_contains(strtolower($key), 'mobile'); ?>
                                 <input id="setting-<?= View::escape($key) ?>" name="<?= View::escape($key) ?>" type="<?= $isPhone ? 'tel' : 'text' ?>" value="<?= View::escape($values[$key] ?? (string) ($field['default'] ?? '')) ?>" maxlength="<?= $isPhone ? 14 : (int) ($field['max'] ?? 0) ?>"<?= $isPhone ? ' inputmode="tel" pattern="(?:\+?88)?01[3-9][0-9]{8}" title="Enter a valid Bangladesh mobile number, e.g. 01712345678 or +8801712345678." placeholder="01XXXXXXXXX or +8801XXXXXXXXX"' : '' ?> class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm outline-none focus:border-teal-400">
                                 <?php if (!empty($field['hint'])): ?><p class="mt-1 text-xs text-slate-500"><?= View::escape((string) $field['hint']) ?></p><?php endif; ?>
                             </div>
                         <?php endif; ?>
+                    <?php endforeach; ?>
+                    <?php if ($groupKey === 'id_cards_back'): ?></div></div><?php else: ?></div><?php endif; ?>
                     <?php endforeach; ?>
                 <?php if ($groupKey === 'print_signatures'): ?>
                     <div class="rounded-xl border border-green-800/60 bg-[#062f2d]/60 p-4 sm:col-start-2">

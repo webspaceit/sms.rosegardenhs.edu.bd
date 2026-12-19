@@ -281,6 +281,31 @@
     };
     useSelectedButton.addEventListener('click', async () => {
       if (!selectedFile || !targetInput) return;
+      const settingControl = targetInput.closest('[data-setting-file-control]');
+      const mediaPathInput = settingControl?.querySelector('[data-setting-media-path]');
+      if (mediaPathInput instanceof HTMLInputElement) {
+        targetInput.value = '';
+        mediaPathInput.value = selectedFile.path;
+        const image = settingControl.querySelector('[data-setting-preview]');
+        const preview = settingControl.querySelector('[data-setting-file-preview]');
+        const removeButton = settingControl.querySelector('[data-remove-setting-image]');
+        const removeCheckbox = settingControl.querySelector('[data-remove-setting-value]');
+        if (image instanceof HTMLImageElement) {
+          if (image.dataset.previewObjectUrl) URL.revokeObjectURL(image.dataset.previewObjectUrl);
+          delete image.dataset.previewObjectUrl;
+          image.src = selectedFile.url;
+          image.alt = `Selected ${selectedFile.name}`;
+        }
+        if (preview) preview.hidden = false;
+        if (removeButton instanceof HTMLButtonElement) {
+          removeButton.hidden = false;
+          removeButton.title = 'Clear selected image';
+          removeButton.setAttribute('aria-label', 'Clear selected image');
+        }
+        if (removeCheckbox instanceof HTMLInputElement) removeCheckbox.checked = false;
+        dialog.close();
+        return;
+      }
       useSelectedButton.disabled = true;
       status.textContent = 'Loading selected file…';
       try {
@@ -507,6 +532,8 @@
     input.addEventListener('change', () => {
       const file = input.files?.[0];
       if (!file) return;
+      const selectedMediaPath = control.querySelector('[data-setting-media-path]');
+      if (selectedMediaPath instanceof HTMLInputElement) selectedMediaPath.value = '';
       if (!file.type.startsWith('image/')) {
         showToast('Choose an image file for this setting.');
         input.value = '';
@@ -526,7 +553,12 @@
     });
   });
 
-  document.querySelectorAll('[data-typography-control]').forEach((control) => {
+  function initializeTypography(root = document) {
+  root.querySelectorAll('[data-typography-control]').forEach((control) => {
+    if (control.dataset.typographyInitialized) return;
+    control.dataset.typographyInitialized = 'true';
+    const prefix = control.dataset.typographyPrefix || 'sidebar_brand';
+    const nameField = control.dataset.typographyName ?? 'sidebar_brand_name';
     const toggle = control.querySelector('[data-typography-toggle]');
     const panel = control.querySelector('[data-typography-panel]');
     const preview = control.querySelector('[data-typography-preview]');
@@ -535,7 +567,7 @@
 
     const input = (name) => control.closest('section')?.querySelector(`[name="${CSS.escape(name)}"]`);
     const updatePreview = () => {
-      const family = input('sidebar_brand_font_family')?.value || 'dm-sans';
+      const family = input(prefix + '_font_family')?.value || 'dm-sans';
       const families = {
         'dm-sans': "'DM Sans', sans-serif",
         system: 'system-ui, sans-serif',
@@ -544,20 +576,24 @@
         verdana: 'Verdana, sans-serif',
         monospace: 'ui-monospace, monospace',
       };
-      const size = Number(input('sidebar_brand_font_size')?.value || 12);
-      const lineHeight = Number(input('sidebar_brand_line_height')?.value || 1.5);
-      const letterSpacing = Number(input('sidebar_brand_letter_spacing')?.value || 0);
-      const wordSpacing = Number(input('sidebar_brand_word_spacing')?.value || 0);
+      const size = Number(input(prefix + '_font_size')?.value || 12);
+      const lineHeight = Number(input(prefix + '_line_height')?.value || 1.5);
+      const letterSpacing = Number(input(prefix + '_letter_spacing')?.value || 0);
+      const wordSpacing = Number(input(prefix + '_word_spacing')?.value || 0);
       preview.style.fontFamily = families[family] || families['dm-sans'];
       if (Number.isFinite(size)) preview.style.fontSize = `${size}px`;
-      preview.style.fontWeight = input('sidebar_brand_font_weight')?.value || '500';
-      preview.style.textTransform = input('sidebar_brand_text_transform')?.value || 'uppercase';
-      preview.style.fontStyle = input('sidebar_brand_font_style')?.value || 'normal';
-      preview.style.textDecoration = input('sidebar_brand_text_decoration')?.value || 'none';
+      preview.style.fontWeight = input(prefix + '_font_weight')?.value || '500';
+      preview.style.textTransform = input(prefix + '_text_transform')?.value || 'uppercase';
+      preview.style.fontStyle = input(prefix + '_font_style')?.value || 'normal';
+      preview.style.textDecoration = input(prefix + '_text_decoration')?.value || 'none';
       if (Number.isFinite(lineHeight)) preview.style.lineHeight = String(lineHeight);
       if (Number.isFinite(letterSpacing)) preview.style.letterSpacing = `${letterSpacing}px`;
       if (Number.isFinite(wordSpacing)) preview.style.wordSpacing = `${wordSpacing}px`;
-      const brandName = control.closest('section')?.querySelector('[name="sidebar_brand_name"]')?.value || 'WSIT School';
+      const nameInput = nameField !== '' ? input(nameField) : null;
+      const inputText = nameInput?.value.trim() || '';
+      const brandName = nameInput
+        ? (inputText || (control.dataset.typographyFallbackOnEmpty === 'false' ? '' : control.dataset.typographyFallback || 'WSIT School'))
+        : (control.dataset.typographyFallback || 'WSIT School');
       if (previewText) previewText.textContent = brandName;
     };
 
@@ -575,7 +611,7 @@
       });
     });
 
-    control.closest('section')?.querySelector('[name="sidebar_brand_name"]')?.addEventListener('input', updatePreview);
+    input(nameField)?.addEventListener('input', updatePreview);
     control.querySelectorAll('select').forEach((select) => select.addEventListener('change', updatePreview));
     toggle.addEventListener('click', () => {
       const opening = panel.hidden;
@@ -586,6 +622,8 @@
     });
     updatePreview();
   });
+  }
+  initializeTypography();
 
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
@@ -975,6 +1013,7 @@
     addMissingSerialColumns();
     initializeDatePickers(document.body);
     initializeMediaLibraryPickers(document.body);
+    initializeTypography(document.body);
   }
 
   async function loadPage(url, { method = 'GET', body = undefined, push = true, scroll = true } = {}) {
@@ -1162,6 +1201,8 @@
     root.querySelectorAll('[data-palette-color]').forEach((input) => {
       input.value = colors[input.dataset.paletteColor];
     });
+    const backDecoration = document.querySelector('[name="id_card_back_decoration_color"]');
+    if (backDecoration && colors.decoration) backDecoration.value = colors.decoration;
   }
 
   document.addEventListener('change', (event) => {
@@ -1180,6 +1221,10 @@
     });
     state.palettes[state.select.value] = colors;
     state.values.value = JSON.stringify(state.palettes);
+    if (event.target.dataset.paletteColor === 'decoration') {
+      const backDecoration = document.querySelector('[name="id_card_back_decoration_color"]');
+      if (backDecoration) backDecoration.value = event.target.value;
+    }
   });
 
   document.addEventListener('click', (event) => {

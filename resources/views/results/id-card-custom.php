@@ -21,7 +21,7 @@ $customDetails = [
 <article class="student-id-card custom-id-card" style="--custom-ink:<?= $ink ?>">
     <img class="custom-card-background" src="<?= View::escape($backgroundUrl) ?>" alt="">
     <?php foreach ($customLayout as $field => $position): if (!$position['visible']) continue; ?>
-        <div class="custom-card-field custom-field-<?= View::escape($field) ?>" style="left:<?= $position['x'] ?>%;top:<?= $position['y'] ?>%;width:<?= $position['w'] ?>%;height:<?= $position['h'] ?>%;font-size:<?= $position['font'] ?>cqw">
+        <div class="custom-card-field custom-field-<?= View::escape($field) ?>" style="left:<?= $position['x'] ?>%;top:<?= $position['y'] ?>%;width:<?= $position['w'] ?>%;height:<?= $position['h'] ?>%;font-size:<?= $position['font'] ?>cqw<?= $field === 'school' ? ';' . \App\Core\IdCardTypography::style($schoolSettings, (float) $position['font']) : '' ?>">
             <?php if (array_key_exists($field, $customImages)): ?>
                 <?php if ($customImages[$field] !== ''): ?><img src="<?= View::escape($customImages[$field]) ?>" alt="<?= View::escape($field) ?>"><?php endif; ?>
             <?php elseif ($field === 'details'): ?>

@@ -9,7 +9,8 @@
 use App\Core\Url;
 use App\Core\View;
 use App\Core\IdCardDesign;
-$schoolName = trim((string) ($schoolSettings['school_name'] ?? '')) ?: 'WSIT School';
+$schoolName = trim((string) ($schoolSettings['id_card_school_name'] ?? ''))
+    ?: (trim((string) ($schoolSettings['school_name'] ?? '')) ?: 'WSIT School');
 $logoPath = trim((string) ($schoolSettings['id_card_logo'] ?? ''));
 if ($logoPath === '') {
     $logoPath = trim((string) ($schoolSettings['school_logo'] ?? ''));
@@ -49,6 +50,7 @@ $sealInk = $onColor($templateColors['seal']);
 $footerInk = $onColor($templateColors['footer']);
 $textLength = static fn (string $text): int => function_exists('mb_strlen') ? mb_strlen($text, 'UTF-8') : strlen($text);
 $schoolSize = max(3.1, min(5.1, 185 / max(1, $textLength($schoolName))));
+$schoolTypography = \App\Core\IdCardTypography::style($schoolSettings, $schoolSize);
 $campusSize = max(3.2, min(4.8, 150 / max(1, $textLength((string) ($campusName ?? '')))));
 ?>
 <link rel="stylesheet" href="<?= Url::to('/assets/id-cards.css?v=' . (string) @filemtime(__DIR__ . '/../../../public/assets/id-cards.css')) ?>">
@@ -111,11 +113,12 @@ $campusSize = max(3.2, min(4.8, 150 / max(1, $textLength((string) ($campusName ?
         </div>
     </form>
 
-    <div class="student-id-card-grid mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div class="student-id-card-grid mt-6 grid gap-6 sm:grid-cols-1 xl:grid-cols-2">
     <?php if ($students === []): ?>
         <p class="rounded-2xl border border-dashed border-slate-700 p-10 text-center text-sm text-slate-500 sm:col-span-2 xl:col-span-3">Choose a class to print its identity cards.</p>
     <?php else: foreach ($students as $student): ?>
-        <?php if ($template === 21): require __DIR__ . '/id-card-custom.php'; continue; endif; ?>
+        <div class="student-id-card-pair">
+        <?php if ($template === 21): require __DIR__ . '/id-card-custom.php'; require __DIR__ . '/id-card-back.php'; ?></div><?php continue; endif; ?>
         <?php [$layout, $variant] = IdCardDesign::layout($template); ?>
         <?php
         $sideName = in_array($layout, [3, 4, 7], true);
@@ -140,7 +143,7 @@ $campusSize = max(3.2, min(4.8, 150 / max(1, $textLength((string) ($campusName ?
             <header class="card-heading">
                 <?php require __DIR__ . ($template >= 30 ? '/id-card-ornament-heading.php' : ($layout >= 5 ? '/id-card-premium-heading.php' : '/id-card-heading-art.php')); ?>
                 <img class="card-logo" src="<?= View::escape($logoUrl) ?>" alt="">
-                <div class="card-school"><?= View::escape($schoolName) ?></div>
+                <div class="card-school" style="<?= View::escape($schoolTypography) ?>"><?= View::escape($schoolName) ?></div>
                 <div class="card-campus"><?= View::escape($campusName ?: 'Main Campus') ?></div>
             </header>
             <div class="card-content">
@@ -179,6 +182,8 @@ $campusSize = max(3.2, min(4.8, 150 / max(1, $textLength((string) ($campusName ?
                 <path d="m17 22 5 5 10-11" fill="none" stroke="<?= $sealInk ?>" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
         </article>
+        <?php require __DIR__ . '/id-card-back.php'; ?>
+        </div>
     <?php endforeach; endif; ?>
     </div>
 </div>

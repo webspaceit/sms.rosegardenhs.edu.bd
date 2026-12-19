@@ -121,13 +121,45 @@ final class SchoolSettingController
             ],
             'id_cards' => [
                 'title' => 'ID card design',
-                'hint' => 'Customize the student ID card logo and printed colors for this campus.',
+                'hint' => 'Customize the front and back of student ID cards, including text, colors, and typography for this campus.',
                 'actionUrl' => '/id-cards',
-                'actionLabel' => 'Browse ID card templates',
+                'actionLabel' => 'Browse ID Card',
                 'fields' => [
+                    'id_card_front_section' => ['label' => 'Front of ID card', 'type' => 'section_title', 'hint' => 'Logo, school name, template, and front colors.'],
                     'id_card_logo' => ['label' => 'ID card logo', 'type' => 'file', 'max' => 2097152, 'directory' => 'id-card-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'JPG, PNG, or WebP · maximum 2 MB. The school logo is used if no ID card logo is uploaded.', 'removeLabel' => 'Remove ID card logo'],
                     'id_card_custom_background' => ['label' => 'Custom ID card template', 'type' => 'file', 'max' => 5242880, 'directory' => 'id-card-templates', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'Upload a blank portrait card design, ideally in a 2:3 ratio. JPG, PNG, or WebP · maximum 5 MB. Position the text after saving.', 'removeLabel' => 'Remove custom template'],
+                    'id_card_school_name' => ['label' => 'School name on ID card', 'type' => 'text', 'max' => 120, 'hint' => 'Leave blank to use the school identity name.'],
+                    'id_card_school_typography' => ['label' => 'School name typography', 'type' => 'card_typography'],
                     'id_card_template_colors' => ['label' => 'Template colors', 'type' => 'card_palette'],
+                    'id_card_back_section' => ['label' => 'Back of ID card', 'type' => 'section_title', 'hint' => 'Edit back text, typography, and individual colors. Empty text fields hide that item.'],
+                    'id_card_back_school_name' => ['label' => 'Back header school name', 'type' => 'text', 'max' => 120, 'hint' => 'Leave blank to use the school name from the front of the ID card.'],
+                    'id_card_back_school_typography' => ['label' => 'Back header school name typography', 'type' => 'card_typography', 'prefix' => 'id_card_back_school', 'nameField' => 'id_card_back_school_name', 'preview' => 'School name'],
+                    'id_card_back_logo' => ['label' => 'Back header logo', 'type' => 'file', 'max' => 2097152, 'directory' => 'id-card-back-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'Leave blank to use the logo from the front of the ID card. JPG, PNG, or WebP · maximum 2 MB.', 'removeLabel' => 'Remove back header logo'],
+                    'id_card_back_terms_heading' => ['label' => 'Back heading', 'type' => 'text', 'max' => 80, 'default' => 'Terms & Conditions'],
+                    'id_card_back_heading_typography' => ['label' => 'Back heading typography', 'type' => 'card_typography', 'prefix' => 'id_card_back_heading', 'nameField' => 'id_card_back_terms_heading', 'preview' => 'Terms & Conditions'],
+                    'id_card_back_term_1' => ['label' => 'Back term 1', 'type' => 'text', 'max' => 180, 'default' => 'This card is the property of the institution and is non-transferable.'],
+                    'id_card_back_terms_typography' => ['label' => 'Back terms typography', 'type' => 'card_typography', 'prefix' => 'id_card_back_terms', 'nameField' => 'id_card_back_term_1', 'preview' => 'This card is the property of the institution and is non-transferable.'],
+                    'id_card_back_term_2' => ['label' => 'Back term 2', 'type' => 'text', 'max' => 180, 'default' => 'Students must wear this ID card visibly while on campus.'],
+                    'id_card_back_term_3' => ['label' => 'Back term 3', 'type' => 'text', 'max' => 180, 'default' => 'Loss of this card must be reported immediately to the office.'],
+                    'id_card_back_term_4' => ['label' => 'Back term 4', 'type' => 'text', 'max' => 180, 'default' => 'If found, please return it to the school office.'],
+                    'id_card_back_term_5' => ['label' => 'Back term 5', 'type' => 'text', 'max' => 180, 'default' => 'Misuse or alteration of this card is strictly prohibited.'],
+                    'id_card_back_signature_label' => ['label' => 'Back signature label', 'type' => 'text', 'max' => 60, 'default' => 'Authorized Signature'],
+                    'id_card_back_signature_typography' => ['label' => 'Back signature typography', 'type' => 'card_typography', 'prefix' => 'id_card_back_signature', 'nameField' => 'id_card_back_signature_label', 'preview' => 'Authorized Signature'],
+                    'id_card_back_signature_role' => ['label' => 'Back signature role', 'type' => 'text', 'max' => 60, 'default' => 'Headteacher'],
+                    'id_card_back_qr_content' => ['label' => 'Generate back QR from URL or text', 'type' => 'text', 'max' => 78, 'hint' => 'Enter the URL or text to encode. Leave blank to generate a student profile QR automatically. Maximum 78 bytes.'],
+                    'id_card_back_qr' => ['label' => 'Back QR code image', 'type' => 'file', 'max' => 2097152, 'directory' => 'id-card-qr-codes', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'accept' => 'image/jpeg,image/png,image/webp', 'hint' => 'Upload an image to use on every ID card back · JPG, PNG, or WebP · maximum 2 MB. If blank, the QR generator creates a student profile QR for each card.', 'removeLabel' => 'Remove back QR code'],
+                    'id_card_back_footer_campus' => ['label' => 'Back footer campus', 'type' => 'text', 'max' => 100, 'hint' => 'Leave blank to use the active campus name.'],
+                    'id_card_back_footer_typography' => ['label' => 'Back footer typography', 'type' => 'card_typography', 'prefix' => 'id_card_back_footer', 'nameField' => 'id_card_back_footer_campus', 'preview' => 'Main Campus'],
+                    'id_card_back_footer_contact' => ['label' => 'Back footer address, email, and phone', 'type' => 'text', 'max' => 320, 'hint' => 'Enter the address, email, and phone together. Leave blank to use school contact details.'],
+                    'id_card_back_footer_address_typography' => ['label' => 'Back footer contact typography', 'type' => 'card_typography', 'prefix' => 'id_card_back_footer_address', 'nameField' => 'id_card_back_footer_contact', 'preview' => 'Address · email · phone'],
+                    'id_card_back_body_color' => ['label' => 'Back body background', 'type' => 'color', 'default' => '#ffffff'],
+                    'id_card_back_terms_heading_color' => ['label' => 'Back heading background', 'type' => 'color', 'default' => '#285b36', 'templateColor' => 'primary'],
+                    'id_card_back_terms_heading_text_color' => ['label' => 'Back heading text color', 'type' => 'color', 'default' => '#ffffff'],
+                    'id_card_back_terms_text_color' => ['label' => 'Back terms text color', 'type' => 'color', 'default' => '#000000'],
+                    'id_card_back_rails_color' => ['label' => 'Back side bars color', 'type' => 'color', 'default' => '#285b36'],
+                    'id_card_back_signature_text_color' => ['label' => 'Back signature text color', 'type' => 'color', 'default' => '#000000'],
+                    'id_card_back_decoration_color' => ['label' => 'Decorative pattern and border color', 'type' => 'color', 'default' => '#285b36', 'templateColor' => 'decoration'],
+                    'id_card_back_pin_color' => ['label' => 'Back location pin color', 'type' => 'color', 'default' => '#ffffff'],
                 ],
             ],
             'print_signatures' => [
@@ -170,7 +202,32 @@ final class SchoolSettingController
     public function display(Request $request): void
     {
         $groups = self::groups();
-        $this->renderSettings(['display' => $groups['display'], 'id_cards' => $groups['id_cards']], 'Display Preferences', 'Customize dashboard and ID card colors for this campus.', '/settings/display', true);
+        $idCards = $groups['id_cards'];
+        $frontFields = [];
+        $backFields = [];
+        $backSection = false;
+        foreach ($idCards['fields'] as $key => $field) {
+            if ($key === 'id_card_front_section' || $key === 'id_card_back_section') {
+                $backSection = $key === 'id_card_back_section';
+                continue;
+            }
+            if ($backSection) $backFields[$key] = $field;
+            else $frontFields[$key] = $field;
+        }
+        $frontGroup = $idCards;
+        $frontGroup['title'] = 'Front of ID card';
+        $frontGroup['hint'] = 'Customize the logo, school name, template, and front colors.';
+        $frontGroup['fields'] = $frontFields;
+        $backGroup = $idCards;
+        unset($backGroup['actionUrl'], $backGroup['actionLabel']);
+        $backGroup['title'] = 'Back of ID card';
+        $backGroup['hint'] = 'Customize the back text, colors, and typography.';
+        $backGroup['fields'] = $backFields;
+        $this->renderSettings([
+            'display' => $groups['display'],
+            'id_cards_front' => $frontGroup,
+            'id_cards_back' => $backGroup,
+        ], 'Display Preferences', 'Customize dashboard and ID card design for this campus.', '/settings/display', true);
     }
 
     private function renderSettings(array $groups, string $title, string $description, string $formAction, bool $wideLayout = false): void
@@ -228,6 +285,17 @@ final class SchoolSettingController
         }
 
         $default = strtoupper((string) ($field['default'] ?? '#34D399'));
+        if (isset($field['templateColor'])) {
+            $settings = [];
+            $settingsQuery = Database::connection()->prepare('SELECT `key`, value FROM school_settings WHERE branch_id=:branch');
+            $settingsQuery->execute(['branch' => BranchContext::id()]);
+            foreach ($settingsQuery->fetchAll() as $setting) {
+                $settings[(string) $setting['key']] = (string) $setting['value'];
+            }
+            $selectedTemplate = (int) ($settings['id_card_design_template'] ?? 1);
+            if (!IdCardDesign::valid($selectedTemplate)) $selectedTemplate = 1;
+            $default = strtoupper(IdCardDesign::colorsFor($selectedTemplate, $settings)[(string) $field['templateColor']] ?? $default);
+        }
         $db = Database::connection();
         $find = $db->prepare('SELECT id FROM school_settings WHERE `key`=:key AND branch_id=:branch ORDER BY id DESC LIMIT 1');
         $find->execute(['key' => $key, 'branch' => BranchContext::id()]);
@@ -238,6 +306,17 @@ final class SchoolSettingController
         } else {
             $save = $db->prepare('INSERT INTO school_settings (`key`, value, branch_id) VALUES (:key, :value, :branch)');
             $save->execute(['key' => $key, 'value' => $default, 'branch' => BranchContext::id()]);
+        }
+        if (isset($field['templateColor'])) {
+            $templateKey = $key . '_template';
+            $find->execute(['key' => $templateKey, 'branch' => BranchContext::id()]);
+            $templateSettingId = $find->fetchColumn();
+            $templateValue = (string) ($settings['id_card_design_template'] ?? 1);
+            $saveTemplate = $db->prepare($templateSettingId !== false
+                ? 'UPDATE school_settings SET value=:value, updated_at=CURRENT_TIMESTAMP WHERE id=:id'
+                : 'INSERT INTO school_settings (`key`, value, branch_id) VALUES (:key, :value, :branch)');
+            if ($templateSettingId !== false) $saveTemplate->execute(['value' => $templateValue, 'id' => (int) $templateSettingId]);
+            else $saveTemplate->execute(['key' => $templateKey, 'value' => $templateValue, 'branch' => BranchContext::id()]);
         }
 
         Toast::flash($field['label'] . ' restored to its default color.');
@@ -317,8 +396,9 @@ final class SchoolSettingController
             if ($group === null) continue;
             foreach ($group['fields'] as $key => $field) {
                 $fieldType = (string) ($field['type'] ?? 'text');
-                if ($fieldType === 'typography') {
-                    foreach (self::sidebarTypographyInputValues($request) as $typographyKey => $value) {
+                if ($fieldType === 'typography' || $fieldType === 'card_typography') {
+                        $typographyPrefix = $fieldType === 'typography' ? 'sidebar_brand' : (string) ($field['prefix'] ?? 'id_card_school');
+                        foreach (self::typographyInputValues($request, $typographyPrefix) as $typographyKey => $value) {
                         $findSetting->execute(['key' => $typographyKey, 'branch' => BranchContext::id()]);
                         $existingSetting = $findSetting->fetch();
                         if ($existingSetting !== false) {
@@ -334,7 +414,8 @@ final class SchoolSettingController
                     $file = $_FILES[$key] ?? [];
                     $hasUpload = is_array($file) && (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
                     $removeUpload = $request->input('remove_' . $key) === '1';
-                    if (!$hasUpload && !$removeUpload) continue;
+                    $selectedMediaPath = trim((string) $request->input('media_path_' . $key, ''));
+                    if (!$hasUpload && !$removeUpload && $selectedMediaPath === '') continue;
                     $findSetting->execute(['key' => $key, 'branch' => BranchContext::id()]);
                     $existingSetting = $findSetting->fetch();
                     $settingId = $existingSetting ? (int) $existingSetting['id'] : false;
@@ -349,13 +430,28 @@ final class SchoolSettingController
                             exit;
                         }
                         if ($value === '') continue;
+                    } elseif (!$removeUpload && $selectedMediaPath !== '') {
+                        $extension = strtolower(pathinfo($selectedMediaPath, PATHINFO_EXTENSION));
+                        $uploadRoot = realpath(BASE_PATH . '/storage/uploads');
+                        $selectedFile = realpath(BASE_PATH . '/storage/uploads/' . $selectedMediaPath);
+                        $allowedExtensions = $field['extensions'] ?? ['jpg', 'jpeg', 'png', 'webp'];
+                        if ($uploadRoot === false || $selectedFile === false
+                            || !str_starts_with($selectedFile, $uploadRoot . DIRECTORY_SEPARATOR)
+                            || !is_file($selectedFile)
+                            || !in_array($extension, $allowedExtensions, true)
+                            || (int) filesize($selectedFile) > (int) ($field['max'] ?? 5242880)) {
+                            Toast::flash('Choose a valid file from the Media Library.', 'error');
+                            header('Location: ' . Url::to($redirectPath));
+                            exit;
+                        }
+                        $value = str_replace(DIRECTORY_SEPARATOR, '/', substr($selectedFile, strlen($uploadRoot) + 1));
                     }
                     if ($settingId !== false) {
                         $updateSetting->execute(['id' => $settingId, 'value' => $value]);
                     } else {
                         $insertSetting->execute(['key' => $key, 'value' => $value, 'branch' => BranchContext::id()]);
                     }
-                    if ($oldPath !== '' && $oldPath !== $value) Upload::delete($oldPath);
+                    if ($oldPath !== '' && $oldPath !== $value && !str_starts_with($oldPath, 'media-library/')) Upload::delete($oldPath);
                     $saved++;
                     continue;
                 }
@@ -395,7 +491,7 @@ final class SchoolSettingController
                     $value = $prefixValues[$key];
                 } else {
                     $value = trim((string) $request->input($key, ''));
-                    if ($value === '') {
+                    if ($value === '' && $key !== 'id_card_school_name' && !str_starts_with($key, 'id_card_back_')) {
                         continue;
                     }
                 }
@@ -406,6 +502,18 @@ final class SchoolSettingController
                     $updateSetting->execute(['id' => (int) $existingSetting['id'], 'value' => $value]);
                 } else {
                     $insertSetting->execute(['key' => $key, 'value' => $value, 'branch' => $branchId]);
+                }
+                if (isset($field['templateColor'])) {
+                    $templateKey = $key . '_template';
+                    $templateId = (int) $request->input('id_card_design_template', 1);
+                    if (!IdCardDesign::valid($templateId)) $templateId = 1;
+                    $findSetting->execute(['key' => $templateKey, 'branch' => BranchContext::id()]);
+                    $existingTemplate = $findSetting->fetch();
+                    if ($existingTemplate !== false) {
+                        $updateSetting->execute(['id' => (int) $existingTemplate['id'], 'value' => (string) $templateId]);
+                    } else {
+                        $insertSetting->execute(['key' => $templateKey, 'value' => (string) $templateId, 'branch' => BranchContext::id()]);
+                    }
                 }
                 $saved++;
             }
@@ -428,8 +536,32 @@ final class SchoolSettingController
     }
 
     /** @return array<string, string> */
-    private static function sidebarTypographyInputValues(Request $request): array
+    private static function typographyInputValues(Request $request, string $prefix = 'sidebar_brand'): array
     {
+        $defaultWeight = match ($prefix) {
+            'id_card_back_terms' => '400',
+            'id_card_back_heading', 'id_card_back_signature' => '700',
+            'id_card_back_footer', 'id_card_back_footer_address' => '600',
+            'id_card_school', 'id_card_back_school' => '800',
+            default => '500',
+        };
+        $defaultTransform = in_array($prefix, ['id_card_school', 'id_card_back_school', 'id_card_back_heading'], true) ? 'uppercase' : ($prefix === 'sidebar_brand' ? 'uppercase' : 'none');
+        $defaultSize = match ($prefix) {
+            'id_card_back_terms' => 11,
+            'id_card_back_heading' => 13,
+            'id_card_back_signature', 'id_card_back_footer', 'id_card_back_footer_address' => 9,
+            'id_card_school', 'id_card_back_school' => 14,
+            default => 12,
+        };
+        $defaultLineHeight = match ($prefix) {
+            'id_card_back_terms' => 1.17,
+            'id_card_back_signature' => 1.12,
+            'id_card_back_footer', 'id_card_back_footer_address' => 1.15,
+            'id_card_back_heading' => 1.1,
+            'sidebar_brand' => 1.5,
+            default => 1.14,
+        };
+        $defaultLetterSpacing = $prefix === 'sidebar_brand' ? 2.9 : 0;
         $choice = static function (string $key, array $allowed, string $default) use ($request): string {
             $value = trim((string) $request->input($key, $default));
             return in_array($value, $allowed, true) ? $value : $default;
@@ -442,15 +574,15 @@ final class SchoolSettingController
         };
 
         return [
-            'sidebar_brand_font_family' => $choice('sidebar_brand_font_family', ['dm-sans', 'system', 'arial', 'georgia', 'verdana', 'monospace'], 'dm-sans'),
-            'sidebar_brand_font_size' => $number('sidebar_brand_font_size', 8, 32, 12, 1) . 'px',
-            'sidebar_brand_font_weight' => $choice('sidebar_brand_font_weight', ['300', '400', '500', '600', '700', '800', '900'], '500'),
-            'sidebar_brand_text_transform' => $choice('sidebar_brand_text_transform', ['none', 'uppercase', 'lowercase', 'capitalize'], 'uppercase'),
-            'sidebar_brand_font_style' => $choice('sidebar_brand_font_style', ['normal', 'italic', 'oblique'], 'normal'),
-            'sidebar_brand_text_decoration' => $choice('sidebar_brand_text_decoration', ['none', 'underline', 'overline', 'line-through'], 'none'),
-            'sidebar_brand_line_height' => $number('sidebar_brand_line_height', 0.8, 2.5, 1.5, 1),
-            'sidebar_brand_letter_spacing' => $number('sidebar_brand_letter_spacing', -2, 12, 2.9, 1) . 'px',
-            'sidebar_brand_word_spacing' => $number('sidebar_brand_word_spacing', -2, 20, 0, 1) . 'px',
+            $prefix . '_font_family' => $choice($prefix . '_font_family', ['dm-sans', 'system', 'arial', 'georgia', 'verdana', 'monospace'], 'dm-sans'),
+            $prefix . '_font_size' => $number($prefix . '_font_size', 8, 32, $defaultSize, 1) . 'px',
+            $prefix . '_font_weight' => $choice($prefix . '_font_weight', ['300', '400', '500', '600', '700', '800', '900'], $defaultWeight),
+            $prefix . '_text_transform' => $choice($prefix . '_text_transform', ['none', 'uppercase', 'lowercase', 'capitalize'], $defaultTransform),
+            $prefix . '_font_style' => $choice($prefix . '_font_style', ['normal', 'italic', 'oblique'], 'normal'),
+            $prefix . '_text_decoration' => $choice($prefix . '_text_decoration', ['none', 'underline', 'overline', 'line-through'], 'none'),
+            $prefix . '_line_height' => $number($prefix . '_line_height', 0.8, 2.5, $defaultLineHeight, 2),
+            $prefix . '_letter_spacing' => $number($prefix . '_letter_spacing', -2, 12, $defaultLetterSpacing, 1) . 'px',
+            $prefix . '_word_spacing' => $number($prefix . '_word_spacing', -2, 20, 0, 1) . 'px',
         ];
     }
 
