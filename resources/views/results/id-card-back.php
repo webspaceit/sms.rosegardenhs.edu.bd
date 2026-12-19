@@ -78,7 +78,7 @@ if ($studentQr === '' && $customBackQrPath !== '') {
 }
 ?>
 <article class="student-id-card student-id-card-back<?= $template >= 30 ? ' card-ornament' : '' ?>" data-back-template="<?= (int) $template ?>" style="--card-primary:<?= View::escape($backHeader) ?>;--card-accent:<?= View::escape($backCurve) ?>;--card-foil:<?= View::escape($backDecoration) ?>;--card-pale:<?= View::escape($backBody) ?>;--card-on-primary:<?= View::escape($backHeaderText) ?>;--card-readable-ink:<?= View::escape($cardInk) ?>;--card-readable-title:<?= View::escape($cardTitle) ?>;--card-footer:<?= View::escape($backFooter) ?>;--card-footer-ink:<?= View::escape($backFooterText) ?>;--back-body:<?= View::escape($backBody) ?>;--back-terms-heading:<?= View::escape($backTermsHeading) ?>;--back-terms-heading-text:<?= View::escape($backTermsHeadingText) ?>;--back-terms-text:<?= View::escape($backTermsText) ?>;--back-rails:<?= View::escape($backRails) ?>;--back-signature-text:<?= View::escape($backSignatureText) ?>;--back-pin:<?= View::escape($backPin) ?>">
-    <svg class="card-back-decoration" viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true">
+    <?php if ($template !== 1): ?><svg class="card-back-decoration" viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true">
         <defs><pattern id="<?= View::escape($backDecorationId) ?>" width="<?= $template >= 30 ? '24' : '8' ?>" height="<?= $template >= 30 ? '24' : '8' ?>" patternUnits="userSpaceOnUse"<?= $template >= 30 ? '' : ' patternTransform="rotate(45)"' ?>>
             <?php if ($template >= 30): ?><g stroke="var(--card-foil)" stroke-width=".8" fill="none">
                 <?php switch ($backOrnamentPattern): case 'diamond': ?><path d="M12 0 24 12 12 24 0 12Z M12 5 19 12 12 19 5 12Z"/><?php break; case 'trellis': ?><path d="M0 0 24 24M24 0 0 24M12 0 24 12 12 24 0 12Z"/><?php break; case 'mosaic': ?><path d="M0 0 14 0 24 14 12 24 0 14Z M0 14 14 0 12 24M14 0 24 14"/><?php break; case 'stars': ?><path d="M12 3 14 10 21 12 14 14 12 21 10 14 3 12 10 10Z"/><?php break; case 'petal': ?><path d="M12 12Q0 12 0 0Q12 0 12 12Q12 0 24 0Q24 12 12 12Q24 12 24 24Q12 24 12 12Q12 24 0 24Q0 12 12 12Z"/><?php break; case 'waves': ?><path d="M0 5Q6 0 12 5T24 5M0 13Q6 8 12 13T24 13M0 21Q6 16 12 21T24 21"/><?php break; case 'rays': ?><path d="M12 24 0 4M12 24 5 0M12 24 12 0M12 24 19 0M12 24 24 4"/><?php break; default: ?><path d="M0 12C0 0 14 0 14 8S3 17 4 10 10 5 10 10M24 12c0 12-14 12-14 4s11-9 10-2-6 5-6 0"/><?php endswitch; ?>
@@ -86,19 +86,21 @@ if ($studentQr === '' && $customBackQrPath !== '') {
         </pattern></defs>
         <rect x="3" y="3" width="194" height="294" rx="4" fill="none" stroke="var(--card-foil)" stroke-width="1.5"/>
         <path d="M5 108H14V258H5ZM186 108H195V258H186Z" fill="url(#<?= View::escape($backDecorationId) ?>)" opacity="<?= $template >= 30 ? '.38' : '.7' ?>"/>
-    </svg>
+    </svg><?php endif; ?>
     <?php if ($template === 1): ?>
-        <svg class="card-back-curve" viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H200V52Q100 81 0 52Z" fill="<?= View::escape($accent) ?>"/><path d="M0 0H200V49Q100 78 0 49Z" fill="<?= View::escape($primary) ?>"/></svg>
         <header class="card-back-classic-heading" style="z-index:3;color:<?= View::escape($onPrimary) ?>">
-            <img class="card-logo" src="<?= View::escape($backLogoUrl) ?>" alt="">
+            <svg class="card-back-curve" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H200V78Q100 100 0 78Z" fill="<?= View::escape($accent) ?>"/><path d="M0 0H200V75Q100 97 0 75Z" fill="<?= View::escape($primary) ?>"/></svg>
             <div class="card-school" style="<?= View::escape($backSchoolTypography) ?>"><?= View::escape($backSchoolName) ?></div>
+            <img class="card-logo" src="<?= View::escape($backLogoUrl) ?>" alt="">
         </header>
         <div class="card-back-classic-rails" aria-hidden="true"></div>
         <?php require __DIR__ . '/id-card-back-terms.php'; ?>
         <?php if ($studentQr !== ''): ?><img class="card-back-qr" src="<?= View::escape($studentQr) ?>" alt="Back QR code"><?php endif; ?>
         <div class="card-back-signature card-back-classic-signature" style="color:var(--back-signature-text);<?= View::escape($backSignatureTypography) ?>">
             <?php if ($signaturePath !== ''): ?><img src="<?= View::escape(Url::to('/uploads/file?path=' . rawurlencode($signaturePath))) ?>" alt="Authorized signature"><?php else: ?><span class="signature-rule"></span><?php endif; ?>
-            <?php $signatureLabel = $backText('id_card_back_signature_label', 'Authorized Signature'); if ($signatureLabel !== ''): ?><strong><?= View::escape($signatureLabel) ?></strong><?php endif; ?>
+            <?php $signatureLabel = $backText('id_card_back_signature_label', 'Authorized Signature'); $signatureRole = $backText('id_card_back_signature_role', 'Headteacher'); ?>
+            <?php if ($signatureLabel !== ''): ?><strong><?= View::escape($signatureLabel) ?></strong><?php endif; ?>
+            <?php if ($signatureRole !== ''): ?><span><?= View::escape($signatureRole) ?></span><?php endif; ?>
         </div>
         <footer class="card-back-classic-footer">
             <img class="card-back-classic-pin" src="https://www.svgrepo.com/show/453474/location.svg" alt="" aria-hidden="true">
