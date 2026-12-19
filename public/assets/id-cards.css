@@ -48,7 +48,7 @@
 #student-id-cards .card-back-classic-terms li {padding-left:0;margin:0 0 1cqw}
 #student-id-cards .card-back-classic-rails {position:absolute;left:0;right:0;top:51%;height:31%;background:linear-gradient(to right,var(--back-rails,var(--card-primary)) 0 5.5%,transparent 5.5% 94.5%,var(--back-rails,var(--card-primary)) 94.5% 100%);-webkit-mask:linear-gradient(to bottom,#000 0 17%,transparent 17% 23%,#000 23% 100%);mask:linear-gradient(to bottom,#000 0 17%,transparent 17% 23%,#000 23% 100%)}
 #student-id-cards .card-back-qr {position:absolute;z-index:3;left:7%;bottom:20%;width:21%;aspect-ratio:1;background:#fff;image-rendering:pixelated}
-#student-id-cards .card-back-classic-signature {position:absolute;z-index:1;right:6%;bottom:22%;width:43%;height:15%;padding:0;text-align:center;font-size:3.2cqw}
+#student-id-cards .card-back-classic-signature {position:absolute;z-index:4;right:6%;bottom:22%;width:43%;height:15%;padding:0;text-align:center;font-size:3.2cqw}
 #student-id-cards .card-back-classic-signature img {height:55%;width:100%;object-fit:contain}
 #student-id-cards .card-back-classic-signature .signature-rule {height:55%;border-bottom:1px solid currentColor}
 #student-id-cards .card-back-classic-footer {position:absolute;z-index:3;left:0;right:0;bottom:0;min-height:15%;box-sizing:border-box;display:flex;justify-content:center;align-items:flex-end;padding:0 4% 1.5cqw;background:var(--card-footer)!important;color:var(--back-pin,#fff)}
