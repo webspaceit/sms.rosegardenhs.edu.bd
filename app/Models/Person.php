@@ -98,10 +98,19 @@ final class Person
         return Catalogue::students();
     }
 
-    /** @return array<int, string> id => label */
+    /** @return array<int, array{name:string, employee_id:string}> */
     public static function teacherOptions(): array
     {
-        return Catalogue::teachers();
+        $stmt = Database::connection()->prepare('SELECT id, name, employee_id FROM teachers WHERE branch_id=:branch ORDER BY name');
+        $stmt->execute(['branch' => BranchContext::id()]);
+        $options = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $options[(int) $row['id']] = [
+                'name' => (string) $row['name'],
+                'employee_id' => (string) $row['employee_id'],
+            ];
+        }
+        return $options;
     }
 
     /** @return array<int, string> id => label */
