@@ -63,7 +63,7 @@ $studentPhotoRequired = empty($student['photo']) && empty($wizardFiles['photo'])
         <?php endif; ?>
     </div>
 
-    <?php if (!$editing): ?><div id="student-wizard-progress" class="mt-6 grid grid-cols-4 gap-2" aria-label="Admission steps"><?php foreach (['Student', 'Parent / Guardian', 'More details', 'Documents'] as $stepIndex => $stepTitle): ?><div class="student-wizard-indicator rounded-lg border px-3 py-2 text-center text-xs font-semibold" data-step-indicator="<?= $stepIndex + 1 ?>"><?= ($stepIndex + 1) . '. ' . View::escape($stepTitle) ?></div><?php endforeach; ?></div><?php endif; ?>
+    <?php if (!$editing): ?><div id="student-wizard-progress" class="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Admission steps"><?php foreach (['Student', 'Parent / Guardian', 'More details', 'Documents'] as $stepIndex => $stepTitle): ?><div class="student-wizard-indicator rounded-lg border px-3 py-2 text-center text-xs font-semibold" data-step-indicator="<?= $stepIndex + 1 ?>"><?= ($stepIndex + 1) . '. ' . View::escape($stepTitle) ?></div><?php endforeach; ?></div><?php endif; ?>
     <form id="student-registration-form" method="post" enctype="multipart/form-data" action="<?= Url::to($editing ? '/students/update' : '/students') ?>" data-no-ajax class="mt-7 space-y-5">
         <?= \App\Core\Csrf::field() ?>
         <?php if ($editing): ?><input type="hidden" name="id" value="<?= (int) $student['id'] ?>"><?php endif; ?>

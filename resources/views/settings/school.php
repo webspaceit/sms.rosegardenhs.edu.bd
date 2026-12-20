@@ -15,16 +15,16 @@ use App\Core\View;
     <form method="post" enctype="multipart/form-data" action="<?= Url::to($formAction ?? '/settings/school') ?>" class="mt-7">
         <?= \App\Core\Csrf::field() ?>
 
-        <div class="<?= !empty($wideLayout) ? 'grid gap-6 lg:grid-cols-2' : 'space-y-6' ?>">
+        <div class="<?= !empty($wideLayout) ? 'grid min-w-0 gap-6 xl:grid-cols-2' : 'space-y-6' ?>">
         <?php foreach ($groups as $groupKey => $group): ?>
-            <section class="rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-5 sm:p-6 <?= !empty($wideLayout) && (count($groups) === 1 || in_array($groupKey, ['display', 'print_signatures', 'sidebar'], true)) ? 'lg:col-span-2' : '' ?>">
+            <section class="min-w-0 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4 sm:p-6 <?= !empty($wideLayout) && (count($groups) === 1 || in_array($groupKey, ['display', 'print_signatures', 'sidebar'], true)) ? 'xl:col-span-2' : '' ?>">
                 <h2 class="font-semibold"><?= View::escape($group['title']) ?></h2>
                 <p class="mt-1 text-sm text-slate-500"><?= View::escape($group['hint']) ?></p>
                 <?php if (!empty($group['actionUrl']) && !empty($group['actionLabel'])): ?>
                     <a href="<?= Url::to((string) $group['actionUrl']) ?>" class="mt-3 inline-flex rounded-lg border border-emerald-300/30 bg-emerald-400/10 px-3 py-2 text-sm font-semibold text-emerald-100"><?= View::escape($group['actionLabel']) ?></a>
                 <?php endif; ?>
 
-                <div class="mt-5 grid gap-5 sm:grid-cols-2">
+                <div class="mt-5 grid min-w-0 gap-5 sm:grid-cols-2">
                     <?php
                     $settingsBlocks = [['title' => '', 'fields' => $group['fields']]];
                     if ($groupKey === 'id_cards_back') {
@@ -46,9 +46,9 @@ use App\Core\View;
                     ?>
                     <?php foreach ($settingsBlocks as $settingsBlock): ?>
                     <?php if ($groupKey === 'id_cards_back'): ?>
-                    <div class="sm:col-span-2 rounded-xl border border-green-800/70 bg-[#062f2d]/45 p-4" data-id-card-setting-block>
+                    <div class="min-w-0 sm:col-span-2 rounded-xl border border-green-800/70 bg-[#062f2d]/45 p-3 sm:p-4" data-id-card-setting-block>
                         <h3 class="text-sm font-semibold text-emerald-100"><?= View::escape($settingsBlock['title']) ?></h3>
-                        <div class="mt-3 grid <?= $settingsBlock['title'] === 'Authorized signature' ? 'items-end' : 'items-center' ?> gap-4 sm:grid-cols-2">
+                        <div class="mt-3 grid min-w-0 <?= $settingsBlock['title'] === 'Authorized signature' ? 'items-end' : 'items-center' ?> gap-4 sm:grid-cols-2">
                     <?php else: ?><div class="contents"><?php endif; ?>
                     <?php foreach ($settingsBlock['fields'] as $key => $field): ?>
                         <?php if (($field['type'] ?? 'text') === 'section_title'): ?>
