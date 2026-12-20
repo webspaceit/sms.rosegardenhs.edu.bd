@@ -81,6 +81,8 @@ A teacher, a student or a parent gets their own portal instead of the administra
 | **Teacher** | The classes and subjects they take, their students, the day's timetable, the leave requests waiting for a decision |
 | **Parent** | Every child on the account, with their attendance, results and fees |
 
+Parent and teacher accounts can also open **Voice calls** from their portal to place one-to-one internet audio calls with linked school contacts. The call page must remain open to receive a ring, and the browser needs microphone permission. Calls use WebRTC; configure `RTC_ICE_SERVERS_JSON` with your provider's TURN servers for reliable connections across restrictive networks. The default public STUN server is suitable for development but does not relay media.
+
 An online examination is marked as it is handed in: the multiple choice answers are scored against the correct answer, the written answers are left for a teacher.
 
 The administration navigation is filtered by permission, so a teacher never sees the fee screens in the menu. The server refuses them either way.

@@ -20,6 +20,7 @@ use App\Controllers\IdCardController;
 use App\Controllers\OnlineExamController;
 use App\Controllers\PermissionController;
 use App\Controllers\PortalController;
+use App\Controllers\PortalCallController;
 use App\Controllers\PublicController;
 use App\Controllers\ResultController;
 use App\Controllers\SchoolSettingController;
@@ -114,6 +115,7 @@ final class Application
         $idCards = new IdCardController();
         $onlineExams = new OnlineExamController();
         $portal = new PortalController();
+        $portalCalls = new PortalCallController();
         $register = new AttendanceRegisterController();
         $timetable = new TimetableController();
         $seating = new SeatingChartController();
@@ -137,6 +139,11 @@ final class Application
         $router->get('/portal/parent', [$portal, 'parent']);
         $router->get('/portal/parent/attendance', [$portal, 'parentAttendance']);
         $router->get('/portal/parent/fees', [$portal, 'parentFees']);
+        $router->get('/portal/calls', [$portalCalls, 'page']);
+        $router->post('/portal/calls/start', [$portalCalls, 'start']);
+        $router->post('/portal/calls/poll', [$portalCalls, 'poll']);
+        $router->post('/portal/calls/action', [$portalCalls, 'action']);
+        $router->post('/portal/calls/signal', [$portalCalls, 'signal']);
         $router->get('/portal/exams', [$portal, 'exams']);
         $router->get('/portal/exams/take', [$portal, 'takeExam']);
         $router->post('/portal/exams/submit', [$portal, 'submitExam']);

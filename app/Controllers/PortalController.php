@@ -412,6 +412,7 @@ final class PortalController
             ['title' => 'Overview', 'href' => '/portal/parent' . $childQuery],
             ['title' => 'Attendance', 'href' => '/portal/parent/attendance' . $childQuery],
             ['title' => 'Fees & payments', 'href' => '/portal/parent/fees' . $childQuery],
+            ['title' => 'Voice calls', 'href' => '/portal/calls'],
         ];
     }
 
@@ -499,6 +500,7 @@ final class PortalController
             ],
             'teacher' => [
                 ['title' => 'Home', 'href' => '/portal/teacher'],
+                ['title' => 'Calls', 'href' => '/portal/calls'],
                 ['title' => 'Administration', 'href' => '/dashboard'],
             ],
             'parent' => [],

@@ -48,7 +48,7 @@ use App\Core\View;
                     <?php if ($groupKey === 'id_cards_back'): ?>
                     <div class="min-w-0 sm:col-span-2 rounded-xl border border-green-800/70 bg-[#062f2d]/45 p-3 sm:p-4" data-id-card-setting-block>
                         <h3 class="text-sm font-semibold text-emerald-100"><?= View::escape($settingsBlock['title']) ?></h3>
-                        <div class="mt-3 grid min-w-0 <?= $settingsBlock['title'] === 'Authorized signature' ? 'items-end' : 'items-center' ?> gap-4 sm:grid-cols-2">
+                        <div class="mt-3 grid min-w-0 <?= $settingsBlock['title'] === 'Authorized signature' ? 'items-end' : 'items-center' ?> gap-4 <?= $settingsBlock['title'] === 'Back colors' ? 'grid-cols-1 lg:grid-cols-2' : 'sm:grid-cols-2' ?>">
                     <?php else: ?><div class="contents"><?php endif; ?>
                     <?php foreach ($settingsBlock['fields'] as $key => $field): ?>
                         <?php if (($field['type'] ?? 'text') === 'section_title'): ?>
@@ -230,10 +230,10 @@ use App\Core\View;
                                 </select>
                             </div>
                         <?php elseif (($field['type'] ?? 'text') === 'color'): ?>
-                            <div>
+                            <div class="min-w-0">
                                 <?php $defaultColor = isset($field['templateColor']) ? (string) (\App\Core\IdCardDesign::colorsFor((int) ($paletteTemplate ?? 1), $values)[(string) $field['templateColor']] ?? '#34d399') : (string) ($field['default'] ?? '#34d399'); ?>
-                                <div class="mb-1.5 flex items-center justify-between gap-3">
-                                    <label for="setting-<?= View::escape($key) ?>" class="block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
+                                <div class="mb-1.5 flex min-w-0 flex-wrap items-center justify-between gap-2">
+                                    <label for="setting-<?= View::escape($key) ?>" class="min-w-0 flex-1 text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
                                     <button type="button" data-restore-display-color data-restore-url="<?= View::escape(Url::to('/settings/display/restore-color')) ?>" data-color-setting="<?= View::escape($key) ?>"<?= isset($field['templateColor']) ? ' data-template-color="' . View::escape((string) $field['templateColor']) . '"' : '' ?> class="shrink-0 rounded-md border border-green-100/15 px-2.5 py-1 text-xs font-medium text-green-100/75 transition hover:border-emerald-300/40 hover:bg-emerald-300/10 hover:text-white">Restore default</button>
                                 </div>
                                 <?php
