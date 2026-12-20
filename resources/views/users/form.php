@@ -32,7 +32,7 @@ $linkType = (string) $value('link_type', '');
         <div class="grid gap-5 sm:grid-cols-2">
             <label class="text-sm">
                 <span class="mb-1.5 block text-slate-300">Name <span class="text-rose-300">*</span></span>
-                <input required name="name" value="<?= View::escape((string) $value('name')) ?>" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm outline-none focus:border-teal-400">
+                <input required name="name" data-account-name value="<?= View::escape((string) $value('name')) ?>" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm outline-none focus:border-teal-400">
             </label>
 
             <label class="text-sm">
@@ -47,7 +47,7 @@ $linkType = (string) $value('link_type', '');
 
             <label class="text-sm">
                 <span class="mb-1.5 block text-slate-300">Role <span class="text-rose-300">*</span></span>
-                <select name="role" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
+                <select name="role" id="account-role" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
                     <?php foreach ($roles as $role => $label): ?>
                         <option value="<?= View::escape($role) ?>"<?= (string) $value('role', 'admin') === $role ? ' selected' : '' ?>><?= View::escape($label) ?></option>
                     <?php endforeach; ?>
@@ -76,7 +76,7 @@ $linkType = (string) $value('link_type', '');
 
             <label class="text-sm" data-link-panel="teacher" hidden>
                 <span class="mb-1.5 block text-slate-300">Teacher</span>
-                <select name="link_id_teacher" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
+                <select name="link_id_teacher" data-teacher-link-select class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm">
                     <option value="0">Choose a teacher</option>
                     <?php foreach ($teachers as $id => $name): ?>
                         <option value="<?= (int) $id ?>"<?= $linkType === 'teacher' && (int) $value('link_id') === (int) $id ? ' selected' : '' ?>><?= View::escape($name) ?></option>
@@ -110,7 +110,10 @@ $linkType = (string) $value('link_type', '');
 <script>
 (() => {
     const typeSelect = document.getElementById('link-type');
+    const roleSelect = document.getElementById('account-role');
     const panels = document.querySelectorAll('[data-link-panel]');
+    const nameInput = document.querySelector('[data-account-name]');
+    const teacherSelect = document.querySelector('[data-teacher-link-select]');
     const hiddenInput = document.createElement('input');
     hiddenInput.type = 'hidden';
     hiddenInput.name = 'link_id';
@@ -130,6 +133,12 @@ $linkType = (string) $value('link_type', '');
     };
 
     typeSelect.addEventListener('change', sync);
+    roleSelect.addEventListener('change', () => {
+        const roleLinkTypes = { student: 'student', teacher: 'teacher', parent: 'guardian' };
+        typeSelect.value = roleLinkTypes[roleSelect.value] || '';
+        sync();
+        syncTeacherName();
+    });
     document.querySelectorAll('[data-link-panel] select').forEach((select) => {
         select.addEventListener('change', () => {
             const type = typeSelect.value;
@@ -137,6 +146,13 @@ $linkType = (string) $value('link_type', '');
             hiddenInput.value = active ? active.value : '0';
         });
     });
+    const syncTeacherName = () => {
+        if (typeSelect.value !== 'teacher' || !teacherSelect || teacherSelect.value === '0') return;
+        const teacherName = teacherSelect.selectedOptions[0]?.textContent?.trim();
+        if (teacherName) nameInput.value = teacherName;
+    };
+    teacherSelect?.addEventListener('change', syncTeacherName);
+    typeSelect.addEventListener('change', syncTeacherName);
     sync();
 })();
 </script>
