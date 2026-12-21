@@ -62,8 +62,14 @@ $schoolName = trim((string) ($schoolSettings['school_name'] ?? '')) ?: 'WSIT Sch
 
     <form id="admit-bulk-print" method="get" action="<?= Url::to('/admit-cards/bulk-print') ?>" data-endpoint="<?= View::escape(Url::to('/admit-cards/bulk-print')) ?>" class="admit-bulk-actions border-b border-green-900/40 bg-emerald-950/20 px-4 py-3">
         <input type="hidden" name="format" value="<?= View::escape($format) ?>">
+        <input type="hidden" name="year_id" value="<?= (int) $yearId ?>">
+        <input type="hidden" name="class_id" value="<?= (int) $classId ?>">
+        <input type="hidden" name="q" value="<?= View::escape($search) ?>">
         <p class="m-0 text-sm text-green-100/75"><span id="admit-selected-count">0</span> selected · up to 100 cards at a time</p>
-        <button id="admit-bulk-print-button" type="submit" class="admit-list-filter-button">Print selected</button>
+        <div class="flex flex-wrap gap-2">
+            <button id="admit-bulk-print-button" type="submit" class="admit-list-filter-button">Print selected</button>
+            <button id="admit-bulk-print-filtered-button" type="submit" name="all_filtered" value="1" class="admit-list-filter-button">Print all filtered (up to 100)</button>
+        </div>
 
     <div class="admit-list-table-wrap">
         <table class="admit-list-table">
@@ -109,6 +115,7 @@ $schoolName = trim((string) ($schoolSettings['school_name'] ?? '')) ?: 'WSIT Sch
     const selected = [...document.querySelectorAll('[data-admit-select]')];
     const count = document.getElementById('admit-selected-count');
     const button = document.getElementById('admit-bulk-print-button');
+    const filteredButton = document.getElementById('admit-bulk-print-filtered-button');
     const form = document.getElementById('admit-bulk-print');
     const update = () => {
         const total = selected.filter((box) => box.checked).length;
@@ -122,6 +129,15 @@ $schoolName = trim((string) ($schoolSettings['school_name'] ?? '')) ?: 'WSIT Sch
     });
     selected.forEach((box) => box.addEventListener('change', update));
     form?.addEventListener('submit', (event) => {
+        if (event.submitter === filteredButton) {
+            event.preventDefault();
+            const target = new URL(form.dataset.endpoint || form.action, window.location.href);
+            target.searchParams.set('format', form.querySelector('[name="format"]')?.value || 'existing');
+            target.searchParams.set('all_filtered', '1');
+            ['year_id', 'class_id', 'q'].forEach((key) => target.searchParams.set(key, form.querySelector(`[name="${key}"]`)?.value || ''));
+            window.location.assign(target.toString());
+            return;
+        }
         const ids = selected.filter((box) => box.checked).map((box) => box.value);
         if (!ids.length) return;
         event.preventDefault();

@@ -99,6 +99,13 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
         .form-action-button:disabled{cursor:not-allowed;opacity:.4}
         .admit-card-page{width:100%;max-width:980px;margin:1.25rem auto;padding:1rem;border-radius:1.15rem;background:#fff;color:#0f172a;box-shadow:0 20px 55px rgba(0,0,0,.28)}
         .admit-card-sheet{position:relative;isolation:isolate;overflow:hidden;min-height:480px;border:6px double #0f172a;padding:1rem;background-color:#fff;background-image:linear-gradient(rgba(255,255,255,.9),rgba(255,255,255,.9)),radial-gradient(circle at 50% 60%,rgba(16,185,129,.12),transparent 48%);color:#111827}
+        .dashboard-shell main #admit-cards-print:not(.admit-cards-bulk-print) .admit-card-sheet :not(svg):not(path):not(input):not(select):not(textarea):not(option){color:#111827!important}
+        .dashboard-shell main #admit-cards-print:not(.admit-cards-bulk-print) .admit-card-sheet .admit-card-badge{color:#fff!important}
+        .dashboard-shell main #admit-cards-print:not(.admit-cards-bulk-print) .admit-card-sheet .admit-card-schedule{background:#fff!important;background-color:#fff!important;color:#111827!important}
+        .dashboard-shell main #admit-cards-print:not(.admit-cards-bulk-print) .admit-card-sheet .admit-card-schedule th,.dashboard-shell main #admit-cards-print:not(.admit-cards-bulk-print) .admit-card-sheet .admit-card-schedule td{background:#fff!important;background-color:#fff!important;border-color:#334155!important;color:#111827!important}
+        .dashboard-shell main #admit-cards-print:not(.admit-cards-bulk-print) .admit-card-sheet .admit-card-schedule th{background:#ecfdf5!important;background-color:#ecfdf5!important}
+        .dashboard-shell main #admit-cards-print.admit-card-compact-print .admit-card-compact-sheet{background:#fff!important;background-color:#fff!important;color:#111827!important}
+        .dashboard-shell main #admit-cards-print.admit-card-compact-print .admit-card-compact-sheet :not(svg):not(path):not(input):not(select):not(textarea):not(option){color:#111827!important}
         .admit-card-watermark{position:absolute;z-index:-1;top:50%;left:50%;width:300px;height:300px;object-fit:contain;opacity:.055;transform:translate(-50%,-50%);pointer-events:none}
         .admit-card-school-head{display:grid;grid-template-columns:76px minmax(0,1fr) 68px;align-items:center;gap:1rem;border-bottom:2px solid #0f766e;padding-bottom:.75rem;text-align:center}
         .admit-card-school-logo{width:72px;height:72px;object-fit:contain}
@@ -120,7 +127,7 @@ if ($appUser !== null && (in_array($appUser['role'] ?? '', ['admin', 'superadmin
         .admit-card-schedule th{background:#ecfdf5;font-weight:700;font-size:.9rem}
         .admit-card-guidelines{margin:.35rem 0;color:#111827;font-family:'Noto Sans Bengali','Nirmala UI',sans-serif;font-size:.76rem;line-height:1.45}
         .admit-card-signatures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin-top:.9rem;text-align:center}
-        .admit-card-signature{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:flex-end;font-size:.67rem;font-weight:600;color:#111827}.admit-card-signature img{display:block;width:auto;max-width:100%;height:12mm;max-height:38px;object-fit:contain;margin:0 auto 1mm}.admit-card-signature span{display:block;width:100%;border-top:1px solid #334155;padding-top:.2rem}
+        .admit-card-signature{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:flex-end;font-size:.67rem;font-weight:600;color:#111827}.admit-card-signature img{display:block;width:auto;max-width:min(100%,28mm);height:auto;max-height:7mm;object-fit:contain;margin:0 auto 1mm}.admit-card-signature span{display:block;width:100%;border-top:1px solid #334155;padding-top:.2rem}
         .dashboard-shell main .admit-card-page .admit-card-schedule{width:100%;margin:.55rem 0;border:1px solid #334155;border-collapse:collapse;border-radius:0;background:#fff;box-shadow:none;color:#111827;font-size:.76rem}
         .dashboard-shell main .admit-card-page .admit-card-schedule th,.dashboard-shell main .admit-card-page .admit-card-schedule td{border:1px solid #334155;padding:.12rem .35rem;text-align:center}
         .dashboard-shell main .admit-card-page .admit-card-schedule thead{background:#ecfdf5;color:#111827;font-size:.9rem}

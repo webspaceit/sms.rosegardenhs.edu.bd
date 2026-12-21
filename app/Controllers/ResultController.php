@@ -316,12 +316,22 @@ final class ResultController
     public function bulkPrintAdmitCards(Request $request): void
     {
         Guard::requirePermission('reports.view');
-        $rawIds = $request->input('student_ids', []);
-        if (!is_array($rawIds)) $rawIds = [];
-        $ids = [];
-        foreach ($rawIds as $rawId) {
-            if (is_scalar($rawId) && filter_var((string) $rawId, FILTER_VALIDATE_INT) !== false && (int) $rawId > 0) {
-                $ids[] = (int) $rawId;
+        if ((string) $request->input('all_filtered', '') === '1') {
+            $yearId = max(0, (int) $request->input('year_id', 0));
+            $classId = max(0, (int) $request->input('class_id', 0));
+            $search = trim((string) $request->input('q', ''));
+            $ids = array_map(
+                static fn (array $student): int => (int) $student['id'],
+                \App\Models\Student::admitCardListing($yearId, $classId, $search, 100, 0)
+            );
+        } else {
+            $rawIds = $request->input('student_ids', []);
+            if (!is_array($rawIds)) $rawIds = [];
+            $ids = [];
+            foreach ($rawIds as $rawId) {
+                if (is_scalar($rawId) && filter_var((string) $rawId, FILTER_VALIDATE_INT) !== false && (int) $rawId > 0) {
+                    $ids[] = (int) $rawId;
+                }
             }
         }
         $ids = array_slice(array_values(array_unique($ids)), 0, 100);
