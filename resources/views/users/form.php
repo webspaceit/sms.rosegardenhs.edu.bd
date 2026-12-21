@@ -75,7 +75,7 @@ $linkType = (string) $value('link_type', '');
                     <select id="student-link-select" name="link_id_student" data-person-select aria-hidden="true" tabindex="-1" class="hidden">
                         <option value="0">Choose a student</option>
                         <?php foreach ($students as $id => $name): ?>
-                            <option value="<?= (int) $id ?>"<?= $linkType === 'student' && (int) $value('link_id') === (int) $id ? ' selected' : '' ?>><?= View::escape($name) ?></option>
+                            <option value="<?= (int) $id ?>" data-person-name="<?= View::escape((string) preg_replace('/\\s+\\([^)]*\\)$/', '', $name)) ?>"<?= $linkType === 'student' && (int) $value('link_id') === (int) $id ? ' selected' : '' ?>><?= View::escape($name) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -97,7 +97,7 @@ $linkType = (string) $value('link_type', '');
                     <select id="teacher-link-select" name="link_id_teacher" data-person-select data-teacher-link-select aria-hidden="true" tabindex="-1" class="hidden">
                         <option value="0">Choose a teacher</option>
                         <?php foreach ($teachers as $id => $teacher): ?>
-                            <option value="<?= (int) $id ?>" data-teacher-name="<?= View::escape($teacher['name']) ?>"<?= $linkType === 'teacher' && (int) $value('link_id') === (int) $id ? ' selected' : '' ?>><?= View::escape($teacher['name']) ?> · <?= View::escape($teacher['employee_id']) ?></option>
+                            <option value="<?= (int) $id ?>" data-person-name="<?= View::escape($teacher['name']) ?>"<?= $linkType === 'teacher' && (int) $value('link_id') === (int) $id ? ' selected' : '' ?>><?= View::escape($teacher['name']) ?> · <?= View::escape($teacher['employee_id']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -114,7 +114,7 @@ $linkType = (string) $value('link_type', '');
                     <select id="guardian-link-select" name="link_id_guardian" data-person-select aria-hidden="true" tabindex="-1" class="hidden">
                         <option value="0">Choose a guardian</option>
                         <?php foreach ($guardians as $id => $name): ?>
-                            <option value="<?= (int) $id ?>"<?= $linkType === 'guardian' && (int) $value('link_id') === (int) $id ? ' selected' : '' ?>><?= View::escape($name) ?></option>
+                            <option value="<?= (int) $id ?>" data-person-name="<?= View::escape($name) ?>"<?= $linkType === 'guardian' && (int) $value('link_id') === (int) $id ? ' selected' : '' ?>><?= View::escape($name) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -144,7 +144,6 @@ $linkType = (string) $value('link_type', '');
     const roleSelect = document.getElementById('account-role');
     const panels = document.querySelectorAll('[data-link-panel]');
     const nameInput = document.querySelector('[data-account-name]');
-    const teacherSelect = document.querySelector('[data-teacher-link-select]');
     const pickers = Array.from(document.querySelectorAll('[data-person-picker]'));
     const hiddenInput = document.createElement('input');
     hiddenInput.type = 'hidden';
@@ -233,10 +232,11 @@ $linkType = (string) $value('link_type', '');
         search.focus();
     };
 
-    const syncTeacherName = () => {
-        if (typeSelect.value !== 'teacher' || !teacherSelect || teacherSelect.value === '0') return;
-        const teacherName = teacherSelect.selectedOptions[0]?.dataset.teacherName?.trim();
-        if (teacherName) nameInput.value = teacherName;
+    const syncAccountName = () => {
+        const activeSelect = document.querySelector('[data-link-panel="' + typeSelect.value + '"] [data-person-select]');
+        if (!activeSelect || activeSelect.value === '0') return;
+        const personName = activeSelect.selectedOptions[0]?.dataset.personName?.trim();
+        if (personName) nameInput.value = personName;
     };
 
     pickers.forEach((picker) => {
@@ -257,7 +257,7 @@ $linkType = (string) $value('link_type', '');
             hiddenInput.value = typeSelect.value === pickerParts(picker).panel?.dataset.linkPanel ? select.value : '0';
             updatePickerLabel(picker);
             if (search) search.value = '';
-            if (pickerParts(picker).panel?.dataset.linkPanel === 'teacher') syncTeacherName();
+            syncAccountName();
         });
     });
 
@@ -269,13 +269,13 @@ $linkType = (string) $value('link_type', '');
 
     typeSelect.addEventListener('change', () => {
         sync();
-        syncTeacherName();
+        syncAccountName();
     });
     roleSelect.addEventListener('change', () => {
         const roleLinkTypes = { student: 'student', teacher: 'teacher', parent: 'guardian' };
         typeSelect.value = roleLinkTypes[roleSelect.value] || '';
         sync();
-        syncTeacherName();
+        syncAccountName();
     });
 
     sync();

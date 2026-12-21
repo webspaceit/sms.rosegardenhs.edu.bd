@@ -55,8 +55,14 @@ final class PortalCallController
             ->execute(['branch' => BranchContext::id()]);
         $db->prepare("UPDATE portal_voice_calls SET status='ended', ended_at=NOW() WHERE branch_id=:branch AND status IN ('ringing','accepted') AND last_activity_at < DATE_SUB(NOW(), INTERVAL 3 MINUTE)")
             ->execute(['branch' => BranchContext::id()]);
-        $busy = $db->prepare("SELECT id FROM portal_voice_calls WHERE branch_id=:branch AND status IN ('ringing','accepted') AND (caller_user_id=:caller_user OR recipient_user_id=:caller_user OR caller_user_id=:recipient_user OR recipient_user_id=:recipient_user) AND last_activity_at >= DATE_SUB(NOW(), INTERVAL 3 MINUTE) LIMIT 1");
-        $busy->execute(['branch' => BranchContext::id(), 'caller_user' => (int) $actor['id'], 'recipient_user' => $recipientId]);
+        $busy = $db->prepare("SELECT id FROM portal_voice_calls WHERE branch_id=:branch AND status IN ('ringing','accepted') AND (caller_user_id=:caller_user_a OR recipient_user_id=:caller_user_b OR caller_user_id=:recipient_user_a OR recipient_user_id=:recipient_user_b) AND last_activity_at >= DATE_SUB(NOW(), INTERVAL 3 MINUTE) LIMIT 1");
+        $busy->execute([
+            'branch' => BranchContext::id(),
+            'caller_user_a' => (int) $actor['id'],
+            'caller_user_b' => (int) $actor['id'],
+            'recipient_user_a' => $recipientId,
+            'recipient_user_b' => $recipientId,
+        ]);
         if ($busy->fetchColumn() !== false) $this->json(['error' => 'Finish your current call before starting another one.'], 409);
         $insert = $db->prepare("INSERT INTO portal_voice_calls (branch_id, caller_user_id, recipient_user_id, student_id, status, created_at, last_activity_at) VALUES (:branch, :caller, :recipient, :student, 'ringing', NOW(), NOW())");
         $insert->execute([
