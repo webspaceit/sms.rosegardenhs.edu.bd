@@ -17,21 +17,21 @@ final class Guardian
             'singular' => 'guardian',
             'permission' => 'guardians.manage',
             'managePermission' => 'guardians.manage',
-            'select' => "guardians.*, (SELECT GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ' · ') FROM student_guardian sg JOIN students s ON s.id = sg.student_id AND s.branch_id = sg.branch_id WHERE sg.guardian_id = guardians.id AND sg.branch_id = guardians.branch_id) AS linked_student_names",
+            'select' => "guardians.*, (SELECT GROUP_CONCAT(CONCAT(s.id, CHAR(9), s.name) ORDER BY s.name SEPARATOR '\\n') FROM student_guardian sg JOIN students s ON s.id = sg.student_id AND s.branch_id = sg.branch_id WHERE sg.guardian_id = guardians.id AND sg.branch_id = guardians.branch_id) AS linked_students",
             'editRelatedFields' => [
-                ['name' => 'linked_student_names', 'label' => 'Linked students', 'format' => 'badge_list'],
+                ['name' => 'linked_students', 'label' => 'Linked students', 'format' => 'student_links'],
             ],
             'recordForEdit' => static function (array $record): array {
                 $statement = \App\Core\Database::read()->prepare(
-                    "SELECT GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ' · ') FROM student_guardian sg JOIN students s ON s.id = sg.student_id AND s.branch_id = sg.branch_id WHERE sg.guardian_id = :guardian_id AND sg.branch_id = :branch_id"
+                    "SELECT GROUP_CONCAT(CONCAT(s.id, CHAR(9), s.name) ORDER BY s.name SEPARATOR '\\n') FROM student_guardian sg JOIN students s ON s.id = sg.student_id AND s.branch_id = sg.branch_id WHERE sg.guardian_id = :guardian_id AND sg.branch_id = :branch_id"
                 );
                 $statement->execute(['guardian_id' => (int) $record['id'], 'branch_id' => (int) $record['branch_id']]);
-                $record['linked_student_names'] = $statement->fetchColumn() ?: '';
+                $record['linked_students'] = $statement->fetchColumn() ?: '';
                 return $record;
             },
             'columns' => [
                 ['name' => 'name', 'label' => 'Name'],
-                ['name' => 'linked_student_names', 'label' => 'Linked students', 'format' => 'badge_list'],
+                ['name' => 'linked_students', 'label' => 'Linked students', 'format' => 'student_links'],
                 ['name' => 'relation', 'label' => 'Relation', 'format' => 'badge'],
                 ['name' => 'phone', 'label' => 'Phone'],
                 ['name' => 'occupation', 'label' => 'Occupation', 'format' => 'muted'],

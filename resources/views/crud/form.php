@@ -243,15 +243,15 @@ span.flatpickr-weekday{height:31px!important;line-height:31px!important;backgrou
         <?php if ($editing && !empty($module['editRelatedFields'])): ?>
             <section class="mt-5 space-y-4" aria-label="Related records">
                 <?php foreach ($module['editRelatedFields'] as $relatedField): ?>
-                    <?php $relatedValue = (string) ($record[$relatedField['name']] ?? ''); $relatedItems = array_values(array_filter(array_map('trim', explode('·', $relatedValue)), static fn (string $item): bool => $item !== '')); ?>
+                    <?php $relatedValue = (string) ($record[$relatedField['name']] ?? ''); $relatedItems = []; foreach (explode("\n", $relatedValue) as $relatedItem) { $relatedParts = explode("\t", $relatedItem, 2); if (count($relatedParts) === 2 && (int) $relatedParts[0] > 0 && trim($relatedParts[1]) !== '') $relatedItems[] = [(int) $relatedParts[0], trim($relatedParts[1])]; } ?>
                     <div>
                         <h2 class="mb-2 text-sm font-medium text-slate-300"><?= View::escape((string) $relatedField['label']) ?></h2>
                         <?php if ($relatedItems === []): ?>
                             <p class="text-sm text-slate-400">No students linked.</p>
                         <?php else: ?>
                             <div class="flex flex-wrap gap-2">
-                                <?php foreach ($relatedItems as $relatedItem): ?>
-                                    <span class="inline-flex max-w-full rounded-full border border-emerald-200/15 bg-emerald-300/[0.08] px-3 py-1.5 text-sm leading-tight text-emerald-100/90"><?= View::escape($relatedItem) ?></span>
+                                <?php foreach ($relatedItems as [$relatedStudentId, $relatedStudentName]): ?>
+                                    <a href="<?= Url::to('/students/view?id=' . $relatedStudentId) ?>" class="inline-flex max-w-full rounded-full border border-emerald-200/15 bg-emerald-300/[0.08] px-3 py-1.5 text-sm leading-tight text-emerald-100/90 hover:border-emerald-300/50 hover:text-white"><?= View::escape($relatedStudentName) ?></a>
                                 <?php endforeach; ?>
                             </div>
                         <?php endif; ?>
