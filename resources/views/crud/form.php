@@ -240,6 +240,26 @@ span.flatpickr-weekday{height:31px!important;line-height:31px!important;backgrou
         <?php endforeach; ?>
         </div>
 
+        <?php if ($editing && !empty($module['editRelatedFields'])): ?>
+            <section class="mt-5 space-y-4" aria-label="Related records">
+                <?php foreach ($module['editRelatedFields'] as $relatedField): ?>
+                    <?php $relatedValue = (string) ($record[$relatedField['name']] ?? ''); $relatedItems = array_values(array_filter(array_map('trim', explode('·', $relatedValue)), static fn (string $item): bool => $item !== '')); ?>
+                    <div>
+                        <h2 class="mb-2 text-sm font-medium text-slate-300"><?= View::escape((string) $relatedField['label']) ?></h2>
+                        <?php if ($relatedItems === []): ?>
+                            <p class="text-sm text-slate-400">No students linked.</p>
+                        <?php else: ?>
+                            <div class="flex flex-wrap gap-2">
+                                <?php foreach ($relatedItems as $relatedItem): ?>
+                                    <span class="inline-flex max-w-full rounded-full border border-emerald-200/15 bg-emerald-300/[0.08] px-3 py-1.5 text-sm leading-tight text-emerald-100/90"><?= View::escape($relatedItem) ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </section>
+        <?php endif; ?>
+
         <div class="mt-7 flex flex-wrap justify-end gap-3 border-t border-green-900/60 pt-5">
             <a href="<?= Url::to($module['route']) ?>" class="rounded-lg border border-slate-700 px-4 py-2.5 text-sm text-slate-300 hover:border-slate-500">Cancel</a>
             <button class="form-action-button"><?= $editing ? 'Save changes' : 'Save ' . View::escape($module['singular']) ?></button>
