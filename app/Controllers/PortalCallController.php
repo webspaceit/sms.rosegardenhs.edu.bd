@@ -24,8 +24,7 @@ final class PortalCallController
             header('Location: ' . Url::to('/portal'));
             exit;
         }
-        $iceServers = json_decode((string) (getenv('RTC_ICE_SERVERS_JSON') ?: ''), true);
-        if (!is_array($iceServers) || $iceServers === []) $iceServers = [['urls' => 'stun:stun.l.google.com:19302']];
+        [$iceServers, $turnConfigured] = $this->iceServers();
         View::render('portal/calls', [
             'layout' => 'portal',
             'title' => 'Voice calls',
@@ -34,6 +33,7 @@ final class PortalCallController
             'contacts' => $this->contacts($actor),
             'csrfToken' => Csrf::token(),
             'iceServers' => $iceServers,
+            'turnConfigured' => $turnConfigured,
         ]);
     }
 
@@ -216,6 +216,77 @@ final class PortalCallController
             ? [['title' => 'Home', 'href' => '/portal/teacher'], ['title' => 'Calls', 'href' => '/portal/calls'], ['title' => 'Administration', 'href' => '/dashboard']]
             : [['title' => 'Home', 'href' => '/portal/parent'], ['title' => 'Calls', 'href' => '/portal/calls']];
         return $menu;
+    }
+
+    /** @return array{0:array<int,array<string,mixed>>,1:bool} */
+    private function iceServers(): array
+    {
+        $keyId = trim((string) (getenv('CLOUDFLARE_TURN_KEY_ID') ?: ''));
+        $keySecret = trim((string) (getenv('CLOUDFLARE_TURN_KEY_SECRET') ?: ''));
+        if ($keyId !== '' && $keySecret !== '') {
+            if (!function_exists('curl_init')) {
+                error_log('Cloudflare TURN credentials are configured, but PHP cURL is unavailable.');
+            } else {
+                $ttl = max(60, min(86400, (int) (getenv('CLOUDFLARE_TURN_CREDENTIAL_TTL') ?: 3600)));
+                $url = 'https://rtc.live.cloudflare.com/v1/turn/keys/' . rawurlencode($keyId) . '/credentials/generate-ice-servers';
+                $curl = curl_init($url);
+                curl_setopt_array($curl, [
+                    CURLOPT_POST => true,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => 5,
+                    CURLOPT_TIMEOUT => 10,
+                    CURLOPT_SSL_VERIFYPEER => true,
+                    CURLOPT_SSL_VERIFYHOST => 2,
+                    CURLOPT_HTTPHEADER => [
+                        'Authorization: Bearer ' . $keySecret,
+                        'Content-Type: application/json',
+                        'Accept: application/json',
+                    ],
+                    CURLOPT_POSTFIELDS => json_encode(['ttl' => $ttl], JSON_THROW_ON_ERROR),
+                ]);
+                $response = curl_exec($curl);
+                $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+                $curlError = curl_error($curl);
+                curl_close($curl);
+                $payload = is_string($response) ? json_decode($response, true) : null;
+                $servers = is_array($payload) ? ($payload['iceServers'] ?? null) : null;
+                if ($status >= 200 && $status < 300 && is_array($servers) && $servers !== []) {
+                    return [$servers, $this->hasTurnServer($servers)];
+                }
+                error_log('Cloudflare TURN credential request failed (HTTP ' . $status . ')' . ($curlError !== '' ? ': ' . $curlError : '.'));
+            }
+        }
+
+        $coturnSecret = trim((string) (getenv('COTURN_SHARED_SECRET') ?: ''));
+        $coturnUrls = array_values(array_filter(array_map('trim', explode(',', (string) (getenv('COTURN_URLS') ?: ''))), static fn (string $url): bool => preg_match('/^turns?:/i', $url) === 1));
+        if ($coturnSecret !== '' && $coturnUrls !== []) {
+            $ttl = max(60, min(86400, (int) (getenv('COTURN_CREDENTIAL_TTL') ?: 3600)));
+            $username = (string) (time() + $ttl) . ':wsit-school';
+            $credential = base64_encode(hash_hmac('sha1', $username, $coturnSecret, true));
+            return [[[
+                'urls' => $coturnUrls,
+                'username' => $username,
+                'credential' => $credential,
+            ]], true];
+        }
+
+        $configuredServers = json_decode((string) (getenv('RTC_ICE_SERVERS_JSON') ?: ''), true);
+        $servers = is_array($configuredServers) && $configuredServers !== []
+            ? $configuredServers
+            : [['urls' => 'stun:stun.l.google.com:19302']];
+        return [$servers, $this->hasTurnServer($servers)];
+    }
+
+    /** @param array<int,array<string,mixed>> $servers */
+    private function hasTurnServer(array $servers): bool
+    {
+        foreach ($servers as $server) {
+            $urls = $server['urls'] ?? [];
+            foreach (is_array($urls) ? $urls : [$urls] as $url) {
+                if (is_string($url) && preg_match('/^turns?:/i', $url) === 1) return true;
+            }
+        }
+        return false;
     }
 
     private function json(array $body, int $status = 200): never

@@ -3,6 +3,7 @@
   if (!root) return;
 
   const token = root.dataset.token || '';
+  const turnConfigured = root.dataset.turnConfigured === '1';
   const status = root.querySelector('[data-call-status]');
   const activePanel = root.querySelector('[data-call-active]');
   const incomingPanel = root.querySelector('[data-call-incoming]');
@@ -21,6 +22,7 @@
   let polling = false;
   let stopped = false;
   let busy = false;
+  let connectionTimer = null;
   let iceServers = [];
   try { iceServers = JSON.parse(root.dataset.iceServers || '[]'); } catch (_) { iceServers = []; }
 
@@ -53,6 +55,16 @@
     if (activeState) activeState.textContent = text;
   }
 
+  function watchConnection() {
+    window.clearTimeout(connectionTimer);
+    connectionTimer = window.setTimeout(() => {
+      if (!callId || peerConnection?.connectionState === 'connected') return;
+      setCallState(turnConfigured
+        ? 'Still connecting. Check microphone permission, network access, and TURN server settings.'
+        : 'Still connecting. This network may need a TURN relay; configure RTC_ICE_SERVERS_JSON on the server.');
+    }, 12000);
+  }
+
   function closeMedia() {
     if (peerConnection) {
       peerConnection.onicecandidate = null;
@@ -71,6 +83,8 @@
 
   function resetCall(message = 'Ready for calls. Keep this page open to receive one.') {
     closeMedia();
+    window.clearTimeout(connectionTimer);
+    connectionTimer = null;
     callId = 0;
     callerSide = false;
     activePanel.hidden = true;
@@ -102,10 +116,21 @@
     };
     peerConnection.onconnectionstatechange = () => {
       if (!peerConnection) return;
-      if (peerConnection.connectionState === 'connected') setCallState('Connected');
+      if (peerConnection.connectionState === 'connected') {
+        window.clearTimeout(connectionTimer);
+        setCallState('Connected');
+      }
       if (peerConnection.connectionState === 'connecting') setCallState('Connecting…');
-      if (peerConnection.connectionState === 'failed') setCallState('Connection failed. Check your internet connection and try again.');
+      if (peerConnection.connectionState === 'failed') setCallState(turnConfigured
+        ? 'Connection failed. Check the network and TURN server configuration.'
+        : 'Connection failed. This network may require a TURN relay; configure RTC_ICE_SERVERS_JSON on the server.');
       if (peerConnection.connectionState === 'disconnected') setCallState('Connection interrupted…');
+    };
+    peerConnection.oniceconnectionstatechange = () => {
+      if (!peerConnection || !['failed', 'disconnected'].includes(peerConnection.iceConnectionState)) return;
+      setCallState(turnConfigured
+        ? 'Media connection failed. Check the TURN server and network.'
+        : 'Media connection failed. Configure a TURN relay in RTC_ICE_SERVERS_JSON on the server.');
     };
     return peerConnection;
   }
@@ -160,6 +185,7 @@
       const offer = await peerConnection.createOffer();
       await peerConnection.setLocalDescription(offer);
       await sendSignal('offer', peerConnection.localDescription.toJSON());
+      watchConnection();
     } catch (error) {
       if (callId) post(root.dataset.actionUrl, { call_id: callId, action: 'end' }).catch(() => {});
       resetCall(error.message || 'Could not start the call.');
@@ -182,6 +208,7 @@
       showCall(name, 'Connecting…');
       await ensurePeer();
       await flushSignals();
+      watchConnection();
     } catch (error) {
       post(root.dataset.actionUrl, { call_id: callId, action: 'decline' }).catch(() => {});
       resetCall(error.message || 'Could not answer the call.');

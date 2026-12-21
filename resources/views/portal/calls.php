@@ -9,6 +9,7 @@ $iceJson = json_encode($iceServers ?? [], JSON_UNESCAPED_SLASHES | JSON_INVALID_
     data-poll-url="<?= View::escape(Url::to('/portal/calls/poll')) ?>"
     data-action-url="<?= View::escape(Url::to('/portal/calls/action')) ?>"
     data-signal-url="<?= View::escape(Url::to('/portal/calls/signal')) ?>"
+    data-turn-configured="<?= !empty($turnConfigured) ? '1' : '0' ?>"
     data-ice-servers="<?= View::escape($iceJson ?: '[]') ?>">
     <div class="rounded-2xl border border-emerald-300/15 bg-[#0b3425]/90 p-5 sm:p-7">
         <p class="text-xs font-semibold uppercase tracking-[.18em] text-emerald-300">Parent and school communication</p>
