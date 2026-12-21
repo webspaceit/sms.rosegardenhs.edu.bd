@@ -221,6 +221,34 @@ final class PortalCallController
     /** @return array{0:array<int,array<string,mixed>>,1:bool} */
     private function iceServers(): array
     {
+        $meteredApp = trim((string) (getenv('METERED_TURN_APP_NAME') ?: ''));
+        $meteredApiKey = trim((string) (getenv('METERED_TURN_CREDENTIAL_API_KEY') ?: ''));
+        if ($meteredApp !== '' && $meteredApiKey !== '' && preg_match('/^[A-Za-z0-9-]+$/', $meteredApp) === 1) {
+            if (!function_exists('curl_init')) {
+                error_log('Metered TURN credentials are configured, but PHP cURL is unavailable.');
+            } else {
+                $url = 'https://' . $meteredApp . '.metered.live/api/v1/turn/credentials?apiKey=' . rawurlencode($meteredApiKey);
+                $curl = curl_init($url);
+                curl_setopt_array($curl, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_CONNECTTIMEOUT => 5,
+                    CURLOPT_TIMEOUT => 10,
+                    CURLOPT_SSL_VERIFYPEER => true,
+                    CURLOPT_SSL_VERIFYHOST => 2,
+                    CURLOPT_HTTPHEADER => ['Accept: application/json'],
+                ]);
+                $response = curl_exec($curl);
+                $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+                $curlError = curl_error($curl);
+                curl_close($curl);
+                $servers = is_string($response) ? json_decode($response, true) : null;
+                if ($status >= 200 && $status < 300 && is_array($servers) && $servers !== [] && $this->hasTurnServer($servers)) {
+                    return [$servers, true];
+                }
+                error_log('Metered TURN credential request failed (HTTP ' . $status . ')' . ($curlError !== '' ? ': ' . $curlError : '.'));
+            }
+        }
+
         $keyId = trim((string) (getenv('CLOUDFLARE_TURN_KEY_ID') ?: ''));
         $keySecret = trim((string) (getenv('CLOUDFLARE_TURN_KEY_SECRET') ?: ''));
         if ($keyId !== '' && $keySecret !== '') {

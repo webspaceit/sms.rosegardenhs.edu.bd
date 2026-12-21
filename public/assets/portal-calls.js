@@ -61,7 +61,7 @@
       if (!callId || peerConnection?.connectionState === 'connected') return;
       setCallState(turnConfigured
         ? 'Still connecting. Check microphone permission, network access, and TURN server settings.'
-        : 'Still connecting. This network may need a TURN relay; configure RTC_ICE_SERVERS_JSON on the server.');
+        : 'No TURN relay is configured. Set Metered, Cloudflare, or coturn credentials in the server .env.');
     }, 12000);
   }
 
@@ -123,14 +123,14 @@
       if (peerConnection.connectionState === 'connecting') setCallState('Connecting…');
       if (peerConnection.connectionState === 'failed') setCallState(turnConfigured
         ? 'Connection failed. Check the network and TURN server configuration.'
-        : 'Connection failed. This network may require a TURN relay; configure RTC_ICE_SERVERS_JSON on the server.');
+        : 'Connection failed. No TURN relay is configured; set Metered, Cloudflare, or coturn credentials in the server .env.');
       if (peerConnection.connectionState === 'disconnected') setCallState('Connection interrupted…');
     };
     peerConnection.oniceconnectionstatechange = () => {
       if (!peerConnection || !['failed', 'disconnected'].includes(peerConnection.iceConnectionState)) return;
       setCallState(turnConfigured
         ? 'Media connection failed. Check the TURN server and network.'
-        : 'Media connection failed. Configure a TURN relay in RTC_ICE_SERVERS_JSON on the server.');
+        : 'Media connection failed. No TURN relay is configured; set Metered, Cloudflare, or coturn credentials in the server .env.');
     };
     return peerConnection;
   }
