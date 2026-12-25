@@ -250,7 +250,7 @@ final class SchoolSettingController
     private function renderSettings(array $groups, string $title, string $description, string $formAction, bool $wideLayout = false): void
     {
         Guard::requireAdmin();
-        $values = $this->values();
+        $values = $this->values($formAction === '/settings/identity');
         $yearId = $formAction === '/settings/display' ? (int) (\App\Core\AcademicYearContext::selected()['id'] ?? 0) : 0;
         $paletteTemplate = (int) ($values['id_card_design_template'] ?? $values[IdCardDesign::key(BranchContext::id(), $yearId)] ?? 1);
         if (!IdCardDesign::valid($paletteTemplate) || ($paletteTemplate === 21 && empty($values['id_card_custom_background']))) $paletteTemplate = 1;
@@ -562,14 +562,14 @@ final class SchoolSettingController
     }
 
     /** @return array<string, string> */
-    private function values(): array
+    private function values(bool $includeHeadTeacherSignature = false): array
     {
         $rows = Database::connection()->query('SELECT `key`, value FROM school_settings WHERE branch_id=' . BranchContext::id() . ' ORDER BY id ASC')->fetchAll();
         $values = [];
         foreach ($rows as $row) {
             $values[(string) $row['key']] = (string) $row['value'];
         }
-        return self::withCurrentHeadTeacherSignature($values);
+        return $includeHeadTeacherSignature ? self::withCurrentHeadTeacherSignature($values) : $values;
     }
 
     /** @return array<string, string> */
