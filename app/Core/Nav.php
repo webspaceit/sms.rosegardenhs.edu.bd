@@ -48,7 +48,10 @@ final class Nav
                 'icon' => 'cap',
                 'collapsible' => true,
                 'items' => [
-                    self::item('Student Details', '/students', 'users'),
+                    self::item('Student Details', '/students', 'users', ['/students'], [
+                        self::item('Student Details', '/students', 'users'),
+                        self::item('Student ID Cards', '/id-cards', 'card'),
+                    ]),
                     self::item('Incomplete Reg.', '/students/incomplete-registrations', 'users'),
                     self::item('Student Admission', '/students/new', 'upload', ['/students/new', '/students/edit']),
                     self::item('Import Students', '/students/import', 'upload'),
@@ -67,10 +70,12 @@ final class Nav
                     self::item('Teachers', '/teachers', 'users', ['/teachers', '/designations'], [
                         self::item('Teachers Details', '/teachers', 'users', ['/teachers']),
                         self::item('Designations', '/designations', 'award'),
+                        self::item('Teacher ID Cards', '/teacher-id-cards', 'card'),
                     ]),
                     self::item('Staff', '/staff', 'users', ['/staff', '/staff-designations'], [
                         self::item('Staff Details', '/staff', 'users', ['/staff']),
                         self::item('Designations', '/staff-designations', 'award'),
+                        self::item('Staff ID Cards', '/staff-id-cards', 'card'),
                     ]),
                     self::item('Subjects', '/subjects', 'book'),
                     self::item('Subject Types', '/subject-types', 'list'),
@@ -98,7 +103,6 @@ final class Nav
                     self::item('Admit Cards', '/admit-cards', 'card'),
                     self::item('Exam Suggestions', '/exam-suggestions', 'file'),
                     self::item('Exam Attendance', '/exam-attendances', 'clipboard'),
-                    self::item('ID Cards', '/id-cards', 'card'),
                     self::item('Mark Entry', '/marks', 'table'),
                     self::item('Seating Chart', '/seating-chart', 'layout'),
                     self::item('Certificates', '/certificates', 'award'),
@@ -269,6 +273,8 @@ final class Nav
         '/exam-suggestions' => 'exam-suggestions.manage',
         '/exam-attendances' => 'exam-attendance.manage',
         '/id-cards' => 'id-cards.view',
+        '/teacher-id-cards' => 'teachers.view',
+        '/staff-id-cards' => 'staff.view',
         '/marks' => 'reports.view',
         '/seating-chart' => 'exams.manage',
         '/certificates' => 'certificates.manage',
@@ -351,6 +357,9 @@ final class Nav
     private static function allowed(?string $href): bool
     {
         if ($href === null) {
+            return false;
+        }
+        if (in_array($href, ['/teacher-id-cards', '/staff-id-cards'], true) && !Guard::can('id-cards.view')) {
             return false;
         }
 

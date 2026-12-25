@@ -5,18 +5,14 @@ $backgroundUrl = Url::to('/uploads/file?path=' . rawurlencode((string) $schoolSe
 $customText = [
     'school' => $schoolName, 'campus' => $campusName ?: 'Main Campus',
     'id' => (string) $student['student_id'], 'name' => (string) $student['name'],
-    'type' => 'Student ID Card', 'validity' => (string) ($student['academic_year'] ?? '—'),
+    'type' => $cardTypeTitle, 'validity' => (string) ($student['academic_year'] ?? '—'),
 ];
 $customImages = [
     'logo' => $logoUrl,
     'photo' => !empty($student['photo']) ? Url::to('/uploads/file?path=' . rawurlencode((string) $student['photo'])) : '',
     'signature' => $signaturePath !== '' ? Url::to('/uploads/file?path=' . rawurlencode($signaturePath)) : '',
 ];
-$customDetails = [
-    'Class' => $student['class_name'] ?? '', 'Section' => $student['section_name'] ?? '',
-    'Shift' => $student['shift'] ?? '', 'Roll' => $student['roll_no'] ?? '',
-    'Blood' => $student['blood_group'] ?? '', 'Mobile' => $student['mobile_number'] ?: ($student['guardian_phone'] ?? ''),
-];
+$customDetails = $cardDetails;
 ?>
 <article class="student-id-card custom-id-card" style="--custom-ink:<?= $ink ?>">
     <img class="custom-card-background" src="<?= View::escape($backgroundUrl) ?>" alt="">

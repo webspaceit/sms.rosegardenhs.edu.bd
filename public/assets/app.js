@@ -1049,6 +1049,7 @@
       const html = await response.text();
       if (thisRequest !== requestNumber) return;
       const finalUrl = new URL(response.url || target.href, window.location.href);
+      if (target.hash && finalUrl.pathname === target.pathname) finalUrl.hash = target.hash;
       updateDocument(html);
       requestAnimationFrame(() => {
         const sidebar = document.querySelector('.sidebar-scroll');
@@ -1058,7 +1059,11 @@
         window.history.replaceState({ ...(window.history.state || {}), scrollY: window.scrollY }, '', window.location.href);
         window.history.pushState({ scrollY: 0 }, '', finalUrl.href);
       }
-      if (scroll) window.scrollTo(0, 0);
+      if (scroll) {
+        const destination = finalUrl.hash ? document.getElementById(decodeURIComponent(finalUrl.hash.slice(1))) : null;
+        if (destination) requestAnimationFrame(() => destination.scrollIntoView({ block: 'start' }));
+        else window.scrollTo(0, 0);
+      }
     } catch (error) {
       if (error.name !== 'AbortError') {
         showToast('Could not complete the request. Check your connection and try again.');
@@ -1181,7 +1186,8 @@
 
   function cardPaletteState(root) {
     const values = root.querySelector('[data-palette-values]');
-    const select = root.querySelector('[data-palette-template]');
+    const type = root.querySelector('[data-palette-target]')?.value || 'student';
+    const select = root.querySelector(`[data-card-type-template="${type}"]`);
     if (!values || !select) return null;
     return {
       values, select,
@@ -1193,44 +1199,69 @@
   function showCardPalette(root) {
     const state = cardPaletteState(root);
     if (!state) return;
-    const uploaded = state.select.value === '21';
-    root.querySelectorAll('[data-palette-controls], [data-palette-reset]').forEach((element) => {
-      element.style.display = uploaded ? 'none' : '';
+    const classicStaffSettings = root.closest('form')?.querySelector('[data-classic-staff-settings]');
+    if (classicStaffSettings) {
+      const classicStaff = ['teacher', 'staff'].some((type) => root.querySelector(`[data-card-type-template="${type}"]`)?.value === '1');
+      classicStaffSettings.style.display = classicStaff ? '' : 'none';
+    }
+    const form = root.closest('form');
+    root.querySelectorAll('[data-type-color-pair]').forEach((pair) => {
+      const type = pair.dataset.typeColorPair;
+      const template = root.querySelector(`[data-card-type-template="${type}"]`)?.value;
+      if (!template) return;
+      const colors = { ...state.base[template], ...(state.palettes[template] || {}) };
+      pair.querySelectorAll('[data-palette-controls], [data-palette-reset]').forEach((element) => {
+        element.style.display = template === '21' ? 'none' : '';
+      });
+      pair.querySelectorAll('[data-palette-color]').forEach((input) => {
+        if (colors[input.dataset.paletteColor]) input.value = colors[input.dataset.paletteColor];
+      });
+      if (!form) return;
+      const classicStaff = template === '1' && type !== 'student';
+      const primary = classicStaff ? form.elements.id_card_staff_classic_primary_color?.value || '#6c2164' : colors.primary;
+      const accent = classicStaff ? form.elements.id_card_staff_classic_accent_color?.value || '#fec810' : colors.accent;
+      const defaults = { header: primary, trim: accent, body: '#ffffff', heading: primary, heading_text: '#ffffff',
+        terms: '#000000', rails: primary, signature: '#000000', footer: template === '1' ? primary : colors.footer,
+        decoration: colors.decoration, pin: '#ffffff' };
+      pair.querySelectorAll('[data-back-color-saved="0"]').forEach((input) => {
+        if (defaults[input.dataset.backColorPart]) input.value = defaults[input.dataset.backColorPart];
+      });
     });
-    const colors = { ...state.base[state.select.value], ...(state.palettes[state.select.value] || {}) };
-    root.querySelectorAll('[data-palette-color]').forEach((input) => {
-      input.value = colors[input.dataset.paletteColor];
-    });
-    const backDecoration = document.querySelector('[name="id_card_back_decoration_color"]');
-    if (backDecoration && colors.decoration) backDecoration.value = colors.decoration;
   }
 
   document.addEventListener('change', (event) => {
-    if (!event.target.matches('[data-palette-template]')) return;
-    showCardPalette(event.target.closest('[data-card-palette]'));
+    if (!event.target.matches('[data-palette-template], [data-palette-target]')) return;
+    const root = event.target.closest('[data-card-palette]');
+    if (!root) return;
+    if (event.target.matches('[data-palette-template]')) {
+      root.querySelector('[data-palette-target]').value = event.target.dataset.cardTypeTemplate;
+    }
+    showCardPalette(root);
   });
 
   document.addEventListener('input', (event) => {
+    if (event.target.matches('[data-back-color-type]')) event.target.dataset.backColorSaved = '1';
     if (!event.target.matches('[data-palette-color]')) return;
     const root = event.target.closest('[data-card-palette]');
+    const pair = event.target.closest('[data-type-color-pair]');
+    if (!root || !pair) return;
+    root.querySelector('[data-palette-target]').value = pair.dataset.typeColorPair;
     const state = cardPaletteState(root);
     if (!state) return;
-    const colors = { ...state.base[state.select.value] };
-    root.querySelectorAll('[data-palette-color]').forEach((input) => {
-      colors[input.dataset.paletteColor] = input.value;
-    });
+    const colors = { ...state.base[state.select.value], ...(state.palettes[state.select.value] || {}) };
+    colors[event.target.dataset.paletteColor] = event.target.value;
     state.palettes[state.select.value] = colors;
     state.values.value = JSON.stringify(state.palettes);
-    if (event.target.dataset.paletteColor === 'decoration') {
-      const backDecoration = document.querySelector('[name="id_card_back_decoration_color"]');
-      if (backDecoration) backDecoration.value = event.target.value;
-    }
+    showCardPalette(root);
   });
 
   document.addEventListener('click', (event) => {
     const button = event.target.closest('[data-palette-reset]');
     if (!button) return;
     const root = button.closest('[data-card-palette]');
+    const pair = button.closest('[data-type-color-pair]');
+    if (!root || !pair) return;
+    root.querySelector('[data-palette-target]').value = pair.dataset.typeColorPair;
     const state = cardPaletteState(root);
     if (!state) return;
     delete state.palettes[state.select.value];

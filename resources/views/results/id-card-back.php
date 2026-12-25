@@ -33,21 +33,54 @@ $backLogoUrl = $backLogoPath !== ''
     : $logoUrl;
 $backPrimary = $templateColors['primary'];
 $backAccent = $templateColors['accent'];
+$staffClassicBack = $template === 1 && in_array($cardType, ['teacher', 'staff'], true);
+if ($staffClassicBack) {
+    $backPrimary = $staffClassicPrimary;
+    $backAccent = $staffClassicAccent;
+}
 $backDecoration = $backColor('id_card_back_decoration_color', $templateColors['decoration']);
 $backHeader = $backPrimary;
 $backCurve = $backAccent;
-$backHeaderText = $onPrimary;
+$backHeaderText = $staffClassicBack ? $staffClassicOnPrimary : $onPrimary;
 $backBody = $backColor('id_card_back_body_color', '#FFFFFF');
 $backTermsHeading = $backColor('id_card_back_terms_heading_color', $backPrimary);
 $backTermsHeadingText = $backColor('id_card_back_terms_heading_text_color', $onPrimary);
 $backTermsText = $backColor('id_card_back_terms_text_color', '#000000');
 $backRails = $backColor('id_card_back_rails_color', $backPrimary);
 $backSignatureText = $backColor('id_card_back_signature_text_color', '#000000');
-$backFooter = $backColor('id_card_back_footer_color', $templateColors['footer']);
+$backFooter = $staffClassicBack
+    ? (($schoolSettings['id_card_staff_classic_custom_footer'] ?? '0') === '1'
+        ? $staffClassicColor('id_card_staff_classic_footer_color', $staffClassicPrimary)
+        : $staffClassicPrimary)
+    : ($template === 1 && ($schoolSettings['id_card_back_classic_custom_footer'] ?? '0') !== '1'
+        ? $backPrimary
+        : $backColor('id_card_back_footer_color', $templateColors['footer']));
+if ($staffClassicBack && strtoupper($backRails) === '#285B36') $backRails = $staffClassicPrimary;
 $backFooterText = $onColor($backFooter);
 $backPin = $backColor('id_card_back_pin_color', '#FFFFFF');
+$useTypeBackColors = in_array($cardType, ['student', 'teacher', 'staff'], true) && ($schoolSettings["id_card_{$cardType}_back_custom_colors"] ?? '0') === '1';
+if ($useTypeBackColors) {
+    $defaults = \App\Core\IdCardDesign::backColorDefaults($template, $schoolSettings, $cardType);
+    $typeBackColor = static function (string $part) use ($schoolSettings, $cardType, $defaults): string {
+        $value = (string) ($schoolSettings["id_card_{$cardType}_back_{$part}_color"] ?? '');
+        return preg_match('/^#[0-9a-f]{6}$/i', $value) ? $value : $defaults[$part];
+    };
+    $backHeader = $typeBackColor('header');
+    $backCurve = $typeBackColor('trim');
+    $backHeaderText = $onColor($backHeader);
+    $backBody = $typeBackColor('body');
+    $backTermsHeading = $typeBackColor('heading');
+    $backTermsHeadingText = $typeBackColor('heading_text');
+    $backTermsText = $typeBackColor('terms');
+    $backRails = $typeBackColor('rails');
+    $backSignatureText = $typeBackColor('signature');
+    $backFooter = $typeBackColor('footer');
+    $backFooterText = $onColor($backFooter);
+    $backDecoration = $typeBackColor('decoration');
+    $backPin = $typeBackColor('pin');
+}
 $backSchoolLength = function_exists('mb_strlen') ? mb_strlen($backSchoolName, 'UTF-8') : strlen($backSchoolName);
-$backSchoolTypography = \App\Core\IdCardTypography::style($schoolSettings, max(3.1, min(5.1, 185 / max(1, $backSchoolLength))), 'id_card_back_school');
+$backSchoolTypography = \App\Core\IdCardTypography::style($schoolSettings, max(3.1, min($staffClassicBack ? 6.2 : 5.1, ($staffClassicBack ? 220 : 185) / max(1, $backSchoolLength))), 'id_card_back_school');
 $backHeadingTypography = \App\Core\IdCardTypography::style($schoolSettings, 13 / 2.8, 'id_card_back_heading');
 $backTermsTypography = \App\Core\IdCardTypography::style($schoolSettings, 11 / 2.8, 'id_card_back_terms');
 $backSignatureTypography = \App\Core\IdCardTypography::style($schoolSettings, 9 / 2.8, 'id_card_back_signature');
@@ -72,7 +105,12 @@ if ($studentQr === '' && $customBackQrPath !== '') {
     if (!preg_match('/\A(?:[A-Za-z0-9.-]+|\[[A-Fa-f0-9:]+\])(?::[0-9]{1,5})?\z/D', $host)) $host = 'localhost';
     $scheme = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') ? 'https' : 'http';
     try {
-        $studentQr = (new \App\Core\QrCode())->toDataUri($scheme . '://' . $host . Url::to('/students/view?id=' . (int) $student['id']));
+        $qrPath = match ($cardType) {
+            'teacher' => '/teachers/view?id=' . (int) $student['id'],
+            'staff' => '/staff-id-cards?person_id=' . (int) $student['id'],
+            default => '/students/view?id=' . (int) $student['id'],
+        };
+        $studentQr = (new \App\Core\QrCode())->toDataUri($scheme . '://' . $host . Url::to($qrPath));
     } catch (\InvalidArgumentException) {
         $studentQr = '';
     }
@@ -89,8 +127,15 @@ if ($studentQr === '' && $customBackQrPath !== '') {
         <path d="M5 108H14V258H5ZM186 108H195V258H186Z" fill="url(#<?= View::escape($backDecorationId) ?>)" opacity="<?= $template >= 30 ? '.38' : '.7' ?>"/>
     </svg><?php endif; ?>
     <?php if ($template === 1): ?>
-        <header class="card-back-classic-heading" style="z-index:3;color:<?= View::escape($onPrimary) ?>">
-            <svg class="card-back-curve" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H200V78Q100 100 0 78Z" fill="<?= View::escape($accent) ?>"/><path d="M0 0H200V75Q100 97 0 75Z" fill="<?= View::escape($primary) ?>"/></svg>
+        <header class="card-back-classic-heading<?= $staffClassicBack ? ' staff-classic-back-heading' : '' ?>" style="z-index:3;color:<?= View::escape($backHeaderText) ?>">
+            <svg class="card-back-curve" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
+                <?php if ($staffClassicBack): ?>
+                    <path d="M0 0H200V54Q100 142 0 54Z" fill="<?= View::escape($backCurve) ?>"/>
+                    <path d="M0 0H200V51.5Q100 139.5 0 51.5Z" fill="<?= View::escape($backHeader) ?>"/>
+                <?php else: ?>
+                    <path d="M0 0H200V78Q100 100 0 78Z" fill="<?= View::escape($backCurve) ?>"/><path d="M0 0H200V75Q100 97 0 75Z" fill="<?= View::escape($backHeader) ?>"/>
+                <?php endif; ?>
+            </svg>
             <div class="card-school" style="<?= View::escape($backSchoolTypography) ?>"><?= View::escape($backSchoolName) ?></div>
             <img class="card-logo" src="<?= View::escape($backLogoUrl) ?>" alt="">
         </header>
@@ -104,7 +149,10 @@ if ($studentQr === '' && $customBackQrPath !== '') {
             <?php if ($signatureRole !== ''): ?><span><?= View::escape($signatureRole) ?></span><?php endif; ?>
         </div>
         <footer class="card-back-classic-footer">
-            <img class="card-back-classic-pin" src="https://www.svgrepo.com/show/453474/location.svg" alt="" aria-hidden="true">
+                <svg class="card-back-classic-pin classic-back-pin" viewBox="0 0 40 40" aria-hidden="true">
+                    <path fill="currentColor" d="M20 2C12.8 2 7 7.7 7 14.8c0 8 9.2 17.2 12 20 .6.6 1.4.6 2 0 2.8-2.8 12-12 12-20C33 7.7 27.2 2 20 2Zm0 7a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Z" fill-rule="evenodd"/>
+                    <ellipse cx="20" cy="35" rx="13" ry="3" fill="none" stroke="currentColor" stroke-width="2"/>
+                </svg>
             <div class="card-back-classic-footer-text" style="color:var(--card-footer-ink);<?= View::escape($backFooterTypography) ?>">
                 <strong style="<?= View::escape($backFooterTypography) ?>"><?= View::escape($footerCampus) ?></strong>
                 <?php if ($footerContact !== ''): ?><span style="<?= View::escape($backFooterAddressTypography) ?>"><?= View::escape($footerContact) ?></span><?php endif; ?>
@@ -112,7 +160,16 @@ if ($studentQr === '' && $customBackQrPath !== '') {
         </footer>
     <?php else: ?>
         <header class="card-back-heading">
-            <?php if ($template >= 30): [$ornamentHeading] = \App\Core\IdCardOrnament::design($template); require __DIR__ . '/id-card-ornament-heading.php'; elseif ($template !== 21): require __DIR__ . '/id-card-heading-art.php'; else: ?><svg class="card-heading-art" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H200V100H0Z" fill="var(--card-primary)"/></svg><?php endif; ?>
+            <?php if ($template >= 30 && $useTypeBackColors): ?>
+                <?php [$ornamentHeading] = \App\Core\IdCardOrnament::design($template); ?>
+                <svg class="card-heading-art" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="<?= $ornamentHeading ?>" fill="<?= View::escape($backHeader) ?>" stroke="<?= View::escape($backCurve) ?>" stroke-width="2"/>
+                    <path d="<?= $ornamentHeading ?>" fill="url(#<?= View::escape($backDecorationId) ?>)" opacity=".22"/>
+                </svg>
+            <?php elseif ($template >= 30): [$ornamentHeading] = \App\Core\IdCardOrnament::design($template); require __DIR__ . '/id-card-ornament-heading.php'; ?>
+            <?php elseif ($template !== 21): ?>
+                <?php $frontPrimary = $primary; $frontAccent = $accent; $primary = $backHeader; $accent = $backCurve; require __DIR__ . '/id-card-heading-art.php'; $primary = $frontPrimary; $accent = $frontAccent; ?>
+            <?php else: ?><svg class="card-heading-art" viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H200V100H0Z" fill="var(--card-primary)"/></svg><?php endif; ?>
             <img class="card-back-logo" src="<?= View::escape($backLogoUrl) ?>" alt="">
             <div class="card-back-school" style="<?= View::escape($backSchoolTypography) ?>"><?= View::escape($backSchoolName) ?></div>
         </header>
@@ -124,6 +181,9 @@ if ($studentQr === '' && $customBackQrPath !== '') {
             <?php if ($signatureLabel !== ''): ?><strong><?= View::escape($signatureLabel) ?></strong><?php endif; ?><?php if ($signatureRole !== ''): ?><span><?= View::escape($signatureRole) ?></span><?php endif; ?>
         </div>
         <footer class="card-back-footer" style="color:var(--card-footer-ink);<?= View::escape($backFooterTypography) ?>">
+            <?php if ($template !== 21): ?>
+                <?php require __DIR__ . '/id-card-back-footer-art.php'; ?>
+            <?php endif; ?>
             <strong style="<?= View::escape($backFooterTypography) ?>"><?= View::escape($footerCampus) ?></strong>
             <?php if ($footerContact !== ''): ?><span style="<?= View::escape($backFooterAddressTypography) ?>"><?= View::escape($footerContact) ?></span><?php endif; ?>
         </footer>

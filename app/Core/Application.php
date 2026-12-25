@@ -318,6 +318,8 @@ final class Application
         $this->crud($router, new Crud(ExamSuggestion::module()), '/exam-suggestions');
         $this->crud($router, new Crud(ExamAttendance::module()), '/exam-attendances');
         $router->get('/id-cards', [$idCards, 'index']);
+        $router->get('/teacher-id-cards', [$idCards, 'teachers']);
+        $router->get('/staff-id-cards', [$idCards, 'staff']);
         $router->post('/id-cards/template', [$idCards, 'saveTemplate']);
         $router->get('/id-cards/custom-layout', [$idCards, 'customLayout']);
         $router->post('/id-cards/custom-layout', [$idCards, 'saveCustomLayout']);

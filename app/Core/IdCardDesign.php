@@ -38,9 +38,60 @@ final class IdCardDesign
         return 'id_card_template_b' . $branchId . '_y' . $yearId;
     }
 
+    /** @return array<string, array<int, string>> */
+    public static function templateGroups(): array
+    {
+        $templates = self::templates();
+        $ranges = [
+            'Curves and arcs' => [1, 4],
+            'Crests and angles' => [5, 8],
+            'Frames' => [9, 12],
+            'Stripes' => [13, 16],
+            'Bands and panels' => [17, 20],
+            'Custom upload' => [21, 21],
+            'Art Deco' => [22, 23],
+            'Botanical' => [24, 25],
+            'Aurora' => [26, 27],
+            'Heritage' => [28, 29],
+            'Decorative collection' => [30, 51],
+        ];
+        $groups = [];
+        foreach ($ranges as $label => [$first, $last]) {
+            $groups[$label] = array_filter($templates, static fn (int $id): bool => $id >= $first && $id <= $last, ARRAY_FILTER_USE_KEY);
+        }
+        return $groups;
+    }
+
     public static function valid(int $id): bool
     {
         return isset(self::templates()[$id]);
+    }
+
+    public static function typeTemplateKey(string $type): string
+    {
+        return match ($type) {
+            'teacher' => 'id_card_teacher_design_template',
+            'staff' => 'id_card_staff_design_template',
+            default => 'id_card_design_template',
+        };
+    }
+
+    /** @return array<string, string> */
+    public static function backColorDefaults(int $template, array $settings, string $type): array
+    {
+        $colors = self::colorsFor($template, $settings);
+        $classicStaff = $template === 1 && in_array($type, ['teacher', 'staff'], true);
+        $primary = $classicStaff ? ($settings['id_card_staff_classic_primary_color'] ?? '#6c2164') : $colors['primary'];
+        $accent = $classicStaff ? ($settings['id_card_staff_classic_accent_color'] ?? '#fec810') : $colors['accent'];
+        if (!preg_match('/^#[0-9a-f]{6}$/i', $primary)) $primary = $colors['primary'];
+        if (!preg_match('/^#[0-9a-f]{6}$/i', $accent)) $accent = $colors['accent'];
+        return [
+            'header' => $primary, 'trim' => $accent, 'body' => '#ffffff',
+            'heading' => $primary, 'heading_text' => '#ffffff', 'terms' => '#000000',
+            'rails' => $primary, 'signature' => '#000000',
+            'footer' => $template === 1 ? $primary : $colors['footer'],
+            'decoration' => $colors['decoration'], 'pin' => '#ffffff',
+        ];
     }
 
     public const COLOR_DEFAULTS = [
@@ -176,10 +227,10 @@ final class IdCardDesign
             'logo' => ['Logo', 42, 2, 16, 11, 0],
             'school' => ['School name', 5, 14, 90, 7, 5],
             'campus' => ['Campus name', 5, 21, 90, 5, 4],
-            'photo' => ['Student photo', 35, 28, 30, 20, 0],
-            'id' => ['Student ID', 15, 49, 70, 5, 4],
-            'name' => ['Student name', 5, 55, 90, 7, 6],
-            'details' => ['Class, section, shift, roll, blood, mobile', 10, 63, 80, 21, 4],
+            'photo' => ['Person photo', 35, 28, 30, 20, 0],
+            'id' => ['ID number', 15, 49, 70, 5, 4],
+            'name' => ['Name', 5, 55, 90, 7, 6],
+            'details' => ['Card details', 10, 63, 80, 21, 4],
             'type' => ['Card title', 10, 84, 80, 5, 4],
             'validity' => ['Validity year', 5, 91, 40, 5, 3],
             'signature' => ['Signature', 55, 89, 40, 8, 0],

@@ -23,6 +23,23 @@ final class IdCardController
 {
     public function index(Request $request): void
     {
+        $this->renderCards($request, 'student');
+    }
+
+    public function teachers(Request $request): void
+    {
+        Guard::requirePermission('teachers.view');
+        $this->renderCards($request, 'teacher');
+    }
+
+    public function staff(Request $request): void
+    {
+        Guard::requirePermission('staff.view');
+        $this->renderCards($request, 'staff');
+    }
+
+    private function renderCards(Request $request, string $cardType): void
+    {
         Guard::requirePermission('id-cards.view');
 
         $classId = (int) $request->input('class_id', 0);
@@ -59,13 +76,40 @@ final class IdCardController
         }
         $sql .= ' ORDER BY s.roll_no ASC';
 
-        $statement = Database::connection()->prepare($sql);
-        $statement->execute($bindings);
+        $peopleOptions = [];
+        $personId = max(0, (int) $request->input('person_id', 0));
+        if ($cardType === 'student') {
+            $statement = Database::connection()->prepare($sql);
+            $statement->execute($bindings);
+            $cards = $statement->fetchAll();
+        } else {
+            $table = $cardType === 'teacher' ? 'teachers' : 'staff';
+            $designation = $cardType === 'teacher' ? 'd.name' : 'p.designation';
+            $join = $cardType === 'teacher' ? ' LEFT JOIN designations d ON d.id=p.designation_id AND d.branch_id=p.branch_id' : '';
+            $statement = Database::connection()->prepare(
+                'SELECT p.id,p.name,p.employee_id AS student_id,p.photo,p.phone AS mobile_number,p.blood_group,p.qualification,'
+                . ' p.joining_date,' . $designation . ' AS designation,p.shift_id,sh.name AS shift,dept.name AS department'
+                . ' FROM ' . $table . ' p' . $join
+                . ' LEFT JOIN shifts sh ON sh.id=p.shift_id AND sh.branch_id=p.branch_id'
+                . ' LEFT JOIN departments dept ON dept.id=p.department_id AND dept.branch_id=p.branch_id'
+                . ' WHERE p.branch_id=:branch ORDER BY p.name,p.employee_id'
+            );
+            $statement->execute(['branch' => $branchId]);
+            $people = $statement->fetchAll();
+            $yearName = '';
+            foreach ($years as $year) if ((int) $year['id'] === $yearId) $yearName = (string) $year['name'];
+            foreach ($people as &$person) {
+                $peopleOptions[(int) $person['id']] = $person['name'] . ' · ' . $person['student_id'];
+                $person['academic_year'] = $yearName;
+            }
+            unset($person);
+            $cards = $personId > 0 ? array_values(array_filter($people, static fn (array $person): bool => (int) $person['id'] === $personId)) : $people;
+        }
         $schoolSettings = [];
         foreach (Database::read()->query("SELECT `key`, value FROM school_settings WHERE branch_id=" . BranchContext::id())->fetchAll() as $setting) {
             $schoolSettings[(string) $setting['key']] = (string) ($setting['value'] ?? '');
         }
-        $savedTemplate = (int) ($schoolSettings['id_card_design_template'] ?? $schoolSettings[IdCardDesign::key($branchId, $yearId)] ?? 1);
+        $savedTemplate = (int) ($schoolSettings[IdCardDesign::typeTemplateKey($cardType)] ?? $schoolSettings['id_card_design_template'] ?? $schoolSettings[IdCardDesign::key($branchId, $yearId)] ?? 1);
         if (!IdCardDesign::valid($savedTemplate)) $savedTemplate = 1;
         $hasCustomTemplate = trim((string) ($schoolSettings['id_card_custom_background'] ?? '')) !== '';
         if ($savedTemplate === 21 && !$hasCustomTemplate) $savedTemplate = 1;
@@ -81,14 +125,17 @@ final class IdCardController
         }
 
         View::render('results/id-cards', [
-            'title' => 'ID cards',
+            'title' => match ($cardType) { 'teacher' => 'Teacher ID cards', 'staff' => 'Staff ID cards', default => 'Student ID cards' },
             'user' => Auth::user(),
             'classes' => Catalogue::classes(),
             'sections' => Catalogue::sections(),
             'classId' => $classId,
             'sectionId' => $sectionId,
             'shift' => $shift,
-            'students' => $statement->fetchAll(),
+            'students' => $cards,
+            'cardType' => $cardType,
+            'peopleOptions' => $peopleOptions,
+            'personId' => $personId,
             'schoolSettings' => $schoolSettings,
             'campusName' => $campusName,
             'years' => $years,

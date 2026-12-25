@@ -32,7 +32,7 @@ final class SchoolSettingController
      */
     public static function groups(): array
     {
-        return [
+        $groups = [
             'identity' => [
                 'title' => 'School identity',
                 'hint' => 'Shown on the notice board, printed documents and the public header.',
@@ -131,6 +131,13 @@ final class SchoolSettingController
                     'id_card_school_name' => ['label' => 'School name on ID card', 'type' => 'text', 'max' => 120, 'hint' => 'Leave blank to use the school identity name.'],
                     'id_card_school_typography' => ['label' => 'School name typography', 'type' => 'card_typography'],
                     'id_card_template_colors' => ['label' => 'Template colors', 'type' => 'card_palette'],
+                    'id_card_staff_classic_primary_color' => ['label' => 'Body and badge color', 'type' => 'color', 'default' => '#6c2164'],
+                    'id_card_staff_classic_accent_color' => ['label' => 'Curve band color', 'type' => 'color', 'default' => '#fec810'],
+                    'id_card_staff_classic_paper_color' => ['label' => 'Header background', 'type' => 'color', 'default' => '#ffffff'],
+                    'id_card_staff_classic_photo_border_color' => ['label' => 'Photo border color', 'type' => 'color', 'default' => '#ffffff'],
+                    'id_card_staff_classic_photo_border_width' => ['label' => 'Photo border width', 'type' => 'decimal', 'default' => '0.75', 'min' => 0, 'max' => 3, 'step' => 0.05, 'hint' => 'Percentage of card width. Set to 0 to hide the border.'],
+                    'id_card_staff_classic_custom_footer' => ['label' => 'Use a separate footer color', 'type' => 'checkbox', 'default' => '0'],
+                    'id_card_staff_classic_footer_color' => ['label' => 'Custom footer color', 'type' => 'color', 'default' => '#6c2164'],
                     'id_card_back_section' => ['label' => 'Back of ID card', 'type' => 'section_title', 'hint' => 'Edit back text, typography, and individual colors. Empty text fields hide that item.'],
                     'id_card_back_school_name' => ['label' => 'Back header school name', 'type' => 'text', 'max' => 120, 'hint' => 'Leave blank to use the school name from the front of the ID card.'],
                     'id_card_back_school_typography' => ['label' => 'Back header school name typography', 'type' => 'card_typography', 'prefix' => 'id_card_back_school', 'nameField' => 'id_card_back_school_name', 'preview' => 'School name'],
@@ -152,15 +159,6 @@ final class SchoolSettingController
                     'id_card_back_footer_typography' => ['label' => 'Back footer typography', 'type' => 'card_typography', 'prefix' => 'id_card_back_footer', 'nameField' => 'id_card_back_footer_campus', 'preview' => 'Main Campus'],
                     'id_card_back_footer_contact' => ['label' => 'Back footer address, email, and phone', 'type' => 'text', 'max' => 320, 'hint' => 'Enter the address, email, and phone together. Leave blank to use school contact details.'],
                     'id_card_back_footer_address_typography' => ['label' => 'Back footer contact typography', 'type' => 'card_typography', 'prefix' => 'id_card_back_footer_address', 'nameField' => 'id_card_back_footer_contact', 'preview' => 'Address · email · phone'],
-                    'id_card_back_body_color' => ['label' => 'Back body background', 'type' => 'color', 'default' => '#ffffff'],
-                    'id_card_back_terms_heading_color' => ['label' => 'Back heading background', 'type' => 'color', 'default' => '#285b36', 'templateColor' => 'primary'],
-                    'id_card_back_terms_heading_text_color' => ['label' => 'Back heading text color', 'type' => 'color', 'default' => '#ffffff'],
-                    'id_card_back_terms_text_color' => ['label' => 'Back terms text color', 'type' => 'color', 'default' => '#000000'],
-                    'id_card_back_rails_color' => ['label' => 'Back side bars color', 'type' => 'color', 'default' => '#285b36'],
-                    'id_card_back_signature_text_color' => ['label' => 'Back signature text color', 'type' => 'color', 'default' => '#000000'],
-                    'id_card_back_footer_color' => ['label' => 'Back footer background', 'type' => 'color', 'default' => '#285b36', 'templateColor' => 'footer'],
-                    'id_card_back_decoration_color' => ['label' => 'Decorative pattern and border color', 'type' => 'color', 'default' => '#285b36', 'templateColor' => 'decoration'],
-                    'id_card_back_pin_color' => ['label' => 'Back location pin color', 'type' => 'color', 'default' => '#ffffff'],
                 ],
             ],
             'print_signatures' => [
@@ -181,6 +179,24 @@ final class SchoolSettingController
                 ],
             ],
         ];
+        $backColorLabels = [
+            'header' => 'Header background', 'trim' => 'Header trim', 'body' => 'Body background',
+            'heading' => 'Terms badge background', 'heading_text' => 'Terms badge text', 'terms' => 'Terms text',
+            'rails' => 'Side bars', 'signature' => 'Signature text', 'footer' => 'Footer background',
+            'decoration' => 'Pattern and border', 'pin' => 'Location pin',
+        ];
+        foreach (['student', 'teacher', 'staff'] as $type) {
+            $groups['id_cards']['fields']["id_card_{$type}_back_custom_colors"] = [
+                'label' => 'Use custom ' . $type . ' back colors', 'type' => 'checkbox', 'default' => '0',
+            ];
+            foreach ($backColorLabels as $part => $label) {
+                $groups['id_cards']['fields']["id_card_{$type}_back_{$part}_color"] = [
+                    'label' => $label, 'type' => 'color', 'default' => '#ffffff',
+                    'backColorType' => $type, 'backColorPart' => $part,
+                ];
+            }
+        }
+        return $groups;
     }
 
     public function index(Request $request): void
@@ -286,6 +302,13 @@ final class SchoolSettingController
         }
 
         $default = strtoupper((string) ($field['default'] ?? '#34D399'));
+        if (isset($field['backColorType'])) {
+            $settings = $this->values();
+            $type = $field['backColorType'];
+            $template = (int) ($settings[IdCardDesign::typeTemplateKey($type)] ?? $settings['id_card_design_template'] ?? 1);
+            if (!IdCardDesign::valid($template)) $template = 1;
+            $default = strtoupper(IdCardDesign::backColorDefaults($template, $settings, $type)[$field['backColorPart']]);
+        }
         if (isset($field['templateColor'])) {
             $settings = [];
             $settingsQuery = Database::connection()->prepare('SELECT `key`, value FROM school_settings WHERE branch_id=:branch');
@@ -396,6 +419,7 @@ final class SchoolSettingController
             $group = $allGroups[$groupKey] ?? null;
             if ($group === null) continue;
             foreach ($group['fields'] as $key => $field) {
+                if (isset($field['backColorType']) && $request->input('id_card_' . $field['backColorType'] . '_back_custom_colors') !== '1') continue;
                 $fieldType = (string) ($field['type'] ?? 'text');
                 if ($fieldType === 'typography' || $fieldType === 'card_typography') {
                         $typographyPrefix = $fieldType === 'typography' ? 'sidebar_brand' : (string) ($field['prefix'] ?? 'id_card_school');
@@ -459,9 +483,13 @@ final class SchoolSettingController
                 if ($fieldType === 'card_palette') {
                     if ($request->input($key) === null) continue;
                     $value = json_encode(IdCardDesign::colorOverrides((string) $request->input($key)), JSON_THROW_ON_ERROR);
-                    $selectedTemplate = (int) $request->input('id_card_design_template', 1);
-                    if (!IdCardDesign::valid($selectedTemplate)) $selectedTemplate = 1;
-                    if ($selectedTemplate === 21) {
+                    $selectedTemplates = [];
+                    foreach (['student', 'teacher', 'staff'] as $type) {
+                        $templateKey = IdCardDesign::typeTemplateKey($type);
+                        $selectedTemplate = (int) $request->input($templateKey, 1);
+                        $selectedTemplates[$templateKey] = IdCardDesign::valid($selectedTemplate) ? $selectedTemplate : 1;
+                    }
+                    if (in_array(21, $selectedTemplates, true)) {
                         $findSetting->execute(['key' => 'id_card_custom_background', 'branch' => BranchContext::id()]);
                         if (trim((string) ($findSetting->fetch()['value'] ?? '')) === '') {
                             Toast::flash('Upload a custom ID card template before selecting it.', 'error');
@@ -469,12 +497,14 @@ final class SchoolSettingController
                             exit;
                         }
                     }
-                    $findSetting->execute(['key' => 'id_card_design_template', 'branch' => BranchContext::id()]);
-                    $selectedSetting = $findSetting->fetch();
-                    if ($selectedSetting !== false) {
-                        $updateSetting->execute(['id' => (int) $selectedSetting['id'], 'value' => (string) $selectedTemplate]);
-                    } else {
-                        $insertSetting->execute(['key' => 'id_card_design_template', 'value' => (string) $selectedTemplate, 'branch' => BranchContext::id()]);
+                    foreach ($selectedTemplates as $templateKey => $selectedTemplate) {
+                        $findSetting->execute(['key' => $templateKey, 'branch' => BranchContext::id()]);
+                        $selectedSetting = $findSetting->fetch();
+                        if ($selectedSetting !== false) {
+                            $updateSetting->execute(['id' => (int) $selectedSetting['id'], 'value' => (string) $selectedTemplate]);
+                        } else {
+                            $insertSetting->execute(['key' => $templateKey, 'value' => (string) $selectedTemplate, 'branch' => BranchContext::id()]);
+                        }
                     }
                 } elseif ($fieldType === 'checkbox') {
                     $value = $request->input($key) === '1' ? '1' : '0';
@@ -488,6 +518,12 @@ final class SchoolSettingController
                     if (!preg_match('/^#[0-9A-F]{6}$/', $value)) {
                         continue;
                     }
+                } elseif ($fieldType === 'decimal') {
+                    $raw = $request->input($key, '');
+                    if (!is_numeric($raw)) continue;
+                    $number = (float) $raw;
+                    if (!is_finite($number) || $number < $field['min'] || $number > $field['max']) continue;
+                    $value = (string) $number;
                 } elseif (array_key_exists($key, $prefixValues)) {
                     $value = $prefixValues[$key];
                 } else {

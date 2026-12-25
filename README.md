@@ -69,6 +69,24 @@ Every entry in the navigation now leads to a working screen.
 | Communication | Notice board, holidays, calendar, complaints |
 | Settings | School settings, permissions and roles, user accounts, SMS integration, payment gateways, branches |
 
+### Hikvision attendance terminal
+
+The Hikvision DS-K1T642EFW can send attendance events to this app through its ISAPI interface. The app polls the terminal from a scheduled CLI job and writes present marks to the student, teacher, or staff attendance register. A terminal employee number must exactly match the student's `student_id` or the teacher/staff `employee_id`. Duplicate/ambiguous IDs are skipped; the sync command reports counts without printing device credentials. Biometric templates and face images stay on the terminal.
+
+For a VPS deployment, keep the terminal on the school's private LAN and connect the VPS to that LAN with a site-to-site VPN such as WireGuard (router-to-VPS, or an always-on school gateway-to-VPS). Do not expose the terminal's web interface directly to the public internet. Set the terminal's IP static/reserved and allow the ISAPI port only across the VPN. PHP cURL must be enabled on the VPS.
+
+Set these values in the server `.env`:
+
+```env
+HIKVISION_ISAPI_BASE_URL=http://10.20.0.15
+HIKVISION_ISAPI_USERNAME=app-reader
+HIKVISION_ISAPI_PASSWORD=replace-with-device-account-password
+HIKVISION_BRANCH_ID=1
+HIKVISION_ISAPI_VERIFY_TLS=true
+```
+
+Create a dedicated read-only device account if the terminal firmware allows it. On the terminal, enable Time and Attendance and choose an attendance mode that writes attendance status to access events. Run `php scripts/migrate.php` once to create the sync cursor table, then run `php scripts/sync-hikvision-attendance.php` once to confirm connectivity and mappings. Schedule that CLI command every one or two minutes in the VPS cron panel; it remembers its last poll and rechecks a two-minute overlap to avoid missing events at the boundary. The first run backfills three days. Set `HIKVISION_BRANCH_ID` to the active campus served by this terminal.
+
 **Branch limitation:** the Branches screen is currently a campus directory only. Student, attendance, finance, and staff records are not partitioned by branch, so do not use it as multi-campus access isolation.
 
 ### The portals

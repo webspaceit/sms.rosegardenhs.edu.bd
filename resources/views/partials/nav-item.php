@@ -34,6 +34,7 @@ $isActive = Nav::isActive($item, $path);
     <?php if (!empty($item['children'])): ?>
         <ul class="mb-1 mt-1.5 ml-5 overflow-hidden rounded-xl border-l border-green-100/15 pl-2">
             <?php foreach ($item['children'] as $child): ?>
+                <?php if (in_array($child['href'] ?? '', ['/id-cards', '/teacher-id-cards', '/staff-id-cards'], true) && !\App\Core\Guard::can('id-cards.view')) continue; ?>
                 <?php
                 $sibling = $item;
                 $item = $child;

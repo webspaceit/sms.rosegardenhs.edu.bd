@@ -1,0 +1,17 @@
+{
+  "branch": "main",
+  "shared": {
+    "user": "YOUR_SHARED_USER",
+    "host": "YOUR_SHARED_HOST",
+    "path": "/path/to/existing/project",
+    "keyFile": "%USERPROFILE%\\.ssh\\YOUR_KEY",
+    "port": 22
+  },
+  "vps": {
+    "user": "YOUR_VPS_USER",
+    "host": "YOUR_VPS_HOST",
+    "path": "/path/to/existing/project",
+    "keyFile": "%USERPROFILE%\\.ssh\\YOUR_VPS_KEY",
+    "port": 22
+  }
+}

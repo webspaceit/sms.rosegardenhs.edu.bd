@@ -1,6 +1,6 @@
 /config/database.php
 /.env
-/push-project.bat
+/deploy.local.json
 /.commandcode
 /storage/logs/*.log
 /storage/cache/*
