@@ -87,8 +87,8 @@ final class IdCardController
             $designation = $cardType === 'teacher' ? 'd.name' : 'p.designation';
             $join = $cardType === 'teacher' ? ' LEFT JOIN designations d ON d.id=p.designation_id AND d.branch_id=p.branch_id' : '';
             $statement = Database::connection()->prepare(
-                'SELECT p.id,p.name,p.employee_id AS student_id,p.photo,p.phone AS mobile_number,p.blood_group,p.qualification,'
-                . ' p.joining_date,' . $designation . ' AS designation,p.shift_id,sh.name AS shift,dept.name AS department'
+                'SELECT p.*,p.employee_id AS student_id,p.phone AS mobile_number,' . $designation
+                . ' AS designation,sh.name AS shift,dept.name AS department'
                 . ' FROM ' . $table . ' p' . $join
                 . ' LEFT JOIN shifts sh ON sh.id=p.shift_id AND sh.branch_id=p.branch_id'
                 . ' LEFT JOIN departments dept ON dept.id=p.department_id AND dept.branch_id=p.branch_id'
@@ -127,8 +127,8 @@ final class IdCardController
         View::render('results/id-cards', [
             'title' => match ($cardType) { 'teacher' => 'Teacher ID cards', 'staff' => 'Staff ID cards', default => 'Student ID cards' },
             'user' => Auth::user(),
-            'classes' => Catalogue::classes(),
-            'sections' => Catalogue::sections(),
+            'classes' => $cardType === 'student' ? Catalogue::classes() : [],
+            'sections' => $cardType === 'student' ? Catalogue::sections() : [],
             'classId' => $classId,
             'sectionId' => $sectionId,
             'shift' => $shift,
