@@ -117,7 +117,7 @@ for ($i = 0; $i -lt $targets.Count; $i++) {
     Write-Host "Deploying to $name..."
     $sshArgs = Get-SshArgs $entry
     $dir = $entry.path
-    $deployCmd = "DIR='$dir'; OWNER=`$(stat -c %U `"`$DIR`"); RUN=''; if [ `"`$(id -u)`" = 0 ] && [ `"`$OWNER`" != root ] && command -v runuser >/dev/null 2>&1; then RUN=`"runuser -u `$OWNER --`"; fi; `$RUN git -c safe.directory=`"`$DIR`" -C `"`$DIR`" fetch origin 'refs/heads/$branch:refs/remotes/origin/$branch' && `$RUN git -c safe.directory=`"`$DIR`" -C `"`$DIR`" checkout -f -B '$branch' 'origin/$branch' && `$RUN git -c safe.directory=`"`$DIR`" -C `"`$DIR`" log --oneline -1"
+    $deployCmd = "cd '$dir' && git pull --ff-only origin '$branch' && git log -1 --oneline"
     & $sshExe @sshArgs "$($entry.user)@$($entry.host)" $deployCmd
     if ($LASTEXITCODE -ne 0) { $failed += $name } else { Write-Host "$name deployment complete." }
 }
