@@ -87,23 +87,6 @@ use App\Core\View;
                             $activeColors = array_replace($templateBase, $overrides[$paletteTemplate] ?? []);
                             ?>
                             <div class="sm:col-span-2 grid gap-3" data-card-palette data-base-colors="<?= View::escape(json_encode($baseColors, JSON_THROW_ON_ERROR)) ?>">
-                                <div class="grid gap-3 sm:grid-cols-2">
-                                    <?php foreach (['student' => 'Student', 'teacher' => 'Teacher', 'staff' => 'Staff'] as $type => $label): ?>
-                                        <?php $templateKey = \App\Core\IdCardDesign::typeTemplateKey($type); $typeTemplate = (int) ($values[$templateKey] ?? $paletteTemplate); ?>
-                                        <label class="grid gap-1 text-sm text-slate-300"><?= View::escape($label) ?> card template
-                                            <select name="<?= View::escape($templateKey) ?>" data-palette-template data-card-type-template="<?= $type ?>" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm text-white">
-                                                <?php foreach (\App\Core\IdCardDesign::templateGroups() as $groupLabel => $groupTemplates): ?>
-                                                    <?php if (isset($groupTemplates[21]) && empty($values['id_card_custom_background'])) continue; ?>
-                                                    <optgroup label="<?= View::escape($groupLabel) ?>">
-                                                    <?php foreach ($groupTemplates as $number => $name): ?>
-                                                        <option value="<?= $number ?>"<?= $number === $typeTemplate ? ' selected' : '' ?>><?= sprintf('%02d', $number) ?> · <?= View::escape($name) ?></option>
-                                                    <?php endforeach; ?>
-                                                    </optgroup>
-                                                <?php endforeach; ?>
-                                            </select>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </div>
                                 <input type="hidden" data-palette-target value="student">
                                 <input type="hidden" name="<?= View::escape($key) ?>" data-palette-values value="<?= View::escape(json_encode((object) $overrides, JSON_THROW_ON_ERROR)) ?>">
                                 <?php require __DIR__ . '/id-card-color-pairs.php'; ?>

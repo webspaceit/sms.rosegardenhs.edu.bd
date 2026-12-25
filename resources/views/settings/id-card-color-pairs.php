@@ -13,11 +13,24 @@ $frontColorLabels = [
     <?php
     $typeTemplate = (int) ($values[IdCardDesign::typeTemplateKey($type)] ?? $paletteTemplate);
     if (!IdCardDesign::valid($typeTemplate) || !isset($baseColors[$typeTemplate])) $typeTemplate = 1;
+    if ($typeTemplate === 21 && empty($values['id_card_custom_background'])) $typeTemplate = 1;
     $typeColors = array_replace($baseColors[$typeTemplate], $overrides[$typeTemplate] ?? []);
     $backDefaults = IdCardDesign::backColorDefaults($typeTemplate, $values, $type);
     ?>
     <section class="grid min-w-0 gap-3 rounded-xl border border-green-800/70 p-3" data-type-color-pair="<?= $type ?>">
-        <h3 class="text-sm font-semibold text-emerald-100"><?= View::escape($label) ?> colors</h3>
+        <h3 class="text-sm font-semibold text-emerald-100"><?= View::escape($label) ?> ID card</h3>
+        <label class="grid gap-1 text-sm text-slate-300"><?= View::escape($label) ?> card template
+            <select name="<?= View::escape(IdCardDesign::typeTemplateKey($type)) ?>" data-palette-template data-card-type-template="<?= $type ?>" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm text-white">
+                <?php foreach (IdCardDesign::templateGroups() as $groupLabel => $groupTemplates): ?>
+                    <?php if (isset($groupTemplates[21]) && empty($values['id_card_custom_background'])) continue; ?>
+                    <optgroup label="<?= View::escape($groupLabel) ?>">
+                        <?php foreach ($groupTemplates as $number => $name): ?>
+                            <option value="<?= $number ?>"<?= $number === $typeTemplate ? ' selected' : '' ?>><?= sprintf('%02d', $number) ?> · <?= View::escape($name) ?></option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                <?php endforeach; ?>
+            </select>
+        </label>
         <div class="grid min-w-0 items-start gap-4 lg:grid-cols-2">
             <div class="min-w-0 rounded-lg border border-green-800/60 bg-[#062f2d]/45 p-3">
                 <h4 class="mb-3 text-sm font-semibold"><?= View::escape($label) ?> front colors</h4>
