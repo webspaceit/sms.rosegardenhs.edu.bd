@@ -18,7 +18,7 @@ if (-not $Target) {
         default { throw 'Invalid target.' }
     }
 }
-$names = if ($Target -eq 'both') { @('shared', 'vps') } else { @($Target) }
+$names = @(if ($Target -eq 'both') { 'shared'; 'vps' } else { $Target })
 $targets = @()
 $configChanged = $false
 foreach ($name in $names) {
@@ -53,6 +53,48 @@ $branch = [string]$config.branch
 if ($branch -notmatch '^[a-zA-Z0-9._/-]+$' -or $branch.StartsWith('-')) { throw 'Invalid Git branch.' }
 $current = git branch --show-current
 if ($LASTEXITCODE -ne 0 -or $current -ne $branch) { throw "Switch to the configured branch ($branch) before deploying." }
+
+$sshExe = Join-Path $env:WINDIR 'System32\OpenSSH\ssh.exe'
+if (-not (Test-Path -LiteralPath $sshExe)) { $sshExe = 'ssh' }
+
+function Get-SshArgs($entry) {
+    $a = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'StrictHostKeyChecking=accept-new')
+    if ($entry.keyFile) {
+        $key = [Environment]::ExpandEnvironmentVariables([string]$entry.keyFile)
+        $a += @('-i', $key, '-o', 'IdentitiesOnly=yes')
+    }
+    if ($entry.port) { $a += @('-p', [string]$entry.port) }
+    return $a
+}
+
+# Check every server BEFORE committing or pushing, so a bad login does not
+# leave GitHub ahead of the servers.
+Write-Host 'Checking server access first...'
+for ($i = 0; $i -lt $targets.Count; $i++) {
+    $entry = $targets[$i]
+    $name = $names[$i]
+    $sshArgs = Get-SshArgs $entry
+    $checkCmd = "echo __LOGIN_OK__; command -v git >/dev/null 2>&1 && echo __GIT_OK__ || echo __GIT_MISSING__; test -d '$($entry.path)' && echo __PATH_OK__ || echo __PATH_MISSING__; test -w '$($entry.path)' && echo __PATH_WRITABLE__ || echo __PATH_NOT_WRITABLE__; git -c safe.directory='$($entry.path)' -C '$($entry.path)' rev-parse --abbrev-ref HEAD >/dev/null 2>&1 && echo __REPO_OK__ || echo __REPO_MISSING__"
+    $oldEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $out = & $sshExe @sshArgs "$($entry.user)@$($entry.host)" $checkCmd 2>&1
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $oldEap
+    $text = ($out | ForEach-Object { $_.ToString() }) -join "`n"
+    if ($code -ne 0 -or $text -notmatch '__LOGIN_OK__') {
+        $hint = ''
+        if ($text -match 'timed out') {
+            $hint = "`nThe server did not answer on the SSH port. The firewall or fail2ban on the server may block this PC. Log in to the server control panel, open Security > Fail2ban and Security > Firewall, then unban or allow the IP of this PC."
+        }
+        throw "Cannot log in to $name ($($entry.user)@$($entry.host)). Nothing was committed, pushed or deployed. Check the SSH user, host, port and key in deploy.local.json.`n$text$hint"
+    }
+    if ($text -match '__GIT_MISSING__') { throw "Git is not installed on $name. Nothing was committed, pushed or deployed." }
+    if ($text -match '__PATH_MISSING__') { throw "The $name project folder does not exist: $($entry.path). Nothing was committed, pushed or deployed." }
+    if ($text -match '__PATH_NOT_WRITABLE__') { throw "The $name project folder is not writable by $($entry.user): $($entry.path). Nothing was committed, pushed or deployed." }
+    if ($text -match '__REPO_MISSING__') { throw "The $name project folder is not a Git checkout: $($entry.path). Nothing was committed, pushed or deployed." }
+    Write-Host "  $name login OK."
+}
+
 git status --short
 if ($LASTEXITCODE -ne 0) { throw 'Could not read Git status.' }
 Write-Host "Targets: $($names -join ', ')"
@@ -73,12 +115,10 @@ for ($i = 0; $i -lt $targets.Count; $i++) {
     $entry = $targets[$i]
     $name = $names[$i]
     Write-Host "Deploying to $name..."
-    $sshArgs = @()
-    if ($entry.keyFile) { $sshArgs += @('-i', [Environment]::ExpandEnvironmentVariables([string]$entry.keyFile)) }
-    if ($entry.port) { $sshArgs += @('-p', [string]$entry.port) }
-    $sshArgs += "$($entry.user)@$($entry.host)"
-    $sshArgs += "cd '$($entry.path)' && git pull --ff-only origin '$branch'"
-    & ssh @sshArgs
+    $sshArgs = Get-SshArgs $entry
+    $dir = $entry.path
+    $deployCmd = "DIR='$dir'; OWNER=`$(stat -c %U `"`$DIR`"); RUN=''; if [ `"`$(id -u)`" = 0 ] && [ `"`$OWNER`" != root ] && command -v runuser >/dev/null 2>&1; then RUN=`"runuser -u `$OWNER --`"; fi; `$RUN git -c safe.directory=`"`$DIR`" -C `"`$DIR`" fetch origin 'refs/heads/$branch:refs/remotes/origin/$branch' && `$RUN git -c safe.directory=`"`$DIR`" -C `"`$DIR`" checkout -f -B '$branch' 'origin/$branch' && `$RUN git -c safe.directory=`"`$DIR`" -C `"`$DIR`" log --oneline -1"
+    & $sshExe @sshArgs "$($entry.user)@$($entry.host)" $deployCmd
     if ($LASTEXITCODE -ne 0) { $failed += $name } else { Write-Host "$name deployment complete." }
 }
 if ($failed.Count) { throw "Deployment failed for $($failed -join ', '). GitHub was already updated." }
