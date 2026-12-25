@@ -1221,7 +1221,7 @@
       const primary = classicStaff ? form.elements.id_card_staff_classic_primary_color?.value || '#6c2164' : colors.primary;
       const accent = classicStaff ? form.elements.id_card_staff_classic_accent_color?.value || '#fec810' : colors.accent;
       const defaults = { header: primary, trim: accent, body: '#ffffff', heading: primary, heading_text: '#ffffff',
-        terms: '#000000', rails: primary, signature: '#000000', footer: template === '1' ? primary : colors.footer,
+        terms: '#000000', rails: primary, signature: '#000000', footer: primary,
         decoration: colors.decoration, pin: '#ffffff' };
       pair.querySelectorAll('[data-back-color-saved="0"]').forEach((input) => {
         if (defaults[input.dataset.backColorPart]) input.value = defaults[input.dataset.backColorPart];

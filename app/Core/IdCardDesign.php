@@ -89,7 +89,7 @@ final class IdCardDesign
             'header' => $primary, 'trim' => $accent, 'body' => '#ffffff',
             'heading' => $primary, 'heading_text' => '#ffffff', 'terms' => '#000000',
             'rails' => $primary, 'signature' => '#000000',
-            'footer' => $template === 1 ? $primary : $colors['footer'],
+            'footer' => $primary,
             'decoration' => $colors['decoration'], 'pin' => '#ffffff',
         ];
     }

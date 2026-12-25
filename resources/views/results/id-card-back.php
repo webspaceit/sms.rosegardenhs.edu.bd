@@ -78,6 +78,12 @@ if ($useTypeBackColors) {
     $backFooterText = $onColor($backFooter);
     $backDecoration = $typeBackColor('decoration');
     $backPin = $typeBackColor('pin');
+} elseif (in_array($cardType, ['student', 'teacher', 'staff'], true)) {
+    // Follow the selected template unless this card type has custom back colors enabled.
+    $backTermsHeading = $backHeader;
+    $backTermsHeadingText = $onColor($backTermsHeading);
+    $backFooter = $backHeader;
+    $backFooterText = $onColor($backFooter);
 }
 $backSchoolLength = function_exists('mb_strlen') ? mb_strlen($backSchoolName, 'UTF-8') : strlen($backSchoolName);
 $backSchoolTypography = \App\Core\IdCardTypography::style($schoolSettings, max(3.1, min($staffClassicBack ? 6.2 : 5.1, ($staffClassicBack ? 220 : 185) / max(1, $backSchoolLength))), 'id_card_back_school');
