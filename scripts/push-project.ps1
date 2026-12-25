@@ -117,7 +117,12 @@ for ($i = 0; $i -lt $targets.Count; $i++) {
     Write-Host "Deploying to $name..."
     $sshArgs = Get-SshArgs $entry
     $dir = $entry.path
-    $deployCmd = "cd '$dir' && git pull --ff-only origin '$branch' && git log -1 --oneline"
+    # If the SSH user is root but the folder has another owner (for example
+    # www-data), run git as that owner so Git does not stop on "dubious ownership".
+    # Keep double quotes out of this command: Windows PowerShell removes them
+    # when it passes the command to ssh.
+    $deployCmd = 'D=__DIR__; O=$(stat -c %U $D); R=; if [ $(id -u) = 0 ] && [ $O != root ]; then R=''runuser -u ''$O'' --''; fi; $R git -c safe.directory=$D -C $D fetch origin __BRANCH__ && $R git -c safe.directory=$D -C $D checkout -f -B __BRANCH__ origin/__BRANCH__ && $R git -c safe.directory=$D -C $D log -1 --oneline'
+    $deployCmd = $deployCmd.Replace('__DIR__', $dir).Replace('__BRANCH__', $branch)
     & $sshExe @sshArgs "$($entry.user)@$($entry.host)" $deployCmd
     if ($LASTEXITCODE -ne 0) { $failed += $name } else { Write-Host "$name deployment complete." }
 }
