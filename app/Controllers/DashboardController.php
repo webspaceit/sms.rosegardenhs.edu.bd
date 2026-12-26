@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\BranchContext;
+use App\Core\Database;
 use App\Core\Request;
 use App\Core\Toast;
 use App\Core\Url;
@@ -25,6 +27,13 @@ final class DashboardController
 
         $selectedYearId = (int) (\App\Core\AcademicYearContext::selected()['id'] ?? 0);
         $summary = \App\Core\Cache::remember('dashboard:' . \App\Core\BranchContext::id() . ':' . $selectedYearId, 30, static fn (): array => DashboardData::summary());
-        View::render('dashboard/index', ['title' => 'Dashboard', 'user' => Auth::user()] + $summary);
+        $fields = SchoolSettingController::groups()['dashboard_text']['fields'];
+        $dashboardText = array_map(static fn (array $field): string => (string) $field['default'], $fields);
+        $query = Database::connection()->prepare('SELECT `key`, value FROM school_settings WHERE branch_id = :branch ORDER BY id ASC');
+        $query->execute(['branch' => BranchContext::id()]);
+        foreach ($query->fetchAll() as $setting) {
+            if (array_key_exists($setting['key'], $dashboardText)) $dashboardText[$setting['key']] = (string) $setting['value'];
+        }
+        View::render('dashboard/index', ['title' => 'Dashboard', 'user' => Auth::user(), 'dashboardText' => $dashboardText] + $summary);
     }
 }

@@ -88,6 +88,16 @@ final class SchoolSettingController
                     ],
                 ],
             ],
+            'dashboard_text' => [
+                'title' => 'Dashboard welcome text',
+                'hint' => 'Customize the administrator dashboard greeting and welcome panel for this campus.',
+                'fields' => [
+                    'dashboard_greeting' => ['label' => 'Greeting', 'type' => 'text', 'max' => 80, 'default' => 'Good day', 'hint' => 'The signed-in user’s first name is added automatically.'],
+                    'dashboard_welcome_label' => ['label' => 'Welcome panel label', 'type' => 'text', 'max' => 120, 'default' => 'Student admissions are ready'],
+                    'dashboard_welcome_title' => ['label' => 'Welcome panel heading', 'type' => 'text', 'max' => 150, 'default' => 'Welcome to WSIT School Management'],
+                    'dashboard_welcome_description' => ['label' => 'Welcome panel description', 'type' => 'text', 'max' => 500, 'default' => 'Your administrator account is active. Manage enrollment, class placement, roll numbers, and student status from the student register.'],
+                ],
+            ],
             'display' => [
                 'title' => 'Dashboard colors',
                 'hint' => 'Customize the dashboard colors for this campus.',
@@ -241,6 +251,7 @@ final class SchoolSettingController
         $backGroup['hint'] = 'Customize the back text, colors, and typography.';
         $backGroup['fields'] = $backFields;
         $this->renderSettings([
+            'dashboard_text' => $groups['dashboard_text'],
             'display' => $groups['display'],
             'id_cards_front' => $frontGroup,
             'id_cards_back' => $backGroup,
@@ -278,7 +289,7 @@ final class SchoolSettingController
 
     public function updateDisplay(Request $request): void
     {
-        $this->save($request, ['display', 'id_cards'], '/settings/display');
+        $this->save($request, ['dashboard_text', 'display', 'id_cards'], '/settings/display');
     }
 
     public function restoreDisplayColor(Request $request): void
@@ -528,7 +539,7 @@ final class SchoolSettingController
                     $value = $prefixValues[$key];
                 } else {
                     $value = trim((string) $request->input($key, ''));
-                    if ($value === '' && $key !== 'id_card_school_name' && !str_starts_with($key, 'id_card_back_')) {
+                    if ($value === '' && !str_starts_with($key, 'dashboard_welcome_') && $key !== 'dashboard_greeting' && $key !== 'id_card_school_name' && !str_starts_with($key, 'id_card_back_')) {
                         continue;
                     }
                 }
