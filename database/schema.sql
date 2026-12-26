@@ -181,6 +181,7 @@ CREATE TABLE IF NOT EXISTS notices (
     published_date DATE NOT NULL,
     expires_date DATE NULL,
     is_published TINYINT(1) NOT NULL DEFAULT 1,
+    audience_scope ENUM('everyone','restricted') NOT NULL DEFAULT 'everyone',
     created_by BIGINT UNSIGNED NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NULL,
@@ -1277,6 +1278,14 @@ CREATE TABLE IF NOT EXISTS notice_roles (
     PRIMARY KEY (id),
     UNIQUE KEY notice_roles_unique (notice_id, role),
     CONSTRAINT notice_roles_notice_fk FOREIGN KEY (notice_id) REFERENCES notices (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS notice_recipients (
+    notice_id BIGINT UNSIGNED NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (notice_id, user_id),
+    CONSTRAINT notice_recipients_notice_fk FOREIGN KEY (notice_id) REFERENCES notices (id) ON DELETE CASCADE,
+    CONSTRAINT notice_recipients_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

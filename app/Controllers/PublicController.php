@@ -29,7 +29,7 @@ final class PublicController
             }
 
             $notices = $db->query(
-                'SELECT title, content, type, published_date FROM notices WHERE branch_id=' . $branch . ' AND is_published = 1'
+                "SELECT title, content, type, published_date FROM notices WHERE branch_id=" . $branch . " AND is_published = 1 AND audience_scope = 'everyone' AND published_date <= CURDATE()"
                 . ' AND (expires_date IS NULL OR expires_date >= CURDATE())'
                 . ' ORDER BY published_date DESC LIMIT 6'
             )->fetchAll();

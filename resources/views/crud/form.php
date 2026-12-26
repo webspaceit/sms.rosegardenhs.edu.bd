@@ -153,7 +153,7 @@ span.flatpickr-weekday{height:31px!important;line-height:31px!important;backgrou
 
                 <?php elseif ($type === 'multiselect'): ?>
                     <?php $options = Crud::fieldOptions($field); $selected = array_map('strval', explode(',', (string) $current)); ?>
-                    <div class="space-y-1.5 rounded-lg border border-green-800/80 bg-[#062f2d] p-3">
+                    <div class="<?= !empty($field['twoColumns']) ? 'grid grid-cols-2 gap-2' : 'space-y-1.5' ?> rounded-lg border border-green-800/80 bg-[#062f2d] p-3">
                         <?php foreach ($options as $optionValue => $optionLabel): ?>
                             <label class="flex items-center gap-2.5 text-sm text-slate-300">
                                 <input type="checkbox" name="<?= View::escape($name) ?>[]" value="<?= View::escape((string) $optionValue) ?>"<?= in_array((string) $optionValue, $selected, true) ? ' checked' : '' ?> class="h-4 w-4 rounded border-slate-600 bg-slate-900 text-teal-400 focus:ring-teal-400">

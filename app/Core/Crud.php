@@ -621,7 +621,7 @@ final class Crud
         $beforeSave = $this->module['beforeSave'] ?? null;
         if (is_callable($beforeSave)) {
             try {
-                $data = $beforeSave($data, $existing) ?? $data;
+                $data = $beforeSave($data, $existing, $request) ?? $data;
             } catch (\RuntimeException $error) {
                 Toast::flash($error->getMessage(), 'error');
                 return null;

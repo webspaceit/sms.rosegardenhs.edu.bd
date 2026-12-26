@@ -103,3 +103,18 @@ use App\Core\View;
         </div>
     <?php endif; ?>
 <?php endif; ?>
+
+<section class="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+    <h2 class="font-semibold">Notice board</h2>
+    <div class="mt-4 space-y-2">
+        <?php if ($notices === []): ?>
+            <p class="text-sm text-emerald-100/60">No current notices.</p>
+        <?php else: foreach ($notices as $notice): ?>
+            <article class="rounded-xl border border-white/10 bg-black/20 p-3">
+                <p class="text-xs text-emerald-100/60"><?= View::escape((string) $notice['type']) ?> · <?= View::escape(\App\Core\DateFormatter::format($notice['published_date'])) ?></p>
+                <h3 class="mt-2 text-sm font-semibold"><?= View::escape((string) $notice['title']) ?></h3>
+                <p class="mt-1 text-sm text-emerald-100/70"><?= View::escape((string) $notice['content']) ?></p>
+            </article>
+        <?php endforeach; endif; ?>
+    </div>
+</section>

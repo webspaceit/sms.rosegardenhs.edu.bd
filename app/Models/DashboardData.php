@@ -94,12 +94,15 @@ final class DashboardData
             . ' WHERE branch_id=' . $branch . ' AND COALESCE(end_date, start_date) >= CURDATE()'
             . ' ORDER BY start_date ASC, id ASC LIMIT 6'
         )->fetchAll();
-        $activeNotices = $database->query(
-            'SELECT title, type, published_date FROM notices'
-            . ' WHERE branch_id=' . $branch . ' AND is_published = 1 AND published_date <= CURDATE()'
-            . ' AND (expires_date IS NULL OR expires_date >= CURDATE())'
-            . ' ORDER BY published_date DESC, id DESC LIMIT 3'
-        )->fetchAll();
+        $noticeUser = \App\Core\Auth::user() ?? [];
+        $noticeQuery = $database->prepare(
+            'SELECT n.title, n.type, n.published_date FROM notices n'
+            . ' WHERE n.branch_id=' . $branch . ' AND n.is_published = 1 AND n.published_date <= CURDATE()'
+            . ' AND (n.expires_date IS NULL OR n.expires_date >= CURDATE())'
+            . Notice::audienceCondition() . ' ORDER BY n.published_date DESC, n.id DESC LIMIT 3'
+        );
+        $noticeQuery->execute(['audience_role' => (string) ($noticeUser['role'] ?? ''), 'audience_user' => (int) ($noticeUser['id'] ?? 0)]);
+        $activeNotices = $noticeQuery->fetchAll();
         $pendingComplaints = (int) $database->query(
             "SELECT COUNT(*) FROM complaints WHERE branch_id=" . $branch . " AND status IN ('pending', 'investigating')"
         )->fetchColumn();

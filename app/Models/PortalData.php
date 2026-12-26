@@ -333,14 +333,13 @@ final class PortalData
             . ' WHERE n.branch_id=' . BranchContext::id() . ' AND n.is_published = 1'
             . ' AND (n.expires_date IS NULL OR n.expires_date >= CURDATE())';
 
-        if ($role !== null && $role !== '') {
-            $sql .= ' AND (NOT EXISTS (SELECT 1 FROM notice_roles nr WHERE nr.notice_id = n.id)'
-                . ' OR EXISTS (SELECT 1 FROM notice_roles nr2 WHERE nr2.notice_id = n.id AND nr2.role = :role))';
-        }
+        $sql .= ' AND n.published_date <= CURDATE()';
+        $userId = (int) (\App\Core\Auth::user()['id'] ?? 0);
+        $sql .= Notice::audienceCondition();
 
         $sql .= ' ORDER BY n.published_date DESC LIMIT ' . $limit;
         $statement = Database::read()->prepare($sql);
-        $statement->execute($role !== null && $role !== '' ? ['role' => $role] : []);
+        $statement->execute(['audience_role' => $role ?? '', 'audience_user' => $userId]);
         return $statement->fetchAll();
     }
 }

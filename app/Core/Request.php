@@ -12,6 +12,13 @@ final class Request
         $base = Url::basePath();
         if ($base !== '' && ($path === $base || str_starts_with($path, $base . '/'))) {
             $path = substr($path, strlen($base)) ?: '/';
+        } elseif (str_ends_with($base, '/public')) {
+            // A root-folder request can be rewritten to public/index.php while
+            // REQUEST_URI still contains only the project directory.
+            $projectBase = substr($base, 0, -strlen('/public'));
+            if ($projectBase !== '' && ($path === $projectBase || str_starts_with($path, $projectBase . '/'))) {
+                $path = substr($path, strlen($projectBase)) ?: '/';
+            }
         }
 
         // In some WAMP/Apache rewrite configurations SCRIPT_NAME resolves to
