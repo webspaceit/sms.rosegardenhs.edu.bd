@@ -15,6 +15,7 @@ final class Department
             'route' => '/departments',
             'title' => 'Departments',
             'singular' => 'department',
+            'createLabel' => 'Add New Department',
             'permission' => 'classes.manage',
             'managePermission' => 'classes.manage',
             'columns' => [

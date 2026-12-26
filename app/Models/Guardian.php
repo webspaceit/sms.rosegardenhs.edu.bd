@@ -15,6 +15,8 @@ final class Guardian
             'route' => '/guardians',
             'title' => 'Guardians',
             'singular' => 'guardian',
+            'perPageOptions' => [10, 25, 50, 100],
+            'perPagePosition' => 'bottom',
             'permission' => 'guardians.manage',
             'managePermission' => 'guardians.manage',
             'select' => "guardians.*, (SELECT GROUP_CONCAT(CONCAT(s.id, CHAR(9), s.name) ORDER BY s.name SEPARATOR '\\n') FROM student_guardian sg JOIN students s ON s.id = sg.student_id AND s.branch_id = sg.branch_id WHERE sg.guardian_id = guardians.id AND sg.branch_id = guardians.branch_id) AS linked_students",
