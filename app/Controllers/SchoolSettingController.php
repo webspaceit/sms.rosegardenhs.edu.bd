@@ -223,6 +223,7 @@ final class SchoolSettingController
             'identity' => $groups['identity'],
             'contact' => $groups['contact'],
             'print_signatures' => $groups['print_signatures'],
+            'dashboard_text' => $groups['dashboard_text'],
         ], 'School Identity', 'School name, contact details, logo, and signatures used on printed documents.', '/settings/identity', true);
     }
 
@@ -251,7 +252,6 @@ final class SchoolSettingController
         $backGroup['hint'] = 'Customize the back text, colors, and typography.';
         $backGroup['fields'] = $backFields;
         $this->renderSettings([
-            'dashboard_text' => $groups['dashboard_text'],
             'display' => $groups['display'],
             'id_cards_front' => $frontGroup,
             'id_cards_back' => $backGroup,
@@ -284,12 +284,12 @@ final class SchoolSettingController
 
     public function updateIdentity(Request $request): void
     {
-        $this->save($request, ['identity', 'contact', 'print_signatures'], '/settings/identity');
+        $this->save($request, ['identity', 'contact', 'print_signatures', 'dashboard_text'], '/settings/identity');
     }
 
     public function updateDisplay(Request $request): void
     {
-        $this->save($request, ['dashboard_text', 'display', 'id_cards'], '/settings/display');
+        $this->save($request, ['display', 'id_cards'], '/settings/display');
     }
 
     public function restoreDisplayColor(Request $request): void
