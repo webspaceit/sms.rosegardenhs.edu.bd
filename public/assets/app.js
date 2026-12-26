@@ -5,6 +5,21 @@
   let requestNumber = 0;
   const confirmedForms = new WeakSet();
 
+  document.addEventListener('click', (event) => {
+    document.querySelectorAll('details[data-dismissable-menu][open]').forEach((menu) => {
+      if (!menu.contains(event.target)) menu.open = false;
+    });
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('details[data-dismissable-menu][open]').forEach((menu) => {
+      const hadFocus = menu.contains(document.activeElement);
+      menu.open = false;
+      if (hadFocus) menu.querySelector('summary')?.focus();
+    });
+  });
+
   function addMissingSerialColumns(root = document) {
     root.querySelectorAll('table').forEach((table) => {
       const head = table.tHead;
