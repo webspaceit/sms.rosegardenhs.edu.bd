@@ -34,13 +34,14 @@ date_default_timezone_set((string) Env::get('APP_TIMEZONE', 'Asia/Dhaka'));
 try {
     $result = HikvisionAttendanceSync::run();
     printf(
-        "Hikvision sync complete: %d events, %d matched, %d inserted, %d updated, %d unmatched, %d ambiguous.\n",
+        "Hikvision sync complete: %d events, %d matched, %d inserted, %d updated, %d unmatched, %d ambiguous, %d unknown person.\n",
         $result['events'],
         $result['matched'],
         $result['inserted'],
         $result['updated'],
         $result['unmatched'],
         $result['ambiguous'],
+        $result['unknown_person'],
     );
 } catch (Throwable $error) {
     fwrite(STDERR, 'Hikvision sync failed: ' . $error->getMessage() . PHP_EOL);

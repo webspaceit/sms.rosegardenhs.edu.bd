@@ -13,7 +13,7 @@ use RuntimeException;
 /** Pulls attendance-marked access events from a Hikvision MinMoe terminal. */
 final class HikvisionAttendanceSync
 {
-    /** @return array{events:int,matched:int,unmatched:int,ambiguous:int,inserted:int,updated:int} */
+    /** @return array{events:int,matched:int,unmatched:int,ambiguous:int,inserted:int,updated:int,unknown_person:int} */
     public static function run(): array
     {
         $baseUrl = rtrim(trim((string) Env::get('HIKVISION_ISAPI_BASE_URL', '')), '/');
@@ -44,7 +44,7 @@ final class HikvisionAttendanceSync
         $start = is_string($lastPolled) && $lastPolled !== ''
             ? (new DateTimeImmutable($lastPolled, $timezone))->modify('-2 minutes')
             : $now->modify('-3 days');
-        $result = ['events' => 0, 'matched' => 0, 'unmatched' => 0, 'ambiguous' => 0, 'inserted' => 0, 'updated' => 0];
+        $result = ['events' => 0, 'matched' => 0, 'unmatched' => 0, 'ambiguous' => 0, 'inserted' => 0, 'updated' => 0, 'unknown_person' => 0];
         $recordNumber = $pdo->prepare(
             'INSERT INTO hikvision_reported_numbers (device_key,branch_id,employee_no,person_type,matched_person_id,reported_at) '
             . 'VALUES (:device,:branch,:employee,:type,:person,:now) '
@@ -55,6 +55,13 @@ final class HikvisionAttendanceSync
             'teacher' => $pdo->prepare('SELECT id FROM teachers WHERE employee_id=:employee AND branch_id=:branch LIMIT 2'),
             'staff' => $pdo->prepare('SELECT id FROM staff WHERE employee_id=:employee AND branch_id=:branch LIMIT 2'),
         ];
+        // The terminal stores short numeric user numbers, while school records
+        // use formatted IDs (STU-2026-078, TCH-111, ...). A link row maps one
+        // terminal number onto one school record for this campus.
+        $linkQuery = $pdo->prepare(
+            'SELECT person_type,person_id FROM hikvision_person_links '
+            . 'WHERE branch_id=:branch AND employee_no=:employee AND (device_key IS NULL OR device_key=:device) LIMIT 2'
+        );
         $saves = [
             'student' => $pdo->prepare(
                 "INSERT INTO attendances (student_id,date,status,remarks,marked_by,branch_id) VALUES (:person,:date,'present','Hikvision terminal',NULL,:branch) "
@@ -104,7 +111,10 @@ final class HikvisionAttendanceSync
                 $employeeNo = trim((string) ($event['employeeNoString'] ?? $event['employeeNo'] ?? ''));
                 $eventTime = trim((string) ($event['time'] ?? $event['dateTime'] ?? ''));
                 if ($employeeNo === '' || $eventTime === '' || !self::isAttendanceEvent($event)) {
-                    $result['unmatched']++;
+                    // An event with no employee number belongs to a person the
+                    // terminal does not know (or a card that is not enrolled).
+                    // It cannot be matched to a school record at all.
+                    $result[$employeeNo === '' ? 'unknown_person' : 'unmatched']++;
                     continue;
                 }
                 try {
@@ -119,6 +129,14 @@ final class HikvisionAttendanceSync
                     $query->execute(['employee' => $employeeNo, 'branch' => $branchId]);
                     foreach ($query->fetchAll() as $row) {
                         $matches[] = [$type, (int) $row['id']];
+                    }
+                }
+                if ($matches === []) {
+                    // No direct ID match: fall back to an explicit link row that
+                    // binds this terminal number to one school record.
+                    $linkQuery->execute(['branch' => $branchId, 'employee' => $employeeNo, 'device' => $deviceKey]);
+                    foreach ($linkQuery->fetchAll() as $link) {
+                        $matches[] = [(string) $link['person_type'], (int) $link['person_id']];
                     }
                 }
                 if (count($matches) !== 1) {
@@ -172,6 +190,12 @@ final class HikvisionAttendanceSync
     {
         $status = strtolower(trim((string) ($event['attendanceStatus'] ?? '')));
         if ($status !== '') {
+            return true;
+        }
+        // On the DS-K1T642EFW firmware (V3.7.20) an event that carries an
+        // employee number but no attendanceStatus is still a successful
+        // identification by a recognised person, so it counts as attendance.
+        if (isset($event['employeeNoString']) && trim((string) $event['employeeNoString']) !== '') {
             return true;
         }
         // Access-control search results vary by firmware. Successful attendance

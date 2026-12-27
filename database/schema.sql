@@ -747,6 +747,23 @@ CREATE TABLE IF NOT EXISTS hikvision_reported_numbers (
     KEY hikvision_reported_seen_index (branch_id, reported_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Maps the employee number stored on the terminal to a school record. The
+-- terminal normally only accepts short numeric user numbers, while school
+-- records use formatted IDs such as STU-2026-078 or TCH-111, so the link
+-- between the two is kept here instead of on the device.
+CREATE TABLE IF NOT EXISTS hikvision_person_links (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    branch_id BIGINT UNSIGNED NOT NULL,
+    device_key CHAR(64) NULL,
+    employee_no VARCHAR(64) NOT NULL,
+    person_type ENUM('student','teacher','staff') NOT NULL,
+    person_id BIGINT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY hikvision_person_link_unique (branch_id, employee_no),
+    KEY hikvision_person_link_person_index (person_type, person_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS attendances (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     student_id BIGINT UNSIGNED NOT NULL,
