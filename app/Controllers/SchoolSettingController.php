@@ -93,7 +93,7 @@ final class SchoolSettingController
                 'title' => 'Dashboard welcome text',
                 'hint' => 'Customize the administrator dashboard greeting and welcome panel for this campus.',
                 'fields' => [
-                    'dashboard_greeting' => ['label' => 'Greeting', 'type' => 'text', 'max' => 80, 'default' => 'Good day', 'hint' => 'The signed-in user’s first name is added automatically.'],
+                    'dashboard_greeting' => ['label' => 'Greeting', 'type' => 'text', 'max' => 80, 'default' => 'Good day', 'hint' => 'The signed-in user’s account name is added automatically.'],
                     'dashboard_browser_title' => ['label' => 'Dashboard browser tab title', 'type' => 'text', 'max' => 80, 'default' => 'Dashboard'],
                     'dashboard_welcome_label' => ['label' => 'Welcome panel label', 'type' => 'text', 'max' => 120, 'default' => 'Student admissions are ready'],
                     'dashboard_welcome_title' => ['label' => 'Welcome panel heading', 'type' => 'text', 'max' => 150, 'default' => 'Welcome to WSIT School Management'],

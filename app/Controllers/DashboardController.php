@@ -34,6 +34,11 @@ final class DashboardController
         foreach ($query->fetchAll() as $setting) {
             if (array_key_exists($setting['key'], $dashboardText)) $dashboardText[$setting['key']] = (string) $setting['value'];
         }
-        View::render('dashboard/index', ['title' => trim($dashboardText['dashboard_browser_title']) ?: 'Dashboard', 'user' => Auth::user(), 'dashboardText' => $dashboardText] + $summary);
+        $user = Auth::user();
+        $nameQuery = Database::connection()->prepare('SELECT name FROM users WHERE id = :id LIMIT 1');
+        $nameQuery->execute(['id' => (int) $user['id']]);
+        $currentName = $nameQuery->fetchColumn();
+        if (is_string($currentName) && trim($currentName) !== '') $user['name'] = $currentName;
+        View::render('dashboard/index', ['title' => trim($dashboardText['dashboard_browser_title']) ?: 'Dashboard', 'user' => $user, 'dashboardText' => $dashboardText] + $summary);
     }
 }
