@@ -42,7 +42,7 @@ use App\Core\View;
                             'Authorized signature' => ['id_card_back_signature_label', 'id_card_back_signature_typography', 'id_card_back_signature_role'],
                             'Back QR code' => ['id_card_back_qr_content', 'id_card_back_qr'],
                             'Footer campus' => ['id_card_back_footer_campus', 'id_card_back_footer_typography'],
-                            'Footer contact details' => ['id_card_back_footer_contact', 'id_card_back_footer_address_typography'],
+                            'Footer contact details' => ['id_card_back_use_school_contact', 'id_card_back_footer_contact', 'id_card_back_footer_address_typography'],
                         ] as $blockTitle => $blockKeys) {
                             $blockFields = array_intersect_key($group['fields'], array_flip($blockKeys));
                             if ($blockFields !== []) $settingsBlocks[] = ['title' => $blockTitle, 'fields' => $blockFields];

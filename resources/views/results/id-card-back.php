@@ -20,12 +20,13 @@ $backColor = static function (string $key, string $default) use ($schoolSettings
     return preg_match('/^#[0-9A-F]{6}$/', $value) ? $value : $default;
 };
 $footerCampus = $backText('id_card_back_footer_campus', '') ?: ($campusName ?: 'Main Campus');
-$legacyFooterContact = array_values(array_filter([
-    trim((string) ($schoolSettings['id_card_back_footer_address'] ?? '')) ?: trim((string) ($schoolSettings['school_address'] ?? '')),
-    trim((string) ($schoolSettings['id_card_back_footer_email'] ?? '')) ?: trim((string) ($schoolSettings['school_email'] ?? '')),
-    trim((string) ($schoolSettings['id_card_back_footer_phone'] ?? '')) ?: trim((string) ($schoolSettings['school_phone'] ?? '')),
-]));
-$footerContact = $backText('id_card_back_footer_contact', '') ?: implode(' · ', $legacyFooterContact);
+$schoolFooterContact = implode(' · ', array_filter([
+    trim((string) ($schoolSettings['school_address'] ?? '')),
+    trim((string) ($schoolSettings['school_email'] ?? '')),
+    trim((string) ($schoolSettings['school_phone'] ?? '')),
+], static fn (string $value): bool => $value !== ''));
+$useSchoolContact = ($schoolSettings['id_card_back_use_school_contact'] ?? '1') === '1';
+$footerContact = $useSchoolContact ? $schoolFooterContact : ($backText('id_card_back_footer_contact', '') ?: $schoolFooterContact);
 $backSchoolName = $backText('id_card_back_school_name', '') ?: $schoolName;
 $backLogoPath = trim((string) ($schoolSettings['id_card_back_logo'] ?? ''));
 $backLogoUrl = $backLogoPath !== ''
