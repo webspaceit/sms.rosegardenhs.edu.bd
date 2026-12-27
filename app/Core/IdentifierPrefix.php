@@ -13,7 +13,7 @@ final class IdentifierPrefix
         );
         $statement->execute(['key' => $settingKey, 'branch' => BranchContext::id()]);
         $configured = strtoupper(trim((string) ($statement->fetchColumn() ?: $default)));
-        $configured = trim($configured, '-');
+        $configured = str_replace('-', '', $configured);
         if ($configured === '' || strlen($configured) > 20 || preg_match('/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/', $configured) !== 1) {
             return $default;
         }

@@ -488,9 +488,9 @@ final class Student
     public static function nextStudentId(string $year): string
     {
         $db = Database::connection();
-        $prefix = IdentifierPrefix::get('admission_prefix', 'STU') . '-' . $year . '-';
-        $stmt = $db->prepare("SELECT COALESCE(MAX(CAST(SUBSTRING_INDEX(student_id, '-', -1) AS UNSIGNED)), 0) FROM students WHERE student_id LIKE :prefix");
-        $stmt->execute(['prefix' => $prefix . '%']);
+        $prefix = IdentifierPrefix::get('admission_prefix', 'STU') . preg_replace('/[^A-Za-z0-9]/', '', $year);
+        $stmt = $db->prepare("SELECT COALESCE(MAX(CAST(SUBSTRING(REPLACE(student_id, '-', ''), :start) AS UNSIGNED)), 0) FROM students WHERE REPLACE(student_id, '-', '') REGEXP :pattern");
+        $stmt->execute(['start' => strlen($prefix) + 1, 'pattern' => '^' . $prefix . '[0-9]+$']);
         $serial = (int) $stmt->fetchColumn() + 1;
         $exists = $db->prepare('SELECT 1 FROM students WHERE student_id = :student_id LIMIT 1');
         do {
@@ -605,6 +605,22 @@ final class Student
                 $holder = 'document_student_' . $index;
                 $validHolders[] = ':' . $holder;
                 $documentParameters[$holder] = $id;
+            }
+            // Payments and approved invoice discounts must remain on the ledger.
+            // Report the restriction before attempting the cascading deletion.
+            $idParameters = $documentParameters;
+            unset($idParameters['branch_id']);
+            $blockedIds = [];
+            foreach (['student_payments', 'fee_invoice_discounts'] as $table) {
+                $financialQuery = $database->prepare('SELECT DISTINCT student_id FROM ' . $table . ' WHERE student_id IN (' . implode(', ', $validHolders) . ')');
+                $financialQuery->execute($idParameters);
+                foreach ($financialQuery->fetchAll(PDO::FETCH_COLUMN) as $blockedId) {
+                    $blockedIds[(int) $blockedId] = true;
+                }
+            }
+            if ($blockedIds !== []) {
+                $count = count($blockedIds);
+                throw new \DomainException($count . ' selected ' . ($count === 1 ? 'student has' : 'students have') . ' payment or approved discount records. Keep the financial history and mark the student inactive instead. No students were deleted.');
             }
             $documentsQuery = $database->prepare('SELECT file_path FROM student_documents WHERE branch_id = :branch_id AND student_id IN (' . implode(', ', $validHolders) . ')');
             $documentsQuery->execute($documentParameters);

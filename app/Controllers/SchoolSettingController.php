@@ -382,10 +382,10 @@ final class SchoolSettingController
         foreach ($groupKeys as $groupKey) {
             foreach (self::groups()[$groupKey]['fields'] ?? [] as $key => $field) {
                 if (!isset($prefixDefaults[$key])) continue;
-                $prefix = strtoupper(trim((string) $request->input($key, '')));
+                $prefix = str_replace('-', '', strtoupper(trim((string) $request->input($key, ''))));
                 if ($prefix === '') $prefix = $prefixDefaults[$key];
-                if (strlen($prefix) > (int) ($field['max'] ?? 20) || preg_match('/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/', $prefix) !== 1) {
-                    Toast::flash($field['label'] . ' must use letters, numbers, or single hyphens between segments.', 'error');
+                if (strlen($prefix) > (int) ($field['max'] ?? 20) || preg_match('/^[A-Z0-9]+$/', $prefix) !== 1) {
+                    Toast::flash($field['label'] . ' must use letters and numbers.', 'error');
                     header('Location: ' . Url::to($redirectPath));
                     exit;
                 }

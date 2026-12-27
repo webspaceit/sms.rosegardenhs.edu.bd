@@ -80,13 +80,13 @@ final class Staff
         $statement = Database::read()->query('SELECT employee_id FROM staff');
         $highest = 0;
         foreach ($statement->fetchAll() as $row) {
-            if (preg_match('/^' . preg_quote($prefix, '/') . '-([0-9]+)$/i', (string) $row['employee_id'], $matches) === 1) {
+            if (preg_match('/^' . preg_quote($prefix, '/') . '([0-9]+)$/i', str_replace('-', '', (string) $row['employee_id']), $matches) === 1) {
                 $highest = max($highest, (int) $matches[1]);
             }
         }
         $exists = Database::read()->prepare('SELECT 1 FROM staff WHERE employee_id=:employee_id LIMIT 1');
         do {
-            $employeeId = $prefix . '-' . str_pad((string) (++$highest), 3, '0', STR_PAD_LEFT);
+            $employeeId = $prefix . str_pad((string) (++$highest), 3, '0', STR_PAD_LEFT);
             $exists->execute(['employee_id' => $employeeId]);
         } while ($exists->fetchColumn() !== false);
         return $employeeId;

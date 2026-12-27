@@ -128,6 +128,8 @@ final class StudentController
             } else {
                 Toast::flash('No selected incomplete registrations were found in this campus.', 'error');
             }
+        } catch (\DomainException $error) {
+            Toast::flash($error->getMessage(), 'error');
         } catch (\Throwable $error) {
             error_log((string) $error);
             Toast::flash('The selected incomplete registrations could not be deleted. No changes were saved.', 'error');
@@ -726,6 +728,8 @@ final class StudentController
             } else {
                 Toast::flash('No selected student records were found in this campus.', 'error');
             }
+        } catch (\DomainException $error) {
+            Toast::flash($error->getMessage(), 'error');
         } catch (\Throwable $error) {
             error_log((string) $error);
             Toast::flash('The selected student records could not be deleted. No changes were saved.', 'error');

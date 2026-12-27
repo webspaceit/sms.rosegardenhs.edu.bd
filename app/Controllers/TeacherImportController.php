@@ -235,7 +235,7 @@ final class TeacherImportController
 
         $teacherPrefix = IdentifierPrefix::get('teacher_id_prefix', 'TCH');
         $highest = 0;
-        foreach (array_keys($ids) as $employeeId) if (preg_match('/^' . preg_quote(strtolower($teacherPrefix), '/') . '-(\d+)$/i', $employeeId, $m)) $highest = max($highest, (int) $m[1]);
+        foreach (array_keys($ids) as $employeeId) if (preg_match('/^' . preg_quote(strtolower($teacherPrefix), '/') . '(\d+)$/i', str_replace('-', '', $employeeId), $m)) $highest = max($highest, (int) $m[1]);
         $imported = $skipped = $classDataCount = $classAssignments = 0;
         $warnings = $problems = [];
         foreach ($rows as $index => $row) {
@@ -248,9 +248,9 @@ final class TeacherImportController
                 $warnings[] = "Row {$line}: the NID was rounded into scientific notation by Excel and was left blank. Upload the workbook-derived ZIP to preserve its full digits.";
                 $nid = '';
             }
-            $employeeId = trim((string) ($row['employee_id'] ?? ''));
+            $employeeId = str_replace('-', '', trim((string) ($row['employee_id'] ?? '')));
             if ($employeeId === '') {
-                do { $highest++; $employeeId = $teacherPrefix . '-' . str_pad((string) $highest, 3, '0', STR_PAD_LEFT); } while (isset($ids[strtolower($employeeId)]));
+                do { $highest++; $employeeId = $teacherPrefix . str_pad((string) $highest, 3, '0', STR_PAD_LEFT); } while (isset($ids[strtolower($employeeId)]));
             }
             $duplicates = [];
             if (isset($ids[strtolower($employeeId)])) $duplicates[] = 'Employee ID';
