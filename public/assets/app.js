@@ -1180,11 +1180,12 @@
     }
     confirmedForms.delete(form);
     if (form.dataset.noAjax !== undefined) return;
-    const action = submitter?.formAction || form.action || window.location.href;
-    const method = (submitter?.formMethod || form.method || 'GET').toUpperCase();
+    const action = (submitter?.hasAttribute('formaction') ? submitter.formAction : form.action) || window.location.href;
+    const method = (submitter?.hasAttribute('formmethod') ? submitter.formMethod : form.method || 'GET').toUpperCase();
     const target = new URL(action, window.location.href);
     if (target.origin !== window.location.origin || !['GET', 'POST'].includes(method)) return;
-    if ((submitter?.formTarget || form.target) && (submitter?.formTarget || form.target) !== '_self') return;
+    const targetName = submitter?.hasAttribute('formtarget') ? submitter.formTarget : form.target;
+    if (targetName && targetName !== '_self') return;
 
     event.preventDefault();
     const formData = submitter ? new FormData(form, submitter) : new FormData(form);
