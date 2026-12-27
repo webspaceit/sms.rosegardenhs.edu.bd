@@ -195,9 +195,36 @@ final class HikvisionDevice
         if ($status < 200 || $status >= 300) {
             throw new RuntimeException('Hikvision ISAPI returned HTTP ' . $status . '. Verify the terminal IP, account and ISAPI permission.');
         }
+        $trimmed = ltrim($raw);
+        // Some ISAPI endpoints (notably /ISAPI/System/deviceInfo on the
+        // DS-K1T642EFW firmware) answer in XML even when JSON is requested.
+        if (str_starts_with($trimmed, '<')) {
+            return self::xmlToArray($trimmed);
+        }
         $decoded = json_decode($raw, true);
         if (!is_array($decoded)) {
             throw new RuntimeException('Hikvision returned a non-JSON response. Confirm that this firmware supports ISAPI JSON.');
+        }
+        return $decoded;
+    }
+
+    /**
+     * Convert an ISAPI XML document into the array shape the JSON endpoints use.
+     *
+     * @return array<string, mixed>
+     */
+    private static function xmlToArray(string $xml): array
+    {
+        $previous = libxml_use_internal_errors(true);
+        $element = simplexml_load_string($xml);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+        if ($element === false) {
+            throw new RuntimeException('Hikvision returned an unreadable XML response.');
+        }
+        $decoded = json_decode((string) json_encode($element), true);
+        if (!is_array($decoded)) {
+            throw new RuntimeException('Hikvision returned an unexpected XML response.');
         }
         return $decoded;
     }
