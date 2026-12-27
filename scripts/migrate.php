@@ -19,13 +19,50 @@ if (PHP_SAPI !== 'cli') {
 
 define('BASE_PATH', dirname(__DIR__));
 
-$configPath = BASE_PATH . '/config/database.php';
-if (!is_file($configPath)) {
-    fwrite(STDERR, "Database is not configured. Copy config/database.example.php to config/database.php.\n");
-    exit(1);
+// Prefer the same .env settings the application uses (DB_HOST, DB_DATABASE,
+// ...) so the CLI never drifts from the running site. Fall back to the legacy
+// config/database.php when the .env has no database keys.
+$config = null;
+$envPath = BASE_PATH . '/.env';
+if (is_file($envPath)) {
+    $envLines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+    $env = [];
+    foreach ($envLines as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
+            continue;
+        }
+        [$key, $value] = explode('=', $line, 2);
+        $key = trim($key);
+        $value = trim($value);
+        if (strlen($value) >= 2 && (($value[0] === '"' && $value[-1] === '"') || ($value[0] === "'" && $value[-1] === "'"))) {
+            $value = substr($value, 1, -1);
+        }
+        $env[$key] = $value;
+    }
+    $host = $env['DB_HOST'] ?? $env['DATABASE_HOST'] ?? null;
+    $database = $env['DB_DATABASE'] ?? $env['DB_NAME'] ?? $env['DATABASE_NAME'] ?? null;
+    $username = $env['DB_USERNAME'] ?? $env['DB_USER'] ?? $env['DATABASE_USERNAME'] ?? $env['DATABASE_USER'] ?? null;
+    if ($host && $database && $username !== null) {
+        $config = [
+            'host' => $host,
+            'database' => $database,
+            'username' => $username,
+            'password' => $env['DB_PASSWORD'] ?? $env['DATABASE_PASSWORD'] ?? '',
+            'charset' => $env['DB_CHARSET'] ?? $env['DATABASE_CHARSET'] ?? 'utf8mb4',
+        ];
+    }
 }
 
-$config = require $configPath;
+if ($config === null) {
+    $configPath = BASE_PATH . '/config/database.php';
+    if (!is_file($configPath)) {
+        fwrite(STDERR, "Database is not configured. Set DB_* in .env or copy config/database.example.php to config/database.php.\n");
+        exit(1);
+    }
+    $config = require $configPath;
+}
+
 $dsn = sprintf('mysql:host=%s;dbname=%s;charset=%s', $config['host'], $config['database'], $config['charset'] ?? 'utf8mb4');
 
 try {
