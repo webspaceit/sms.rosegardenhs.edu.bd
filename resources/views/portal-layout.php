@@ -20,7 +20,7 @@ $portalRole = (string) ($portalUser['role'] ?? '');
 <html lang="en">
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= View::escape($title ?? 'Portal') ?> · WSIT School</title>
+    <title><?= View::escape($title ?? 'Portal') ?> · <?= View::escape(\App\Core\BrowserTitle::siteName()) ?></title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/plugins/monthSelect/style.css">

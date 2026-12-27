@@ -39,6 +39,7 @@ final class SchoolSettingController
                 'fields' => [
                     'school_name' => ['label' => 'School name', 'type' => 'text', 'max' => 150],
                     'school_name_bn' => ['label' => 'School name in Bangla', 'type' => 'text', 'max' => 150],
+                    'browser_site_title' => ['label' => 'Browser tab school name', 'type' => 'text', 'max' => 80, 'default' => 'WSIT School', 'hint' => 'Shown after the page title in browser tabs.'],
                     'school_eiin' => ['label' => 'EIIN code', 'type' => 'text', 'max' => 50],
                     'school_code' => ['label' => 'School Code', 'type' => 'text', 'max' => 50],
                     'school_primary_code' => ['label' => 'Primary Code', 'type' => 'text', 'max' => 50],
@@ -93,6 +94,7 @@ final class SchoolSettingController
                 'hint' => 'Customize the administrator dashboard greeting and welcome panel for this campus.',
                 'fields' => [
                     'dashboard_greeting' => ['label' => 'Greeting', 'type' => 'text', 'max' => 80, 'default' => 'Good day', 'hint' => 'The signed-in user’s first name is added automatically.'],
+                    'dashboard_browser_title' => ['label' => 'Dashboard browser tab title', 'type' => 'text', 'max' => 80, 'default' => 'Dashboard'],
                     'dashboard_welcome_label' => ['label' => 'Welcome panel label', 'type' => 'text', 'max' => 120, 'default' => 'Student admissions are ready'],
                     'dashboard_welcome_title' => ['label' => 'Welcome panel heading', 'type' => 'text', 'max' => 150, 'default' => 'Welcome to WSIT School Management'],
                     'dashboard_welcome_description' => ['label' => 'Welcome panel description', 'type' => 'text', 'max' => 500, 'default' => 'Your administrator account is active. Manage enrollment, class placement, roll numbers, and student status from the student register.'],

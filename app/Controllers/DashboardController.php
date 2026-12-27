@@ -34,6 +34,6 @@ final class DashboardController
         foreach ($query->fetchAll() as $setting) {
             if (array_key_exists($setting['key'], $dashboardText)) $dashboardText[$setting['key']] = (string) $setting['value'];
         }
-        View::render('dashboard/index', ['title' => 'Dashboard', 'user' => Auth::user(), 'dashboardText' => $dashboardText] + $summary);
+        View::render('dashboard/index', ['title' => trim($dashboardText['dashboard_browser_title']) ?: 'Dashboard', 'user' => Auth::user(), 'dashboardText' => $dashboardText] + $summary);
     }
 }
