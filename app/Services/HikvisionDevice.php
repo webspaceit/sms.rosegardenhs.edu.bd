@@ -127,6 +127,38 @@ final class HikvisionDevice
         return array_values($rows);
     }
 
+    /**
+     * Read the terminal clock and compare it with this server's clock.
+     *
+     * A terminal with a wrong clock stamps its events with the wrong time, so
+     * the sync needs the difference to query the right window.
+     *
+     * @return array{device_time: DateTimeImmutable, skew_seconds: int}|null
+     */
+    public static function clock(): ?array
+    {
+        try {
+            $config = self::config();
+            if (!$config['configured']) {
+                return null;
+            }
+            $response = self::request('GET', '/ISAPI/System/time?format=json', $config);
+            $data = $response['Time'] ?? $response;
+            $raw = trim((string) ($data['localTime'] ?? ''));
+            if ($raw === '') {
+                return null;
+            }
+            $deviceTime = new DateTimeImmutable($raw);
+            $now = new DateTimeImmutable('now', new DateTimeZone(date_default_timezone_get()));
+            return [
+                'device_time' => $deviceTime,
+                'skew_seconds' => $deviceTime->getTimestamp() - $now->getTimestamp(),
+            ];
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     /** @return array<string, mixed> */
     public static function config(): array
     {

@@ -339,6 +339,7 @@ final class Application
 
         // Settings
         $router->get('/settings/hikvision', [(new HikvisionController()), 'index']);
+        $router->post('/settings/hikvision/sync', [(new HikvisionController()), 'sync']);
         $router->get('/settings/identity', [$schoolSettings, 'identity']);
         $router->post('/settings/identity', [$schoolSettings, 'updateIdentity']);
         $router->get('/settings/display', [$schoolSettings, 'display']);

@@ -22,6 +22,7 @@ final class TeacherAttendance
             'managePermission' => 'attendance.manage',
             'columns' => [
                 ['name' => 'date', 'label' => 'Date'],
+                ['name' => 'employee_id', 'label' => 'Employee ID'],
                 ['name' => 'teacher_name', 'label' => 'Teacher'],
                 ['name' => 'status', 'label' => 'Status', 'format' => 'badge'],
                 ['name' => 'remarks', 'label' => 'Remarks', 'format' => 'muted'],
@@ -38,9 +39,9 @@ final class TeacherAttendance
                 ]],
                 ['name' => 'remarks', 'label' => 'Remarks', 'type' => 'text', 'max' => 255],
             ],
-            'search' => ['t.name', 'ta.remarks'],
+            'search' => ['t.employee_id', 't.name', 'ta.remarks'],
             'order' => 'ta.date DESC, t.name ASC',
-            'select' => 'ta.*, t.name AS teacher_name',
+            'select' => 'ta.*, t.employee_id AS employee_id, t.name AS teacher_name',
             'from' => 'teacher_attendances ta JOIN teachers t ON t.id = ta.teacher_id',
             'indexViewData' => static function (\App\Core\Request $request): array {
                 $date = trim((string) $request->input('register_date', date('Y-m-d')));

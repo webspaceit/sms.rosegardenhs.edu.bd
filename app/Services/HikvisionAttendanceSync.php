@@ -44,6 +44,14 @@ final class HikvisionAttendanceSync
         $start = is_string($lastPolled) && $lastPolled !== ''
             ? (new DateTimeImmutable($lastPolled, $timezone))->modify('-2 minutes')
             : $now->modify('-3 days');
+
+        // The terminal keeps its own clock and can be wrong by minutes or hours.
+        // It filters the event query against that clock, so ask in device time.
+        $clock = HikvisionDevice::clock();
+        $skew = $clock !== null && abs($clock['skew_seconds']) >= 30 ? $clock['skew_seconds'] : 0;
+        $deviceZone = $clock !== null ? $clock['device_time']->getTimezone() : $timezone;
+        $queryStart = $start->modify(($skew >= 0 ? '+' : '-') . abs($skew) . ' seconds')->setTimezone($deviceZone);
+        $queryEnd = $now->modify(($skew >= 0 ? '+' : '-') . abs($skew) . ' seconds')->modify('+1 minute')->setTimezone($deviceZone);
         $result = ['events' => 0, 'matched' => 0, 'unmatched' => 0, 'ambiguous' => 0, 'inserted' => 0, 'updated' => 0, 'unknown_person' => 0];
         $recordNumber = $pdo->prepare(
             'INSERT INTO hikvision_reported_numbers (device_key,branch_id,employee_no,person_type,matched_person_id,reported_at) '
@@ -88,8 +96,8 @@ final class HikvisionAttendanceSync
                     'maxResults' => $pageSize,
                     'major' => 5,
                     'minor' => 0,
-                    'startTime' => $start->format('Y-m-d\TH:i:sP'),
-                    'endTime' => $now->format('Y-m-d\TH:i:sP'),
+                    'startTime' => $queryStart->format('Y-m-d\TH:i:sP'),
+                    'endTime' => $queryEnd->format('Y-m-d\TH:i:sP'),
                 ],
             ];
             $response = self::postJson($baseUrl . '/ISAPI/AccessControl/AcsEvent?format=json', $username, $password, $body);
@@ -118,7 +126,13 @@ final class HikvisionAttendanceSync
                     continue;
                 }
                 try {
-                    $date = (new DateTimeImmutable($eventTime))->setTimezone($timezone)->format('Y-m-d');
+                    // Event times use the terminal clock. Move them to server time
+                    // so the day matches the real day of the mark.
+                    $eventDate = new DateTimeImmutable($eventTime);
+                    if ($skew !== 0) {
+                        $eventDate = $eventDate->modify(($skew >= 0 ? '-' : '+') . abs($skew) . ' seconds');
+                    }
+                    $date = $eventDate->setTimezone($timezone)->format('Y-m-d');
                 } catch (\Throwable) {
                     $result['unmatched']++;
                     continue;

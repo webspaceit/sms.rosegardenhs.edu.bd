@@ -54,6 +54,7 @@ $faceModelBase = View::escape(Url::to('/assets/face-attendance/models/'));
 </div>
 
 <?php if (isset($teacherRegister) && is_array($teacherRegister)): ?>
+<?php $activeRegister = 'teachers'; require BASE_PATH . '/resources/views/attendance/register-tabs.php'; ?>
 <section class="mt-6 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80" data-face-attendance-root data-roster="<?= $faceRosterAttribute($teacherRegister['teachers']) ?>" data-model-base="<?= $faceModelBase ?>">
     <div class="flex flex-wrap items-end justify-between gap-4 border-b border-green-900/60 px-5 py-4">
         <div><h2 class="text-xl font-semibold">Teacher attendance register</h2><p class="mt-1 text-sm text-green-50/60">Mark daily attendance for teachers. Existing entries for this date are preloaded.</p></div>
@@ -107,6 +108,7 @@ $faceModelBase = View::escape(Url::to('/assets/face-attendance/models/'));
 <?php endif; ?>
 
 <?php if (isset($staffRegister) && is_array($staffRegister)): ?>
+<?php $activeRegister = 'staff'; require BASE_PATH . '/resources/views/attendance/register-tabs.php'; ?>
 <section class="mt-6 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80" data-face-attendance-root data-roster="<?= $faceRosterAttribute($staffRegister['staff']) ?>" data-model-base="<?= $faceModelBase ?>">
     <div class="flex flex-wrap items-end justify-between gap-4 border-b border-green-900/60 px-5 py-4">
         <div><h2 class="text-xl font-semibold">Staff attendance register</h2><p class="mt-1 text-sm text-green-50/60">All staff registered in this campus appear here. Existing attendance for this date is preloaded.</p></div>

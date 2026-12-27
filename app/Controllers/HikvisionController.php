@@ -5,9 +5,13 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\BranchContext;
+use App\Core\Csrf;
 use App\Core\Guard;
 use App\Core\Request;
+use App\Core\Toast;
+use App\Core\Url;
 use App\Core\View;
+use App\Services\HikvisionAttendanceSync;
 use App\Services\HikvisionDevice;
 
 /**
@@ -34,5 +38,34 @@ final class HikvisionController
                 : [],
             'branchId' => $branchId,
         ]);
+    }
+
+    /** Run one attendance sync now, from the settings page button. */
+    public function sync(Request $request): void
+    {
+        Guard::requirePermission('attendance.manage');
+        if (!Csrf::verify($request)) {
+            Toast::flash('Your session expired. Please try again.', 'error');
+            header('Location: ' . Url::to('/settings/hikvision'), true, 419);
+            exit;
+        }
+
+        try {
+            $result = HikvisionAttendanceSync::run();
+            Toast::flash(sprintf(
+                'Sync complete: %d events, %d matched, %d added, %d updated, %d unmatched, %d skipped with no employee number.',
+                $result['events'],
+                $result['matched'],
+                $result['inserted'],
+                $result['updated'],
+                $result['unmatched'],
+                $result['unknown_person'],
+            ));
+        } catch (\Throwable $error) {
+            Toast::flash('Sync failed: ' . $error->getMessage(), 'error');
+        }
+
+        header('Location: ' . Url::to('/settings/hikvision'));
+        exit;
     }
 }

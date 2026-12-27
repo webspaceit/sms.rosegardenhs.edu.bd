@@ -1,4 +1,5 @@
 <?php
+use App\Core\Csrf;
 use App\Core\Url;
 use App\Core\View;
 ?>
@@ -7,8 +8,14 @@ use App\Core\View;
     <h1 class="text-3xl font-semibold">Attendance terminal</h1>
     <p class="mt-1 text-sm text-white">ISAPI link to the Hikvision DS-K1T642 series terminal · Main Campus</p>
   </div>
-  <div class="flex flex-wrap gap-2">
-    <a class="rounded-lg border border-green-800 px-3 py-1.5 text-sm" href="<?= Url::to('/attendance/register') ?>">Attendance register</a>
+  <div class="flex flex-wrap items-center gap-2">
+    <?php if ($status['configured']): ?>
+    <form method="post" action="<?= Url::to('/settings/hikvision/sync') ?>">
+      <?= Csrf::field() ?>
+      <button class="rounded-lg bg-teal-400/90 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-teal-300">Sync now</button>
+    </form>
+    <?php endif; ?>
+    <a class="rounded-lg border border-green-800 px-3 py-1.5 text-sm" href="<?= Url::to('/attendance-register') ?>">Attendance register</a>
     <a class="rounded-lg border border-green-800 px-3 py-1.5 text-sm" href="<?= Url::to('/teacher-attendances') ?>">Teacher register</a>
     <a class="rounded-lg border border-green-800 px-3 py-1.5 text-sm" href="<?= Url::to('/staff-attendances') ?>">Staff register</a>
   </div>

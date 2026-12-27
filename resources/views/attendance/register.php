@@ -26,6 +26,8 @@ $letter = [
     </div>
 </div>
 
+<?php $activeRegister = 'students'; require BASE_PATH . '/resources/views/attendance/register-tabs.php'; ?>
+
 <form method="get" action="<?= Url::to('/attendance-register') ?>" class="mt-7 grid gap-3 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4 sm:grid-cols-2 xl:grid-cols-4">
     <label class="text-sm">
         <span class="mb-1.5 block text-slate-300">Class</span>
