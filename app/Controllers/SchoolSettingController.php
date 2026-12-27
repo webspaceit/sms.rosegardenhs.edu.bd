@@ -214,7 +214,7 @@ final class SchoolSettingController
     public function index(Request $request): void
     {
         $groups = self::groups();
-        unset($groups['identity'], $groups['contact'], $groups['display'], $groups['id_cards'], $groups['print_signatures']);
+        unset($groups['identity'], $groups['contact'], $groups['display'], $groups['id_cards'], $groups['print_signatures'], $groups['dashboard_text']);
         $this->renderSettings($groups, 'School Settings', 'Academic defaults and admission form settings.', '/settings/school', true);
     }
 
@@ -281,7 +281,10 @@ final class SchoolSettingController
 
     public function update(Request $request): void
     {
-        $this->save($request, ['sidebar', 'academic', 'modules'], '/settings/school');
+        $groups = ['sidebar', 'academic', 'modules'];
+        // Accept the dashboard fields from an older School Settings form still open in a tab.
+        if ($request->input('dashboard_greeting') !== null) $groups[] = 'dashboard_text';
+        $this->save($request, $groups, '/settings/school');
     }
 
     public function updateIdentity(Request $request): void
