@@ -87,6 +87,21 @@ HIKVISION_ISAPI_VERIFY_TLS=true
 
 Create a dedicated read-only device account if the terminal firmware allows it. On the terminal, enable Time and Attendance and choose an attendance mode that writes attendance status to access events. Run `php scripts/migrate.php` once to create the sync cursor table, then run `php scripts/sync-hikvision-attendance.php` once to confirm connectivity and mappings. Schedule that CLI command every one or two minutes in the VPS cron panel; it remembers its last poll and rechecks a two-minute overlap to avoid missing events at the boundary. The first run backfills three days. Set `HIKVISION_BRANCH_ID` to the active campus served by this terminal.
 
+**Linking terminal numbers to people.** The terminal stores short numeric user numbers (`1`, `42`), while school records use formatted IDs (`STU-2026-078`, `TCH-111`, `STF-001`), so a swipe does not match by itself. The terminal's own `admin` account is what ISAPI Digest auth uses — create a dedicated read-only user on the device if the firmware allows it. Two ways to close the gap:
+
+- Enrol the person on the terminal using their **exact school ID** as the employee number, when the terminal accepts alphanumeric IDs.
+- Otherwise map the number in the database:
+
+```bash
+php scripts/hikvision-link.php list
+php scripts/hikvision-link.php add 1 teacher TCH-111
+php scripts/hikvision-link.php remove 1
+```
+
+The sync first tries an exact ID match, then falls back to a link row for that campus.
+
+**Reading the sync output.** `php scripts/sync-hikvision-attendance.php` prints counts: `events`, `matched`, `inserted`, `updated`, `unmatched`, `ambiguous`, and `unknown person`. `unknown person` counts events the terminal reported with **no** employee number at all — those are people who are not enrolled on the device, so their swipes can never be matched. On firmware V3.7.20 the terminal reports `attendanceStatus: checkIn` for a recognised user, and reports nothing for an unknown card or face.
+
 **Attendance Terminal screen.** *Settings → Attendance Terminal* shows whether the terminal is reachable, when the app last polled it, how many people it has marked, and the device model and firmware it reports. It also lists the people the school knows about but the terminal has never reported — those are the ones whose swipes are being dropped, and the screen prints the exact employee ID to enrol on the device.
 
 **Testing without the device.** `php scripts/fake-hikvision-terminal.php 127.0.0.1:8765` starts a stand-in terminal that speaks the same ISAPI surface (Digest auth, `AcsEvent`, `deviceInfo`). Point `HIKVISION_ISAPI_BASE_URL` at it to exercise the sync end to end. `POST /ISAPI/Demo/swipe` with `{"employeeNo":"..."}` simulates a new swipe, which is how you test the polling loop without hardware.
