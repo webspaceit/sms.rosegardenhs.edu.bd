@@ -45,6 +45,11 @@ final class HikvisionAttendanceSync
             ? (new DateTimeImmutable($lastPolled, $timezone))->modify('-2 minutes')
             : $now->modify('-3 days');
         $result = ['events' => 0, 'matched' => 0, 'unmatched' => 0, 'ambiguous' => 0, 'inserted' => 0, 'updated' => 0];
+        $recordNumber = $pdo->prepare(
+            'INSERT INTO hikvision_reported_numbers (device_key,branch_id,employee_no,person_type,matched_person_id,reported_at) '
+            . 'VALUES (:device,:branch,:employee,:type,:person,:now) '
+            . 'ON DUPLICATE KEY UPDATE reported_at=VALUES(reported_at),person_type=VALUES(person_type),matched_person_id=VALUES(matched_person_id)'
+        );
         $queries = [
             'student' => $pdo->prepare('SELECT id FROM students WHERE student_id=:employee AND branch_id=:branch LIMIT 2'),
             'teacher' => $pdo->prepare('SELECT id FROM teachers WHERE employee_id=:employee AND branch_id=:branch LIMIT 2'),
@@ -118,10 +123,26 @@ final class HikvisionAttendanceSync
                 }
                 if (count($matches) !== 1) {
                     $result[count($matches) > 1 ? 'ambiguous' : 'unmatched']++;
+                    $recordNumber->execute([
+                        'device' => $deviceKey,
+                        'branch' => $branchId,
+                        'employee' => $employeeNo,
+                        'type' => null,
+                        'person' => null,
+                        'now' => $now->format('Y-m-d H:i:s'),
+                    ]);
                     continue;
                 }
 
                 [$type, $personId] = $matches[0];
+                $recordNumber->execute([
+                    'device' => $deviceKey,
+                    'branch' => $branchId,
+                    'employee' => $employeeNo,
+                    'type' => $type,
+                    'person' => $personId,
+                    'now' => $now->format('Y-m-d H:i:s'),
+                ]);
                 $save = $saves[$type];
                 $save->execute(['person' => $personId, 'date' => $date, 'branch' => $branchId]);
                 $result['matched']++;
@@ -180,7 +201,6 @@ final class HikvisionAttendanceSync
         $raw = curl_exec($curl);
         $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
         $error = curl_error($curl);
-        curl_close($curl);
         if (!is_string($raw)) {
             throw new RuntimeException('Hikvision connection failed: ' . ($error !== '' ? $error : 'unknown cURL error'));
         }

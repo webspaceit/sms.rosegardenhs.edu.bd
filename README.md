@@ -87,6 +87,10 @@ HIKVISION_ISAPI_VERIFY_TLS=true
 
 Create a dedicated read-only device account if the terminal firmware allows it. On the terminal, enable Time and Attendance and choose an attendance mode that writes attendance status to access events. Run `php scripts/migrate.php` once to create the sync cursor table, then run `php scripts/sync-hikvision-attendance.php` once to confirm connectivity and mappings. Schedule that CLI command every one or two minutes in the VPS cron panel; it remembers its last poll and rechecks a two-minute overlap to avoid missing events at the boundary. The first run backfills three days. Set `HIKVISION_BRANCH_ID` to the active campus served by this terminal.
 
+**Attendance Terminal screen.** *Settings → Attendance Terminal* shows whether the terminal is reachable, when the app last polled it, how many people it has marked, and the device model and firmware it reports. It also lists the people the school knows about but the terminal has never reported — those are the ones whose swipes are being dropped, and the screen prints the exact employee ID to enrol on the device.
+
+**Testing without the device.** `php scripts/fake-hikvision-terminal.php 127.0.0.1:8765` starts a stand-in terminal that speaks the same ISAPI surface (Digest auth, `AcsEvent`, `deviceInfo`). Point `HIKVISION_ISAPI_BASE_URL` at it to exercise the sync end to end. `POST /ISAPI/Demo/swipe` with `{"employeeNo":"..."}` simulates a new swipe, which is how you test the polling loop without hardware.
+
 **Branch limitation:** the Branches screen is currently a campus directory only. Student, attendance, finance, and staff records are not partitioned by branch, so do not use it as multi-campus access isolation.
 
 ### The portals

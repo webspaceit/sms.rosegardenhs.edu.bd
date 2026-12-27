@@ -31,5 +31,5 @@
         <button type="button" data-face-attendance-stop class="rounded-lg border border-white/10 px-3 py-2 font-medium text-white/80 hover:bg-white/5">Stop camera</button>
     </div>
 </dialog>
-<script src="<?= View::escape(Url::to('/assets/face-attendance/human.js?v=3.3.6')) ?>" defer></script>
-<script src="<?= View::escape(Url::to('/assets/face-attendance.js?v=20261213')) ?>" defer></script>
+<script src="<?= \App\Core\View::escape(\App\Core\Url::to('/assets/face-attendance/human.js?v=3.3.6')) ?>" defer></script>
+<script src="<?= \App\Core\View::escape(\App\Core\Url::to('/assets/face-attendance.js?v=20261213')) ?>" defer></script>

@@ -16,6 +16,7 @@ use App\Controllers\BatchAttendanceController;
 use App\Controllers\BulkMarkController;
 use App\Controllers\ClassTeacherController;
 use App\Controllers\DashboardController;
+use App\Controllers\HikvisionController;
 use App\Controllers\IdCardController;
 use App\Controllers\OnlineExamController;
 use App\Controllers\PermissionController;
@@ -337,6 +338,7 @@ final class Application
         $router->get('/online-exams/results', [$onlineExams, 'results']);
 
         // Settings
+        $router->get('/settings/hikvision', [(new HikvisionController()), 'index']);
         $router->get('/settings/identity', [$schoolSettings, 'identity']);
         $router->post('/settings/identity', [$schoolSettings, 'updateIdentity']);
         $router->get('/settings/display', [$schoolSettings, 'display']);

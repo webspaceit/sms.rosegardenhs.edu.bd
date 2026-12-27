@@ -733,6 +733,20 @@ CREATE TABLE IF NOT EXISTS hikvision_sync_state (
     KEY hikvision_sync_branch_index (branch_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS hikvision_reported_numbers (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    device_key CHAR(64) NOT NULL,
+    branch_id BIGINT UNSIGNED NOT NULL,
+    employee_no VARCHAR(64) NOT NULL,
+    person_type VARCHAR(20) NULL,
+    matched_person_id BIGINT UNSIGNED NULL,
+    reported_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY hikvision_reported_number_unique (device_key, branch_id, employee_no),
+    KEY hikvision_reported_branch_index (branch_id),
+    KEY hikvision_reported_seen_index (branch_id, reported_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS attendances (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     student_id BIGINT UNSIGNED NOT NULL,
