@@ -18,6 +18,22 @@ final class Guard
         return Auth::check() && in_array(Auth::user()['role'] ?? '', self::STAFF_ROLES, true);
     }
 
+    /** Keep protected-page links as the post-login destination. */
+    public static function requireSignIn(): void
+    {
+        if (Auth::check()) return;
+        $request = new Request();
+        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+        $query = parse_url($uri, PHP_URL_QUERY);
+        $returnTo = $request->path() . (is_string($query) && $query !== '' ? '?' . $query : '');
+        $returnTo = Auth::safeReturnTo($returnTo);
+        if ($returnTo !== null) $_SESSION['_intended_url'] = $returnTo;
+        $login = '/login' . ($returnTo !== null ? '?return_to=' . rawurlencode($returnTo) : '');
+        Toast::flash('Your session ended. Sign in to return to the page you were viewing.', 'error');
+        header('Location: ' . Url::to($login));
+        exit;
+    }
+
     /**
      * Stop the request unless a signed in administrator is behind it.
      */
@@ -31,9 +47,7 @@ final class Guard
             header('Location: ' . Url::to('/dashboard'));
             exit;
         }
-        Toast::flash('Please sign in to continue.', 'error');
-        header('Location: ' . Url::to('/login'));
-        exit;
+        self::requireSignIn();
     }
 
     /**
@@ -81,9 +95,7 @@ final class Guard
             header('Location: ' . Url::to('/dashboard'));
             exit;
         }
-        Toast::flash('Please sign in to continue.', 'error');
-        header('Location: ' . Url::to('/login'));
-        exit;
+        self::requireSignIn();
     }
 
     /** Whether at least one permission has been defined. */

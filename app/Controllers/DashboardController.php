@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\BranchContext;
 use App\Core\Database;
+use App\Core\Guard;
 use App\Core\Request;
 use App\Core\Toast;
 use App\Core\Url;
@@ -16,7 +17,7 @@ final class DashboardController
 {
     public function index(Request $request): void
     {
-        if (!Auth::check()) { Toast::flash('Please sign in to continue.', 'error'); header('Location: ' . Url::to('/login')); exit; }
+        Guard::requireSignIn();
 
         // A teacher, a student or a parent belongs in their own portal.
         $role = Auth::user()['role'] ?? '';

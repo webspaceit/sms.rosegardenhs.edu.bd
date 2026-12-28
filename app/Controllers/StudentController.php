@@ -1137,7 +1137,6 @@ final class StudentController
             Toast::flash('You do not have permission to manage student records.', 'error');
             header('Location: ' . Url::to('/dashboard')); exit;
         }
-        Toast::flash('Please sign in to continue.', 'error');
-        header('Location: ' . Url::to('/login')); exit;
+        Guard::requireSignIn();
     }
 }

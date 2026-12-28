@@ -8,6 +8,7 @@ use App\Core\BranchContext;
 use App\Core\Cache;
 use App\Core\Csrf;
 use App\Core\Database;
+use App\Core\Guard;
 use App\Core\Request;
 use App\Core\Toast;
 use App\Core\Url;
@@ -25,12 +26,8 @@ final class PortalController
 {
     public function index(Request $request): void
     {
+        Guard::requireSignIn();
         $user = Auth::user();
-        if ($user === null) {
-            Toast::flash('Please sign in to continue.', 'error');
-            header('Location: ' . Url::to('/login'));
-            exit;
-        }
 
         $route = match ($user['role'] ?? '') {
             'teacher' => '/portal/teacher',
@@ -423,6 +420,7 @@ final class PortalController
     /** @return array<string, mixed> */
     private function requireStudent(): array
     {
+        Guard::requireSignIn();
         $student = Person::student();
         if ($student !== null) {
             return $student;
@@ -436,6 +434,7 @@ final class PortalController
     /** @return array<string, mixed> */
     private function requireTeacher(): array
     {
+        Guard::requireSignIn();
         $teacher = Person::teacher();
         if ($teacher !== null) {
             return $teacher;
@@ -449,6 +448,7 @@ final class PortalController
     /** @return array<string, mixed> */
     private function requireGuardian(): array
     {
+        Guard::requireSignIn();
         $guardian = Person::guardian();
         if ($guardian !== null) {
             return $guardian;

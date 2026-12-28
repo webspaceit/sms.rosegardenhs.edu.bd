@@ -3812,3 +3812,179 @@ AttributeError: 'NoneType' object has no attribute 'close'
 00:59:02 connection from 10.8.0.1:48852
 01:00:03 connection from 10.8.0.1:35166
 01:00:04 connection from 10.8.0.1:40394
+01:01:02 connection from 10.8.0.1:59138
+01:01:03 connection from 10.8.0.1:59154
+01:02:02 connection from 10.8.0.1:60014
+01:02:03 connection from 10.8.0.1:60016
+01:03:02 connection from 10.8.0.1:40994
+01:03:03 connection from 10.8.0.1:40998
+01:04:02 connection from 10.8.0.1:52440
+01:04:04 connection from 10.8.0.1:52448
+01:05:02 connection from 10.8.0.1:53426
+01:05:04 connection from 10.8.0.1:53440
+01:05:06 connection from 10.8.0.1:54268
+01:06:02 connection from 10.8.0.1:53624
+01:06:03 connection from 10.8.0.1:53632
+01:07:02 connection from 10.8.0.1:54946
+01:07:03 connection from 10.8.0.1:54950
+01:08:03 connection from 10.8.0.1:36058
+01:08:04 connection from 10.8.0.1:40136
+01:09:02 connection from 10.8.0.1:35150
+01:09:03 connection from 10.8.0.1:35160
+01:10:02 connection from 10.8.0.1:36016
+01:10:03 connection from 10.8.0.1:36022
+01:11:02 connection from 10.8.0.1:41530
+01:11:03 connection from 10.8.0.1:41534
+01:12:02 connection from 10.8.0.1:38842
+01:12:05 10.8.0.1 -> 192.168.10.101:80 failed: timed out
+Exception in thread Thread-2481 (handle):
+Traceback (most recent call last):
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 86, in handle
+    close_both(client, upstream)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 57, in close_both
+    s.close()
+    ^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'close'
+01:13:02 connection from 10.8.0.1:42598
+01:13:05 10.8.0.1 -> 192.168.10.101:80 failed: timed out
+Exception in thread Thread-2482 (handle):
+Traceback (most recent call last):
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 86, in handle
+    close_both(client, upstream)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 57, in close_both
+    s.close()
+    ^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'close'
+01:14:02 connection from 10.8.0.1:47032
+01:14:05 10.8.0.1 -> 192.168.10.101:80 failed: timed out
+Exception in thread Thread-2483 (handle):
+Traceback (most recent call last):
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 86, in handle
+    close_both(client, upstream)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 57, in close_both
+    s.close()
+    ^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'close'
+01:15:01 connection from 10.8.0.1:59816
+01:15:04 10.8.0.1 -> 192.168.10.101:80 failed: timed out
+Exception in thread Thread-2484 (handle):
+Traceback (most recent call last):
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 86, in handle
+    close_both(client, upstream)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 57, in close_both
+    s.close()
+    ^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'close'
+01:16:01 connection from 10.8.0.1:50510
+01:16:04 10.8.0.1 -> 192.168.10.101:80 failed: timed out
+Exception in thread Thread-2485 (handle):
+Traceback (most recent call last):
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 86, in handle
+    close_both(client, upstream)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 57, in close_both
+    s.close()
+    ^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'close'
+01:17:01 connection from 10.8.0.1:45012
+01:17:04 10.8.0.1 -> 192.168.10.101:80 failed: timed out
+Exception in thread Thread-2486 (handle):
+Traceback (most recent call last):
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 86, in handle
+    close_both(client, upstream)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 57, in close_both
+    s.close()
+    ^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'close'
+01:18:01 connection from 10.8.0.1:45472
+01:18:04 10.8.0.1 -> 192.168.10.101:80 failed: timed out
+Exception in thread Thread-2487 (handle):
+Traceback (most recent call last):
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 86, in handle
+    close_both(client, upstream)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 57, in close_both
+    s.close()
+    ^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'close'
+01:19:01 connection from 10.8.0.1:56388
+01:19:04 10.8.0.1 -> 192.168.10.101:80 failed: timed out
+Exception in thread Thread-2488 (handle):
+Traceback (most recent call last):
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 86, in handle
+    close_both(client, upstream)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 57, in close_both
+    s.close()
+    ^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'close'
+01:20:01 connection from 10.8.0.1:45320
+01:20:04 10.8.0.1 -> 192.168.10.101:80 failed: timed out
+Exception in thread Thread-2489 (handle):
+Traceback (most recent call last):
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1219, in _bootstrap_inner
+    self._context.run(self.run)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\sizub\AppData\Local\Python\pythoncore-3.15-64\Lib\threading.py", line 1161, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 86, in handle
+    close_both(client, upstream)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "E:\wamp64\www\wsit-school-management-system\scripts\relay-hikvision.py", line 57, in close_both
+    s.close()
+    ^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'close'

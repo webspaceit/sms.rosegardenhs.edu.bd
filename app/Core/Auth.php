@@ -20,7 +20,23 @@ final class Auth
         $_SESSION['user'] = $user;
         return true;
     }
-    public static function logout(): void { unset($_SESSION['user']); session_regenerate_id(true); }
+    public static function logout(): void { unset($_SESSION['user'], $_SESSION['_intended_url']); session_regenerate_id(true); }
+
+    /** Return a safe same-app path that may be used after signing in. */
+    public static function safeReturnTo(mixed $candidate): ?string
+    {
+        if (!is_string($candidate)) return null;
+        $candidate = trim($candidate);
+        if ($candidate === '' || strlen($candidate) > 2048 || $candidate[0] !== '/' || str_starts_with($candidate, '//') || str_contains($candidate, '\\') || preg_match('/[\x00-\x1F\x7F]/', $candidate)) return null;
+        $parts = parse_url($candidate);
+        if (!is_array($parts) || isset($parts['scheme']) || isset($parts['host']) || isset($parts['user']) || isset($parts['pass'])) return null;
+        $path = (string) ($parts['path'] ?? '/');
+        if ($path === '/login' || str_starts_with($path, '/login/') || $path === '/logout') return null;
+        foreach (explode('/', rawurldecode($path)) as $segment) {
+            if ($segment === '.' || $segment === '..') return null;
+        }
+        return $candidate;
+    }
 
     /**
      * Where a person lands after signing in.
