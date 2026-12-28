@@ -24,8 +24,9 @@ final class TeacherAttendance
                 ['name' => 'date', 'label' => 'Date'],
                 ['name' => 'employee_id', 'label' => 'Employee ID'],
                 ['name' => 'teacher_name', 'label' => 'Teacher'],
+                ['name' => 'check_in', 'label' => 'Check in'],
+                ['name' => 'check_out', 'label' => 'Check out'],
                 ['name' => 'status', 'label' => 'Status', 'format' => 'badge'],
-                ['name' => 'remarks', 'label' => 'Remarks', 'format' => 'muted'],
             ],
             'fields' => [
                 ['name' => 'teacher_id', 'label' => 'Teacher', 'type' => 'select', 'required' => true, 'options' => [Catalogue::class, 'teachers']],

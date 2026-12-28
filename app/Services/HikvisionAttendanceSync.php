@@ -13,8 +13,13 @@ use RuntimeException;
 /** Pulls attendance-marked access events from a Hikvision MinMoe terminal. */
 final class HikvisionAttendanceSync
 {
-    /** @return array{events:int,matched:int,unmatched:int,ambiguous:int,inserted:int,updated:int,unknown_person:int} */
-    public static function run(): array
+    /**
+     * @param string|null $since  Optional catch-up start (Y-m-d H:i:s, app timezone).
+     *                            When given, events are read from that moment instead
+     *                            of the last poll, e.g. to backfill a day the cron missed.
+     * @return array{events:int,matched:int,unmatched:int,ambiguous:int,inserted:int,updated:int,unknown_person:int}
+     */
+    public static function run(?string $since = null): array
     {
         $baseUrl = rtrim(trim((string) Env::get('HIKVISION_ISAPI_BASE_URL', '')), '/');
         $username = trim((string) Env::get('HIKVISION_ISAPI_USERNAME', ''));
@@ -38,12 +43,14 @@ final class HikvisionAttendanceSync
 
         $pdo = Database::connection();
         $deviceKey = hash('sha256', strtolower($baseUrl));
-        $state = $pdo->prepare('SELECT last_polled_at FROM hikvision_sync_state WHERE device_key=:device AND branch_id=:branch LIMIT 1');
-        $state->execute(['device' => $deviceKey, 'branch' => $branchId]);
-        $lastPolled = $state->fetchColumn();
-        $start = is_string($lastPolled) && $lastPolled !== ''
-            ? (new DateTimeImmutable($lastPolled, $timezone))->modify('-2 minutes')
-            : $now->modify('-3 days');
+        $lastPolled = HikvisionDevice::lastPolledAt($deviceKey, $branchId);
+        if (is_string($since) && trim($since) !== '') {
+            $start = new DateTimeImmutable($since, $timezone);
+        } else {
+            $start = is_string($lastPolled) && $lastPolled !== ''
+                ? (new DateTimeImmutable($lastPolled, $timezone))->modify('-2 minutes')
+                : $now->modify('-3 days');
+        }
 
         // The terminal keeps its own clock and can be wrong by minutes or hours.
         // It filters the event query against that clock, so ask in device time.
@@ -86,26 +93,25 @@ final class HikvisionAttendanceSync
         ];
         // One row per person, day and direction. A terminal can report the same
         // check-in several times while a face is held in front of the camera;
-        // the first check-in and the last check-out are the ones that count.
+        // the first check-in and the first check-out that follows it are the
+        // ones that count. A later check-in (someone coming back after leaving)
+        // must not move the earlier check-in, and must not replace the
+        // check-out either.
         $eventKey = static fn (string $type, int $personId, string $date, string $direction): string => hash('sha256', $deviceKey . '|' . $type . '|' . $personId . '|' . $date . '|' . $direction);
         $findEvent = $pdo->prepare('SELECT id FROM hikvision_attendance_events WHERE event_key=:key LIMIT 1');
         $insertEvent = $pdo->prepare(
             'INSERT IGNORE INTO hikvision_attendance_events (event_key,device_key,branch_id,person_type,person_id,date,direction,event_time,raw_status,created_at) '
             . 'VALUES (:key,:device,:branch,:type,:person,:date,:direction,:time,:raw,:now)'
         );
-        $updateTime = [
-            'teacher' => [
-                'check_in' => $pdo->prepare("UPDATE teacher_attendances SET check_in=:time WHERE teacher_id=:person AND date=:date AND branch_id=:branch AND (check_in IS NULL OR check_in > :time_limit)"),
-                'check_out' => $pdo->prepare("UPDATE teacher_attendances SET check_out=:time WHERE teacher_id=:person AND date=:date AND branch_id=:branch AND (check_out IS NULL OR check_out < :time_limit)"),
-            ],
-            'student' => [
-                'check_in' => $pdo->prepare("UPDATE attendances SET check_in=:time WHERE student_id=:person AND date=:date AND branch_id=:branch AND (check_in IS NULL OR check_in > :time_limit)"),
-                'check_out' => $pdo->prepare("UPDATE attendances SET check_out=:time WHERE student_id=:person AND date=:date AND branch_id=:branch AND (check_out IS NULL OR check_out < :time_limit)"),
-            ],
-            'staff' => [
-                'check_in' => $pdo->prepare("UPDATE staff_attendances SET check_in=:time WHERE staff_id=:person AND date=:date AND branch_id=:branch AND (check_in IS NULL OR check_in > :time_limit)"),
-                'check_out' => $pdo->prepare("UPDATE staff_attendances SET check_out=:time WHERE staff_id=:person AND date=:date AND branch_id=:branch AND (check_out IS NULL OR check_out < :time_limit)"),
-            ],
+        $readRegister = [
+            'teacher' => $pdo->prepare('SELECT check_in,check_out FROM teacher_attendances WHERE teacher_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
+            'student' => $pdo->prepare('SELECT check_in,check_out FROM attendances WHERE student_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
+            'staff' => $pdo->prepare('SELECT check_in,check_out FROM staff_attendances WHERE staff_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
+        ];
+        $setRegisterTime = [
+            'teacher' => $pdo->prepare('UPDATE teacher_attendances SET check_in=:check_in,check_out=:check_out WHERE teacher_id=:person AND date=:date AND branch_id=:branch'),
+            'student' => $pdo->prepare('UPDATE attendances SET check_in=:check_in,check_out=:check_out WHERE student_id=:person AND date=:date AND branch_id=:branch'),
+            'staff' => $pdo->prepare('UPDATE staff_attendances SET check_in=:check_in,check_out=:check_out WHERE staff_id=:person AND date=:date AND branch_id=:branch'),
         ];
 
         $position = 0;
@@ -234,13 +240,17 @@ final class HikvisionAttendanceSync
                 if ($insertEvent->rowCount() !== 1) {
                     continue;
                 }
-                $update = $updateTime[$type][$direction] ?? null;
-                if ($update === null) {
+                $read = $readRegister[$type];
+                $read->execute(['person' => $personId, 'date' => $date, 'branch' => $branchId]);
+                $row = $read->fetch() ?: ['check_in' => null, 'check_out' => null];
+                $time = $eventDate->format('H:i:s');
+                $next = self::mergeRegisterTimes($direction, $time, $row['check_in'] ?? null, $row['check_out'] ?? null);
+                if ($next === null) {
                     continue;
                 }
-                $update->execute([
-                    'time' => $eventDate->format('H:i:s'),
-                    'time_limit' => $eventDate->format('H:i:s'),
+                $setRegisterTime[$type]->execute([
+                    'check_in' => $next['check_in'],
+                    'check_out' => $next['check_out'],
                     'person' => $personId,
                     'date' => $date,
                     'branch' => $branchId,
@@ -256,9 +266,44 @@ final class HikvisionAttendanceSync
             'INSERT INTO hikvision_sync_state (device_key,branch_id,last_polled_at) VALUES (:device,:branch,:polled) '
             . 'ON DUPLICATE KEY UPDATE last_polled_at=VALUES(last_polled_at),updated_at=CURRENT_TIMESTAMP'
         );
-        $saveState->execute(['device' => $deviceKey, 'branch' => $branchId, 'polled' => $now->format('Y-m-d H:i:s')]);
+        // A catch-up pass must not move the poll watermark backwards: the next
+        // cron tick should still continue from where normal polling left off.
+        $polledAt = $now->format('Y-m-d H:i:s');
+        if (is_string($since) && trim($since) !== '' && is_string($lastPolled) && $lastPolled > $polledAt) {
+            $polledAt = $lastPolled;
+        }
+        $saveState->execute(['device' => $deviceKey, 'branch' => $branchId, 'polled' => $polledAt]);
 
         return $result;
+    }
+
+    /**
+     * Fold one terminal event into the day's check-in / check-out pair.
+     *
+     * The first check-in is kept. The first check-out that comes after that
+     * check-in is kept too; a later check-in (someone returning after they
+     * already left) is ignored so the two times can never cross. A check-out
+     * without any check-in yet is only kept when nothing else is stored, so a
+     * missing morning scan does not block the real check-out.
+     *
+     * @return array{check_in: string|null, check_out: string|null}|null
+     *         Null when the event changes nothing.
+     */
+    private static function mergeRegisterTimes(string $direction, string $time, ?string $checkIn, ?string $checkOut): ?array
+    {
+        if ($direction === 'check_in') {
+            if ($checkIn !== null && $checkIn !== '') {
+                return null;
+            }
+            return ['check_in' => $time, 'check_out' => $checkOut];
+        }
+        if ($checkOut !== null && $checkOut !== '') {
+            return null;
+        }
+        if ($checkIn !== null && $checkIn !== '' && $time < $checkIn) {
+            return null;
+        }
+        return ['check_in' => $checkIn, 'check_out' => $time];
     }
 
     /** @param array<string, mixed> $event */

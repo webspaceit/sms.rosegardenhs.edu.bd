@@ -128,6 +128,22 @@ final class HikvisionDevice
     }
 
     /**
+     * When the sync last polled the terminal for this device and campus.
+     *
+     * Returns null when the terminal has never been polled, so the sync
+     * falls back to its initial look-back window.
+     */
+    public static function lastPolledAt(string $deviceKey, int $branchId): ?string
+    {
+        $statement = Database::connection()->prepare(
+            'SELECT last_polled_at FROM hikvision_sync_state WHERE device_key=:device AND branch_id=:branch LIMIT 1'
+        );
+        $statement->execute(['device' => $deviceKey, 'branch' => $branchId]);
+        $value = $statement->fetchColumn();
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
      * Read the terminal clock and compare it with this server's clock.
      *
      * A terminal with a wrong clock stamps its events with the wrong time, so

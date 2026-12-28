@@ -4,18 +4,54 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\BranchContext;
+use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\Database;
 use App\Core\Guard;
 use App\Core\Request;
 use App\Core\Toast;
 use App\Core\Url;
+use App\Core\View;
 use DateTimeImmutable;
 use Throwable;
 
 final class TeacherAttendanceRegisterController
 {
     private const STATUSES = ['present', 'absent', 'late', 'half_day', 'leave'];
+
+    public function history(Request $request): void
+    {
+        Guard::requirePermission('attendance.manage');
+        $search = mb_substr(trim((string) $request->input('q', '')), 0, 100);
+        $page = max(1, (int) $request->input('page', 1));
+        $limit = 50;
+        $offset = ($page - 1) * $limit;
+        $where = ' WHERE t.branch_id = :branch AND ta.branch_id = :attendance_branch';
+        $params = ['branch' => BranchContext::id(), 'attendance_branch' => BranchContext::id()];
+        if ($search !== '') {
+            $where .= ' AND (t.name LIKE :name OR t.employee_id LIKE :employee OR ta.remarks LIKE :remarks)';
+            foreach (['name', 'employee', 'remarks'] as $key) $params[$key] = '%' . $search . '%';
+        }
+        $from = ' FROM teacher_attendances ta JOIN teachers t ON t.id = ta.teacher_id' . $where;
+        $db = Database::read();
+        $count = $db->prepare('SELECT COUNT(*)' . $from);
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+        $pages = max(1, (int) ceil($total / $limit));
+        $page = min($page, $pages);
+        $offset = ($page - 1) * $limit;
+        $query = $db->prepare('SELECT ta.date, ta.status, ta.check_in, ta.check_out, ta.remarks, t.name, t.employee_id' . $from . ' ORDER BY ta.date DESC, t.name, ta.id DESC LIMIT ' . $limit . ' OFFSET ' . $offset);
+        $query->execute($params);
+        View::render('attendance/teacher-history', [
+            'title' => 'Teacher attendance logs',
+            'user' => Auth::user(),
+            'records' => $query->fetchAll(),
+            'search' => $search,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
+        ]);
+    }
 
     public function save(Request $request): void
     {
@@ -85,10 +121,10 @@ final class TeacherAttendanceRegisterController
             $validIds = array_map('intval', $teachers->fetchAll(\PDO::FETCH_COLUMN));
             if ($validIds === []) throw new \RuntimeException('No selected teachers were found in the current campus.');
 
-            $save = $database->prepare('INSERT INTO teacher_attendances (teacher_id,date,status,remarks,branch_id,check_in,check_out) VALUES (:teacher,:date,:status,:remarks,:branch,:check_in,:check_out) ON DUPLICATE KEY UPDATE status=VALUES(status),remarks=VALUES(remarks),check_in=VALUES(check_in),check_out=VALUES(check_out),updated_at=CURRENT_TIMESTAMP');
+            $save = $database->prepare('INSERT INTO teacher_attendances (teacher_id,date,status,remarks,branch_id,check_in,check_out) VALUES (:teacher,:date,:status,:remarks,:branch,:check_in,:check_out) ON DUPLICATE KEY UPDATE status=VALUES(status),remarks=IF(:replace_remarks=1,VALUES(remarks),remarks),check_in=IF(VALUES(check_in) IS NULL,check_in,VALUES(check_in)),check_out=IF(VALUES(check_out) IS NULL,check_out,VALUES(check_out)),updated_at=CURRENT_TIMESTAMP');
             foreach ($validIds as $teacherId) {
                 $entry = $entries[$teacherId];
-                $save->execute(['teacher' => $teacherId, 'date' => $date, 'status' => $entry['status'], 'remarks' => $entry['remarks'] !== '' ? $entry['remarks'] : null, 'branch' => $branch, 'check_in' => $entry['check_in'], 'check_out' => $entry['check_out']]);
+                $save->execute(['teacher' => $teacherId, 'date' => $date, 'status' => $entry['status'], 'remarks' => $entry['remarks'] !== '' ? $entry['remarks'] : null, 'branch' => $branch, 'check_in' => $entry['check_in'], 'check_out' => $entry['check_out'], 'replace_remarks' => array_key_exists($teacherId, $rawRemarks) ? 1 : 0]);
             }
             $database->commit();
             Toast::flash(count($validIds) . ' teacher attendance record' . (count($validIds) === 1 ? '' : 's') . ' saved.');

@@ -7,6 +7,11 @@ declare(strict_types=1);
  *
  * Configure HIKVISION_ISAPI_* in .env, then schedule this with cron every
  * minute. Device employee numbers must match student_id or employee_id.
+ *
+ * Usage:
+ *   php scripts/sync-hikvision-attendance.php                 normal poll
+ *   php scripts/sync-hikvision-attendance.php --since="2026-12-28 00:00:00"
+ *                                                             backfill from a moment
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -32,7 +37,13 @@ Env::load(BASE_PATH . '/.env');
 date_default_timezone_set((string) Env::get('APP_TIMEZONE', 'Asia/Dhaka'));
 
 try {
-    $result = HikvisionAttendanceSync::run();
+    $since = null;
+    foreach (array_slice($argv ?? [], 1) as $argument) {
+        if (str_starts_with($argument, '--since=')) {
+            $since = substr($argument, strlen('--since='));
+        }
+    }
+    $result = HikvisionAttendanceSync::run($since);
     printf(
         "Hikvision sync complete: %d events, %d matched, %d inserted, %d updated, %d unmatched, %d ambiguous, %d unknown person.\n",
         $result['events'],

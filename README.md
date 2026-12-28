@@ -100,6 +100,8 @@ php scripts/hikvision-link.php remove 1
 
 The sync first tries an exact ID match, then falls back to a link row for that campus.
 
+**Backfilling a day the cron missed.** `php scripts/sync-hikvision-attendance.php --since="2026-12-28 00:00:00"` reads terminal events from that moment instead of the last poll. It is safe to repeat: events already recorded are skipped by their unique key, and the poll watermark never moves backwards. Use it when the cron or the terminal relay was down and a check-in from earlier in the day is missing from the register.
+
 **Reading the sync output.** `php scripts/sync-hikvision-attendance.php` prints counts: `events`, `matched`, `inserted`, `updated`, `unmatched`, `ambiguous`, and `unknown person`. `unknown person` counts events the terminal reported with **no** employee number at all — those are people who are not enrolled on the device, so their swipes can never be matched. On firmware V3.7.20 the terminal reports `attendanceStatus: checkIn` for a recognised user, and reports nothing for an unknown card or face.
 
 **Attendance Terminal screen.** *Settings → Attendance Terminal* shows whether the terminal is reachable, when the app last polled it, how many people it has marked, and the device model and firmware it reports. It also lists the people the school knows about but the terminal has never reported — those are the ones whose swipes are being dropped, and the screen prints the exact employee ID to enrol on the device.
