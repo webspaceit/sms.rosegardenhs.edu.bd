@@ -243,9 +243,11 @@ final class Application
         $router->post('/batch-attendance', [$batchAttendance, 'store']);
         $this->crud($router, new Crud(TeacherAttendance::module()), '/teacher-attendances');
         $router->post('/teacher-attendances/register', [(new TeacherAttendanceRegisterController()), 'save']);
+        $router->get('/teacher-attendances/report', [(new TeacherAttendanceRegisterController()), 'report']);
         $router->get('/teacher-attendances/history', [(new TeacherAttendanceRegisterController()), 'history']);
         $this->crud($router, new Crud(StaffAttendance::module()), '/staff-attendances');
         $router->post('/staff-attendances/register', [(new StaffAttendanceRegisterController()), 'save']);
+        $router->get('/staff-attendances/report', [(new StaffAttendanceRegisterController()), 'report']);
         $router->get('/staff-attendances/history', [(new StaffAttendanceRegisterController()), 'history']);
         $this->crud($router, new Crud(\App\Models\StaffLeaveRequest::module()), '/staff-leave-requests');
         $this->crud($router, new Crud(Staff::module()), '/staff');

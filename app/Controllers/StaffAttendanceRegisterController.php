@@ -20,6 +20,38 @@ final class StaffAttendanceRegisterController
 {
     private const STATUSES = ['present', 'absent', 'late', 'half_day', 'leave'];
 
+    public function report(Request $request): void
+    {
+        Guard::requirePermission('staff-attendance.manage');
+        $date = trim((string) $request->input('date', date('Y-m-d')));
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!$parsedDate || $parsedDate->format('Y-m-d') !== $date || $date > date('Y-m-d')) $date = date('Y-m-d');
+
+        $branch = BranchContext::id();
+        $statement = Database::read()->prepare(
+            'SELECT st.employee_id,st.name,st.designation,sa.check_in,sa.check_out,COALESCE(sa.status,\'absent\') AS status '
+            . 'FROM staff st LEFT JOIN staff_attendances sa ON sa.staff_id=st.id AND sa.branch_id=st.branch_id AND sa.date=:date '
+            . 'WHERE st.branch_id=:branch ORDER BY st.name,st.id'
+        );
+        $statement->execute(['date' => $date, 'branch' => $branch]);
+        $settingsStatement = Database::read()->prepare('SELECT `key`,value FROM school_settings WHERE branch_id=:branch');
+        $settingsStatement->execute(['branch' => $branch]);
+        $schoolSettings = [];
+        foreach ($settingsStatement->fetchAll() as $setting) $schoolSettings[(string) $setting['key']] = (string) $setting['value'];
+
+        View::render('attendance/teacher-report', [
+            'layout' => 'none',
+            'title' => 'Staff attendance report',
+            'user' => Auth::user(),
+            'personLabel' => 'Staff',
+            'nameHeader' => 'Staff Name',
+            'date' => $date,
+            'records' => $statement->fetchAll(),
+            'rules' => TeacherAttendancePolicy::load($branch, 'staff'),
+            'schoolSettings' => $schoolSettings,
+        ]);
+    }
+
     public function history(Request $request): void
     {
         Guard::requirePermission('staff-attendance.manage');

@@ -50,13 +50,16 @@ final class StaffAttendance
                 $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
                 if (!$parsed || $parsed->format('Y-m-d') !== $date || $date > date('Y-m-d')) $date = date('Y-m-d');
                 $statement = Database::read()->prepare(
-                    'SELECT st.id,st.employee_id,st.name,st.photo,st.designation,sa.status,sa.remarks,sa.check_in,sa.check_out'
+                    'SELECT st.id,st.employee_id,st.name,st.designation,sa.status,sa.remarks,sa.check_in,sa.check_out'
                     . ' FROM staff st'
                     . ' LEFT JOIN staff_attendances sa ON sa.staff_id=st.id AND sa.branch_id=st.branch_id AND sa.date=:date'
                     . ' WHERE st.branch_id=:branch ORDER BY st.name,st.id'
                 );
                 $statement->execute(['date' => $date, 'branch' => BranchContext::id()]);
-                return ['staffRegister' => ['date' => $date, 'staff' => $statement->fetchAll()]];
+                return [
+                    'staffRegister' => ['date' => $date, 'staff' => $statement->fetchAll()],
+                    'staffAttendanceRules' => \App\Core\TeacherAttendancePolicy::load(BranchContext::id(), 'staff'),
+                ];
             },
         ];
     }
