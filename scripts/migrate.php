@@ -546,6 +546,18 @@ if (in_array('options', $questionColumns, true)) {
 // ---------------------------------------------------------------------------
 
 $columns = [
+    'teacher_attendances' => [
+        'check_in' => 'TIME NULL',
+        'check_out' => 'TIME NULL',
+    ],
+    'attendances' => [
+        'check_in' => 'TIME NULL',
+        'check_out' => 'TIME NULL',
+    ],
+    'staff_attendances' => [
+        'check_in' => 'TIME NULL',
+        'check_out' => 'TIME NULL',
+    ],
     'academic_reports' => [
         'total_marks' => 'INT UNSIGNED NOT NULL DEFAULT 0 AFTER class_position',
         'gpa' => 'DECIMAL(4,2) NOT NULL DEFAULT 0.00 AFTER total_marks',

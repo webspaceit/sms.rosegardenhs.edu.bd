@@ -84,6 +84,29 @@ final class HikvisionAttendanceSync
                 . "ON DUPLICATE KEY UPDATE status=IF(status='absent','present',status),remarks=IF(remarks IS NULL OR remarks='',VALUES(remarks),remarks),updated_at=CURRENT_TIMESTAMP"
             ),
         ];
+        // One row per person, day and direction. A terminal can report the same
+        // check-in several times while a face is held in front of the camera;
+        // the first check-in and the last check-out are the ones that count.
+        $eventKey = static fn (string $type, int $personId, string $date, string $direction): string => hash('sha256', $deviceKey . '|' . $type . '|' . $personId . '|' . $date . '|' . $direction);
+        $findEvent = $pdo->prepare('SELECT id FROM hikvision_attendance_events WHERE event_key=:key LIMIT 1');
+        $insertEvent = $pdo->prepare(
+            'INSERT IGNORE INTO hikvision_attendance_events (event_key,device_key,branch_id,person_type,person_id,date,direction,event_time,raw_status,created_at) '
+            . 'VALUES (:key,:device,:branch,:type,:person,:date,:direction,:time,:raw,:now)'
+        );
+        $updateTime = [
+            'teacher' => [
+                'check_in' => $pdo->prepare("UPDATE teacher_attendances SET check_in=:time WHERE teacher_id=:person AND date=:date AND branch_id=:branch AND (check_in IS NULL OR check_in > :time_limit)"),
+                'check_out' => $pdo->prepare("UPDATE teacher_attendances SET check_out=:time WHERE teacher_id=:person AND date=:date AND branch_id=:branch AND (check_out IS NULL OR check_out < :time_limit)"),
+            ],
+            'student' => [
+                'check_in' => $pdo->prepare("UPDATE attendances SET check_in=:time WHERE student_id=:person AND date=:date AND branch_id=:branch AND (check_in IS NULL OR check_in > :time_limit)"),
+                'check_out' => $pdo->prepare("UPDATE attendances SET check_out=:time WHERE student_id=:person AND date=:date AND branch_id=:branch AND (check_out IS NULL OR check_out < :time_limit)"),
+            ],
+            'staff' => [
+                'check_in' => $pdo->prepare("UPDATE staff_attendances SET check_in=:time WHERE staff_id=:person AND date=:date AND branch_id=:branch AND (check_in IS NULL OR check_in > :time_limit)"),
+                'check_out' => $pdo->prepare("UPDATE staff_attendances SET check_out=:time WHERE staff_id=:person AND date=:date AND branch_id=:branch AND (check_out IS NULL OR check_out < :time_limit)"),
+            ],
+        ];
 
         $position = 0;
         $total = PHP_INT_MAX;
@@ -132,7 +155,8 @@ final class HikvisionAttendanceSync
                     if ($skew !== 0) {
                         $eventDate = $eventDate->modify(($skew >= 0 ? '-' : '+') . abs($skew) . ' seconds');
                     }
-                    $date = $eventDate->setTimezone($timezone)->format('Y-m-d');
+                    $eventDate = $eventDate->setTimezone($timezone);
+                    $date = $eventDate->format('Y-m-d');
                 } catch (\Throwable) {
                     $result['unmatched']++;
                     continue;
@@ -183,6 +207,44 @@ final class HikvisionAttendanceSync
                 } elseif ($save->rowCount() === 2) {
                     $result['updated']++;
                 }
+
+                // The register row now exists; stamp the check-in / check-out
+                // time the terminal attached to the event.
+                $direction = self::attendanceDirection($event);
+                if ($direction === null) {
+                    continue;
+                }
+                $key = $eventKey($type, $personId, $date, $direction);
+                $findEvent->execute(['key' => $key]);
+                if ($findEvent->fetchColumn() !== false) {
+                    continue;
+                }
+                $insertEvent->execute([
+                    'key' => $key,
+                    'device' => $deviceKey,
+                    'branch' => $branchId,
+                    'type' => $type,
+                    'person' => $personId,
+                    'date' => $date,
+                    'direction' => $direction,
+                    'time' => $eventDate->format('Y-m-d H:i:s'),
+                    'raw' => mb_substr(trim((string) ($event['attendanceStatus'] ?? '')), 0, 32),
+                    'now' => $now->format('Y-m-d H:i:s'),
+                ]);
+                if ($insertEvent->rowCount() !== 1) {
+                    continue;
+                }
+                $update = $updateTime[$type][$direction] ?? null;
+                if ($update === null) {
+                    continue;
+                }
+                $update->execute([
+                    'time' => $eventDate->format('H:i:s'),
+                    'time_limit' => $eventDate->format('H:i:s'),
+                    'person' => $personId,
+                    'date' => $date,
+                    'branch' => $branchId,
+                ]);
             }
             $position += count($events);
             if (count($events) < $pageSize) {
@@ -217,6 +279,44 @@ final class HikvisionAttendanceSync
         return isset($event['statusValue']) && (string) $event['statusValue'] === '1';
     }
 
+    /**
+     * Which register time the event belongs to, if the terminal said so.
+     *
+     * The DS-K1T642EFW reports attendanceStatus "checkIn" / "checkOut"
+     * (and a label of "Check In" / "Check Out") on the events it marks as
+     * attendance. Some firmware uses checkin / checkout or the minor codes
+     * 75 / 76 instead. Events without any of these are a plain identification
+     * and only keep the person's status as present.
+     *
+     * @param array<string, mixed> $event
+     */
+    private static function attendanceDirection(array $event): ?string
+    {
+        $raw = strtolower(trim((string) ($event['attendanceStatus'] ?? '')));
+        $raw = str_replace([' ', '_', '-'], '', $raw);
+        $label = strtolower(trim((string) ($event['label'] ?? '')));
+        $label = str_replace([' ', '_', '-'], '', $label);
+        foreach ([$raw, $label] as $value) {
+            if ($value === '') {
+                continue;
+            }
+            if (str_starts_with($value, 'checkin') || $value === 'in') {
+                return 'check_in';
+            }
+            if (str_starts_with($value, 'checkout') || $value === 'out') {
+                return 'check_out';
+            }
+        }
+        $minor = (int) ($event['minor'] ?? 0);
+        if ($minor === 75) {
+            return 'check_in';
+        }
+        if ($minor === 76) {
+            return 'check_out';
+        }
+        return null;
+    }
+
     /** @param array<string, mixed> $body @return array<string, mixed> */
     private static function postJson(string $url, string $username, string $password, array $body): array
     {
@@ -229,7 +329,7 @@ final class HikvisionAttendanceSync
             CURLOPT_POSTFIELDS => json_encode($body, JSON_THROW_ON_ERROR),
             CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'],
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_CONNECTTIMEOUT => 12,
             CURLOPT_TIMEOUT => 25,
             CURLOPT_HTTPAUTH => CURLAUTH_DIGEST,
             CURLOPT_USERPWD => $username . ':' . $password,

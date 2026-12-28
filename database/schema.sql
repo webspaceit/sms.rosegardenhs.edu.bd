@@ -764,11 +764,35 @@ CREATE TABLE IF NOT EXISTS hikvision_person_links (
     KEY hikvision_person_link_person_index (person_type, person_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- One row per person, day and direction that the terminal reported as a
+-- check-in or check-out. The register stores only the first check-in and the
+-- last check-out, so this table keeps the event log that decision was made
+-- from and stops a repeated face read from moving an earlier time.
+CREATE TABLE IF NOT EXISTS hikvision_attendance_events (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    event_key CHAR(64) NOT NULL,
+    device_key CHAR(64) NOT NULL,
+    branch_id BIGINT UNSIGNED NOT NULL,
+    person_type VARCHAR(20) NOT NULL,
+    person_id BIGINT UNSIGNED NOT NULL,
+    date DATE NOT NULL,
+    direction ENUM('check_in','check_out') NOT NULL,
+    event_time DATETIME NOT NULL,
+    raw_status VARCHAR(32) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY hikvision_attendance_event_key_unique (event_key),
+    KEY hikvision_attendance_event_person_index (person_type, person_id, date),
+    KEY hikvision_attendance_event_branch_index (branch_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS attendances (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     student_id BIGINT UNSIGNED NOT NULL,
     date DATE NOT NULL,
     status ENUM('present','absent','late','half_day','leave') NOT NULL DEFAULT 'present',
+    check_in TIME NULL,
+    check_out TIME NULL,
     remarks VARCHAR(255) NULL,
     marked_by BIGINT UNSIGNED NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -785,6 +809,8 @@ CREATE TABLE IF NOT EXISTS teacher_attendances (
     teacher_id BIGINT UNSIGNED NOT NULL,
     date DATE NOT NULL,
     status ENUM('present','absent','late','half_day','leave') NOT NULL DEFAULT 'present',
+    check_in TIME NULL,
+    check_out TIME NULL,
     remarks VARCHAR(255) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NULL,
@@ -799,6 +825,8 @@ CREATE TABLE IF NOT EXISTS staff_attendances (
     staff_id BIGINT UNSIGNED NULL,
     date DATE NOT NULL,
     status ENUM('present','absent','late','half_day','leave') NOT NULL DEFAULT 'present',
+    check_in TIME NULL,
+    check_out TIME NULL,
     remarks VARCHAR(255) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NULL,

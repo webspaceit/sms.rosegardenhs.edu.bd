@@ -48,7 +48,7 @@ final class TeacherAttendance
                 $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
                 if (!$parsed || $parsed->format('Y-m-d') !== $date) $date = date('Y-m-d');
                 $statement = Database::read()->prepare(
-                    'SELECT t.id,t.employee_id,t.name,t.photo,d.name AS designation,ta.status,ta.remarks'
+                    'SELECT t.id,t.employee_id,t.name,t.photo,d.name AS designation,ta.status,ta.remarks,ta.check_in,ta.check_out'
                     . ' FROM teachers t'
                     . ' LEFT JOIN designations d ON d.id=t.designation_id AND d.branch_id=t.branch_id'
                     . ' LEFT JOIN teacher_attendances ta ON ta.teacher_id=t.id AND ta.branch_id=t.branch_id AND ta.date=:date'

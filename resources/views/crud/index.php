@@ -76,7 +76,7 @@ $faceModelBase = View::escape(Url::to('/assets/face-attendance/models/'));
         </div>
         <div class="overflow-x-auto rounded-xl border border-green-900/60">
             <table class="w-full min-w-[900px] text-left text-sm">
-                <thead class="bg-emerald-700/80 text-xs uppercase tracking-wide text-green-50"><tr><th class="px-3 py-2.5">Sl.</th><th class="px-3 py-2.5">Employee ID</th><th class="px-3 py-2.5">Staff name</th><th class="px-3 py-2.5">Designation</th><th class="px-3 py-2.5">Attendance status</th><th class="px-3 py-2.5">Remarks</th></tr></thead>
+                <thead class="bg-emerald-700/80 text-xs uppercase tracking-wide text-green-50"><tr><th class="px-3 py-2.5">Sl.</th><th class="px-3 py-2.5">Employee ID</th><th class="px-3 py-2.5">Staff name</th><th class="px-3 py-2.5">Designation</th><th class="px-3 py-2.5">Attendance status</th><th class="px-3 py-2.5">Check in</th><th class="px-3 py-2.5">Check out</th><th class="px-3 py-2.5">Remarks</th></tr></thead>
                 <tbody id="teacher-register-rows" class="divide-y divide-green-900/60">
                 <?php foreach ($teacherRegister['teachers'] as $index => $teacher): ?>
                     <tr data-teacher-row data-face-person-row="<?= (int) $teacher['id'] ?>" data-search="<?= View::escape(mb_strtolower($teacher['employee_id'] . ' ' . $teacher['name'] . ' ' . ($teacher['designation'] ?? ''))) ?>">
@@ -85,6 +85,9 @@ $faceModelBase = View::escape(Url::to('/assets/face-attendance/models/'));
                         <td class="px-3 py-2.5 font-medium"><?= View::escape($teacher['name']) ?> <span data-face-attendance-confirmed hidden class="ml-2 rounded-full border border-emerald-200/20 bg-emerald-300/10 px-2 py-0.5 text-[10px] font-medium text-emerald-100">Face checked</span></td>
                         <td class="px-3 py-2.5"><?= View::escape($teacher['designation'] ?: '—') ?></td>
                         <td class="px-3 py-2.5"><select name="statuses[<?= (int) $teacher['id'] ?>]" class="w-full max-w-[180px] rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"><?php foreach (['present' => 'Present', 'absent' => 'Absent', 'late' => 'Late', 'half_day' => 'Half day', 'leave' => 'Leave'] as $statusValue => $statusLabel): ?><option value="<?= $statusValue ?>"<?= (($teacher['status'] ?? null) === null ? $statusValue === 'present' : $teacher['status'] === $statusValue) ? ' selected' : '' ?>><?= $statusLabel ?></option><?php endforeach; ?></select></td>
+                        <?php foreach (['check_in' => 'Check in', 'check_out' => 'Check out'] as $timeKey => $timeLabel): ?>
+                            <td class="px-3 py-2.5"><input type="time" step="1" name="<?= $timeKey ?>[<?= (int) $teacher['id'] ?>]" value="<?= View::escape((string) ($teacher[$timeKey] ?? '')) ?>" aria-label="<?= View::escape($timeLabel . ' for ' . $teacher['name']) ?>" class="rounded-lg border border-green-800/80 bg-[#062f2d] px-2 py-2 text-sm"></td>
+                        <?php endforeach; ?>
                         <td class="px-3 py-2.5"><input name="remarks[<?= (int) $teacher['id'] ?>]" maxlength="255" value="<?= View::escape($teacher['remarks'] ?? '') ?>" placeholder="Optional" class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"></td>
                     </tr>
                 <?php endforeach; ?>

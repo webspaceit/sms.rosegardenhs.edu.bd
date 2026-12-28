@@ -203,7 +203,7 @@ final class HikvisionDevice
         }
         $options = [
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_CONNECTTIMEOUT => 12,
             CURLOPT_TIMEOUT => 25,
             CURLOPT_HTTPAUTH => CURLAUTH_DIGEST,
             CURLOPT_USERPWD => $config['username'] . ':' . $config['password'],
