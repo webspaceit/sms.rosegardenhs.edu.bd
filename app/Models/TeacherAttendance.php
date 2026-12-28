@@ -18,6 +18,9 @@ final class TeacherAttendance
             'route' => '/teacher-attendances',
             'title' => 'Teacher Attendance',
             'singular' => 'attendance record',
+            'hideCreate' => true,
+            'hideIndexRecords' => true,
+            'indexDescription' => 'Use the daily register to record attendance. The summary below shows each teacher’s monthly totals.',
             'permission' => 'attendance.manage',
             'managePermission' => 'attendance.manage',
             'columns' => [
@@ -56,7 +59,26 @@ final class TeacherAttendance
                     . ' WHERE t.branch_id=:branch ORDER BY t.name,t.id'
                 );
                 $statement->execute(['date' => $date, 'branch' => BranchContext::id()]);
-                return ['teacherRegister' => ['date' => $date, 'teachers' => $statement->fetchAll()]];
+                $month = trim((string) $request->input('summary_month', date('Y-m')));
+                if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) $month = date('Y-m');
+                $summaryStatement = Database::read()->prepare(
+                    "SELECT t.id,t.employee_id,t.name,COUNT(ta.id) AS days_recorded,"
+                    . "COALESCE(SUM(ta.status='present'),0) AS present_days,"
+                    . "COALESCE(SUM(ta.status='late'),0) AS late_days,"
+                    . "COALESCE(SUM(ta.status='half_day'),0) AS half_day_days,"
+                    . "COALESCE(SUM(ta.status='absent'),0) AS absent_days,"
+                    . "COALESCE(SUM(ta.status='leave'),0) AS leave_days,"
+                    . "CASE WHEN COUNT(ta.id)=0 THEN 0 ELSE ROUND(100 * SUM(ta.status IN ('present','late','half_day')) / COUNT(ta.id),1) END AS attendance_rate "
+                    . 'FROM teachers t LEFT JOIN teacher_attendances ta ON ta.teacher_id=t.id AND ta.branch_id=t.branch_id AND DATE_FORMAT(ta.date,\'%Y-%m\')=:summary_month '
+                    . 'WHERE t.branch_id=:summary_branch GROUP BY t.id,t.employee_id,t.name ORDER BY t.name,t.id'
+                );
+                $summaryStatement->execute(['summary_month' => $month, 'summary_branch' => BranchContext::id()]);
+                $attendanceRules = \App\Core\TeacherAttendancePolicy::load(BranchContext::id());
+                return [
+                    'teacherRegister' => ['date' => $date, 'teachers' => $statement->fetchAll()],
+                    'teacherSummary' => ['month' => $month, 'teachers' => $summaryStatement->fetchAll()],
+                    'teacherAttendanceRules' => $attendanceRules,
+                ];
             },
         ];
     }

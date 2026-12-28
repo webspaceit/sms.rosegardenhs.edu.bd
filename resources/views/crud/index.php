@@ -59,16 +59,22 @@ $formatAttendanceTime = static function (mixed $value): string {
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
         <h1 class="text-3xl font-semibold"><?= View::escape($module['title']) ?></h1>
-        <p class="mt-1 text-sm text-white"><?= (int) $total ?> record<?= $total === 1 ? '' : 's' ?> in total</p>
+        <p class="mt-1 text-sm text-white"><?= View::escape($module['indexDescription'] ?? ((int) $total . ' record' . ($total === 1 ? '' : 's') . ' in total')) ?></p>
     </div>
     <div class="flex flex-wrap gap-2"><?php if (!empty($module['secondaryHeaderAction'])): ?><a href="<?= Url::to($module['secondaryHeaderAction']['url']) ?>" class="form-action-button"><?= View::escape($module['secondaryHeaderAction']['label']) ?></a><?php endif; ?><?php if (!empty($module['headerAction'])): ?><a href="<?= Url::to($module['headerAction']['url']) ?>" class="rounded-lg border border-green-100/20 px-4 py-2.5 text-sm"><?= View::escape($module['headerAction']['label']) ?></a><?php endif; ?><?php if (empty($module['hideCreate'])): ?><a href="<?= Url::to($module['route'] . '/new') ?>" class="form-action-button"><?= View::escape($module['createLabel'] ?? ('New ' . $module['singular'])) ?></a><?php endif; ?></div>
 </div>
 
 <?php if (isset($teacherRegister) && is_array($teacherRegister)): ?>
 <?php $activeRegister = 'teachers'; require BASE_PATH . '/resources/views/attendance/register-tabs.php'; ?>
-<section class="mt-6 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80" data-face-attendance-root data-roster="<?= $faceRosterAttribute($teacherRegister['teachers']) ?>" data-model-base="<?= $faceModelBase ?>">
+<?php
+$teacherRules = is_array($teacherAttendanceRules ?? null) ? $teacherAttendanceRules : \App\Core\TeacherAttendancePolicy::DEFAULTS;
+$teacherStart = DateTimeImmutable::createFromFormat('!H:i', (string) ($teacherRules['teacher_attendance_start'] ?? '09:00')) ?: new DateTimeImmutable('today 09:00');
+$lateCutoffSeconds = ((int) $teacherStart->format('G') * 3600) + ((int) $teacherStart->format('i') * 60) + ((int) ($teacherRules['teacher_attendance_grace'] ?? 10) * 60);
+$lateCutoffLabel = $teacherStart->modify('+' . (int) ($teacherRules['teacher_attendance_grace'] ?? 10) . ' minutes')->format('g:i A');
+?>
+<section class="mt-6 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80" data-teacher-register data-late-cutoff-seconds="<?= $lateCutoffSeconds ?>" data-half-day-minutes="<?= (int) ($teacherRules['teacher_attendance_half_minutes'] ?? 240) ?>" data-face-attendance-root data-roster="<?= $faceRosterAttribute($teacherRegister['teachers']) ?>" data-model-base="<?= $faceModelBase ?>">
     <div class="flex flex-wrap items-end justify-between gap-4 border-b border-green-900/60 px-5 py-4">
-        <div><h2 class="text-xl font-semibold">Teacher attendance register</h2><p class="mt-1 text-sm text-green-50/60">Statuses are calculated from recorded times and approved leave on save. Select Manual status to keep a chosen status.</p><a href="<?= Url::to('/teacher-attendances/history') ?>" class="mt-2 inline-block text-sm font-semibold text-emerald-200 underline">Attendance logs</a> <a href="<?= Url::to('/settings/school#teacher-attendance-rules') ?>" class="ml-3 inline-block text-sm font-semibold text-emerald-200 underline">Attendance rules</a></div>
+        <div><h2 class="text-xl font-semibold">Teacher attendance register</h2><p class="mt-1 text-sm text-green-50/60">Check-in after <?= View::escape($lateCutoffLabel) ?> is marked Late automatically. Leave Manual status unchecked to use the configured rules.</p><a href="<?= Url::to('/teacher-attendances/history') ?>" class="mt-2 inline-block text-sm font-semibold text-emerald-200 underline">Attendance logs</a> <a href="<?= Url::to('/settings/school#teacher-attendance-rules') ?>" class="ml-3 inline-block text-sm font-semibold text-emerald-200 underline">Attendance rules</a></div>
         <form method="get" action="<?= Url::to('/teacher-attendances') ?>" class="flex flex-wrap items-end gap-2">
             <label class="text-xs text-green-50/65">Attendance date<input type="date" name="register_date" value="<?= View::escape($teacherRegister['date']) ?>" max="<?= View::escape(date('Y-m-d')) ?>" class="mt-1 block rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"></label>
             <button class="rounded-lg border border-green-100/20 px-3 py-2 text-sm">Load register</button>
@@ -98,17 +104,20 @@ $formatAttendanceTime = static function (mixed $value): string {
                         <td class="px-3 py-2.5"><select data-teacher-status name="statuses[<?= (int) $teacher['id'] ?>]" class="w-full max-w-[180px] rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"><?php foreach (['present' => 'Present', 'absent' => 'Absent', 'late' => 'Late', 'half_day' => 'Half day', 'leave' => 'Leave'] as $statusValue => $statusLabel): ?><option value="<?= $statusValue ?>"<?= (($teacher['status'] ?? 'absent') === $statusValue) ? ' selected' : '' ?>><?= $statusLabel ?></option><?php endforeach; ?></select><label class="mt-1 flex items-center gap-1 text-xs"><input type="checkbox" data-manual-status name="manual_status[<?= (int) $teacher['id'] ?>]" value="1"> Manual status</label></td>
                         <?php foreach (['check_in' => 'Check in', 'check_out' => 'Check out'] as $timeKey => $timeLabel): ?>
                             <?php $timeRaw = trim((string) ($teacher[$timeKey] ?? '')); $timeDisplay = $formatAttendanceTime($timeRaw); ?>
-                            <td class="px-3 py-2.5"><input type="text" name="<?= $timeKey ?>[<?= (int) $teacher['id'] ?>]" value="<?= View::escape($timeDisplay) ?>" placeholder="hh:mm:ss AM/PM" autocomplete="off" inputmode="text" aria-label="<?= View::escape($timeLabel . ' for ' . $teacher['name']) ?>" data-attendance-time data-time24="<?= View::escape($timeRaw) ?>" class="w-[132px] rounded-lg border border-green-800/80 bg-[#062f2d] px-2 py-2 text-sm tabular-nums"></td>
+                            <td class="px-3 py-2.5"><input type="text" name="<?= $timeKey ?>[<?= (int) $teacher['id'] ?>]" value="<?= View::escape($timeDisplay) ?>" placeholder="hh:mm:ss AM/PM" autocomplete="off" inputmode="text" aria-label="<?= View::escape($timeLabel . ' for ' . $teacher['name']) ?>" data-attendance-time data-attendance-kind="<?= $timeKey ?>" data-time24="<?= View::escape($timeRaw) ?>" class="w-[132px] rounded-lg border border-green-800/80 bg-[#062f2d] px-2 py-2 text-sm tabular-nums"></td>
                         <?php endforeach; ?>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
-        <div class="mt-4 flex justify-end"><button class="form-action-button">Save staff attendance</button></div>
+        <div class="mt-4 flex justify-end"><button class="form-action-button">Save teacher attendance</button></div>
     </form>
     <script>
     (() => {
+        const register = document.querySelector('[data-teacher-register]');
+        const lateCutoff = Number(register?.dataset.lateCutoffSeconds ?? 33000);
+        const halfDaySeconds = Number(register?.dataset.halfDayMinutes ?? 240) * 60;
         const search = document.getElementById('teacher-register-search');
         search?.addEventListener('input', () => {
             const query = search.value.trim().toLocaleLowerCase();
@@ -140,15 +149,70 @@ $formatAttendanceTime = static function (mixed $value): string {
             input.value = `${hour}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')} ${period}`;
             input.setCustomValidity('');
         };
+        const timeSeconds = value => {
+            const match = String(value ?? '').match(/^(\d{2}):(\d{2}):(\d{2})$/);
+            return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) : null;
+        };
+        const updateAutomaticStatus = row => {
+            if (row.querySelector('[data-manual-status]')?.checked) return;
+            const checkIn = row.querySelector('[data-attendance-kind="check_in"]');
+            const checkOut = row.querySelector('[data-attendance-kind="check_out"]');
+            const inSeconds = timeSeconds(checkIn?.dataset.time24);
+            if (inSeconds === null) return;
+            const outSeconds = timeSeconds(checkOut?.dataset.time24);
+            let status = inSeconds > lateCutoff ? 'late' : 'present';
+            if (outSeconds !== null && outSeconds >= inSeconds && outSeconds - inSeconds < halfDaySeconds) status = 'half_day';
+            const select = row.querySelector('[data-teacher-status]');
+            if (select) select.value = status;
+        };
         document.querySelectorAll('[data-attendance-time]').forEach(input => {
-            input.addEventListener('blur', () => formatAttendanceTime(input));
-            input.addEventListener('change', () => formatAttendanceTime(input));
+            const refresh = () => { formatAttendanceTime(input); updateAutomaticStatus(input.closest('[data-teacher-row]')); };
+            input.addEventListener('blur', refresh);
+            input.addEventListener('change', refresh);
         });
     })();
     </script>
     <?php endif; ?>
 </section>
 <?php if ($faceRosterAttribute($teacherRegister['teachers']) !== '[]'): require BASE_PATH . '/resources/views/attendance/face-dialog.php'; endif; ?>
+<?php endif; ?>
+
+<?php if (isset($teacherSummary) && is_array($teacherSummary)): ?>
+<section class="mt-6 overflow-hidden rounded-2xl border border-green-900/60 bg-[#0b3425]/80">
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-green-900/60 px-5 py-4">
+        <div><h2 class="text-xl font-semibold">Monthly attendance summary</h2><p class="mt-1 text-sm text-green-50/60">Counts use saved daily attendance records. Attendance rate is present, late, and half-day records divided by recorded days.</p></div>
+        <form method="get" action="<?= Url::to('/teacher-attendances') ?>" class="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="register_date" value="<?= View::escape($teacherRegister['date'] ?? date('Y-m-d')) ?>">
+            <label class="text-xs text-green-50/65">Summary month<input type="month" name="summary_month" value="<?= View::escape($teacherSummary['month']) ?>" class="mt-1 block rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"></label>
+            <button class="rounded-lg border border-green-100/20 px-3 py-2 text-sm">Show month</button>
+        </form>
+    </div>
+    <?php if ($teacherSummary['teachers'] === []): ?>
+        <p class="p-6 text-center text-sm text-green-50/60">No teachers are registered in this campus yet.</p>
+    <?php else: ?>
+    <div class="overflow-x-auto">
+        <table class="w-full min-w-[900px] text-left text-sm">
+            <thead class="bg-emerald-700/80 text-xs uppercase tracking-wide text-green-50"><tr><th class="px-3 py-3">Employee ID</th><th class="px-3 py-3">Teacher</th><th class="px-3 py-3">Recorded days</th><th class="px-3 py-3">Present</th><th class="px-3 py-3">Late</th><th class="px-3 py-3">Half day</th><th class="px-3 py-3">Absent</th><th class="px-3 py-3">Leave</th><th class="px-3 py-3">Attendance rate</th></tr></thead>
+            <tbody class="divide-y divide-green-900/60">
+            <?php foreach ($teacherSummary['teachers'] as $teacher): ?>
+                <tr>
+                    <td class="px-3 py-3 font-mono text-xs text-teal-100"><?= View::escape($teacher['employee_id'] ?? '—') ?></td>
+                    <td class="px-3 py-3 font-medium"><?= View::escape($teacher['name']) ?></td>
+                    <td class="px-3 py-3"><?= (int) $teacher['days_recorded'] ?></td>
+                    <td class="px-3 py-3"><?= (int) $teacher['present_days'] ?></td>
+                    <td class="px-3 py-3"><?= (int) $teacher['late_days'] ?></td>
+                    <td class="px-3 py-3"><?= (int) $teacher['half_day_days'] ?></td>
+                    <td class="px-3 py-3"><?= (int) $teacher['absent_days'] ?></td>
+                    <td class="px-3 py-3"><?= (int) $teacher['leave_days'] ?></td>
+                    <td class="px-3 py-3 font-semibold text-emerald-200"><?= number_format((float) $teacher['attendance_rate'], 1) ?>%</td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php endif; ?>
+    <div class="border-t border-green-900/60 px-5 py-3"><a href="<?= Url::to('/teacher-attendances/history') ?>" class="text-sm font-semibold text-emerald-200 underline">Open detailed attendance logs</a></div>
+</section>
 <?php endif; ?>
 
 <?php if (isset($staffRegister) && is_array($staffRegister)): ?>
@@ -213,6 +277,7 @@ $formatAttendanceTime = static function (mixed $value): string {
 <?php if ($faceRosterAttribute($staffRegister['staff']) !== '[]'): require BASE_PATH . '/resources/views/attendance/face-dialog.php'; endif; ?>
 <?php endif; ?>
 
+<?php if (empty($module['hideIndexRecords'])): ?>
 <?php if ($canSearch): ?>
 <form method="get" action="<?= Url::to($module['route']) ?>" class="mt-7 flex flex-wrap items-center gap-3 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4">
     <?php if ($sort !== ''): ?><input type="hidden" name="sort" value="<?= View::escape($sort) ?>"><input type="hidden" name="direction" value="<?= View::escape($sortDirection) ?>"><?php endif; ?>
@@ -448,4 +513,5 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
     </nav>
     <?php elseif ($showBottomPerPage): ?><span class="text-sm text-slate-500">Page 1 of 1</span><?php endif; ?>
 </div>
+<?php endif; ?>
 <?php endif; ?>
