@@ -106,7 +106,7 @@ final class HikvisionAttendanceSync
         );
         $readRegister = [
             'teacher' => $pdo->prepare('SELECT status,check_in,check_out FROM teacher_attendances WHERE teacher_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
-            'student' => $pdo->prepare('SELECT check_in,check_out FROM attendances WHERE student_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
+            'student' => $pdo->prepare('SELECT status,check_in,check_out FROM attendances WHERE student_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
             'staff' => $pdo->prepare('SELECT status,check_in,check_out FROM staff_attendances WHERE staff_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
         ];
         $setRegisterTime = [
@@ -115,6 +115,7 @@ final class HikvisionAttendanceSync
             'staff' => $pdo->prepare('UPDATE staff_attendances SET check_in=:check_in,check_out=:check_out WHERE staff_id=:person AND date=:date AND branch_id=:branch'),
         ];
         $attendancePolicies = [
+            'student' => TeacherAttendancePolicy::load($branchId),
             'teacher' => TeacherAttendancePolicy::load($branchId),
             'staff' => TeacherAttendancePolicy::load($branchId, 'staff'),
         ];
@@ -123,6 +124,7 @@ final class HikvisionAttendanceSync
             'staff' => $pdo->prepare("SELECT 1 FROM staff_leave_requests WHERE branch_id=:branch AND staff_id=:person AND status='approved' AND start_date<=:start_date AND end_date>=:end_date LIMIT 1"),
         ];
         $setCalculatedStatus = [
+            'student' => $pdo->prepare("UPDATE attendances SET status=:status WHERE student_id=:person AND date=:date AND branch_id=:branch AND status IN ('absent','present','late')"),
             'teacher' => $pdo->prepare('UPDATE teacher_attendances SET status=:status WHERE teacher_id=:person AND date=:date AND branch_id=:branch'),
             'staff' => $pdo->prepare('UPDATE staff_attendances SET status=:status WHERE staff_id=:person AND date=:date AND branch_id=:branch'),
         ];
@@ -271,14 +273,22 @@ final class HikvisionAttendanceSync
                 if (isset($attendancePolicies[$type])) {
                     $leaveParameters = ['person' => $personId, 'start_date' => $date, 'end_date' => $date];
                     if ($type === 'staff') $leaveParameters['branch'] = $branchId;
-                    $approvedLeave[$type]->execute($leaveParameters);
-                    $status = TeacherAttendancePolicy::status(
-                        $attendancePolicies[$type],
-                        $next['check_in'],
-                        $next['check_out'],
-                        $approvedLeave[$type]->fetchColumn() !== false,
-                        (string) ($row['status'] ?? 'present')
-                    );
+                    if ($type === 'student') {
+                        $status = self::studentLateStatus(
+                            $attendancePolicies['student'],
+                            $next['check_in'],
+                            (string) ($row['status'] ?? 'present')
+                        );
+                    } else {
+                        $approvedLeave[$type]->execute($leaveParameters);
+                        $status = TeacherAttendancePolicy::status(
+                            $attendancePolicies[$type],
+                            $next['check_in'],
+                            $next['check_out'],
+                            $approvedLeave[$type]->fetchColumn() !== false,
+                            (string) ($row['status'] ?? 'present')
+                        );
+                    }
                     $setCalculatedStatus[$type]->execute([
                         'status' => $status,
                         'person' => $personId,
@@ -335,6 +345,22 @@ final class HikvisionAttendanceSync
             return null;
         }
         return ['check_in' => $checkIn, 'check_out' => $time];
+    }
+
+    /** Mark device-recorded student check-ins Late after the configured start plus grace period. */
+    private static function studentLateStatus(array $rules, ?string $checkIn, string $fallback): string
+    {
+        $in = self::timeSeconds($checkIn ?? '');
+        $start = self::timeSeconds((string) ($rules['teacher_attendance_start'] ?? '09:00')) ?? 32400;
+        $grace = max(0, min(180, (int) ($rules['teacher_attendance_grace'] ?? 10)));
+        if ($in === null) return $fallback;
+        return $in > $start + ($grace * 60) ? 'late' : 'present';
+    }
+
+    private static function timeSeconds(string $time): ?int
+    {
+        if (!preg_match('/^([01]?[0-9]|2[0-3]):([0-5][0-9])(?::([0-5][0-9]))?$/', trim($time), $parts)) return null;
+        return (int) $parts[1] * 3600 + (int) $parts[2] * 60 + (int) ($parts[3] ?? 0);
     }
 
     /** @param array<string, mixed> $event */

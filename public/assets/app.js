@@ -986,6 +986,23 @@
     if (emptyMessage) emptyMessage.classList.toggle('hidden', !query || hasResults);
   }
 
+  function initializeMenuSearch(root = document) {
+    root.querySelectorAll('#nav-search').forEach((searchInput) => {
+      if (!(searchInput instanceof HTMLInputElement) || searchInput.dataset.menuSearchReady === 'true') return;
+      searchInput.dataset.menuSearchReady = 'true';
+      const apply = () => filterMenu(searchInput);
+      // Bind directly to the mobile drawer input as well as the document-level
+      // listener below; some mobile keyboards dispatch search/composition events
+      // differently from desktop keyboards.
+      searchInput.addEventListener('input', apply);
+      searchInput.addEventListener('search', apply);
+      searchInput.addEventListener('compositionend', apply);
+      searchInput.addEventListener('keyup', apply);
+    });
+  }
+
+  initializeMenuSearch();
+
   function revealStudentActions(menu, reveal) {
     const controls = menu.querySelector('.student-actions-controls');
     if (!controls) return;
@@ -1114,10 +1131,6 @@
   });
 
   document.addEventListener('input', (event) => {
-    if (event.target instanceof HTMLInputElement && event.target.id === 'nav-search') {
-      filterMenu(event.target);
-      return;
-    }
     if (event.target instanceof HTMLInputElement && event.target.matches('[data-subject-search]')) {
       const select = document.getElementById(event.target.dataset.subjectSearch || '');
       if (!(select instanceof HTMLSelectElement)) return;

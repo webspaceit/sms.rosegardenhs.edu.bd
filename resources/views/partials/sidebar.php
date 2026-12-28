@@ -115,7 +115,7 @@ unset($navGroup);
         <label class="relative mt-4 block text-left">
             <span class="sr-only">Search menu</span>
             <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-100/55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
-            <input id="nav-search" type="text" role="searchbox" placeholder="Search menu..." autocomplete="off" class="w-full rounded-xl border border-green-100/20 bg-emerald-950/30 py-2.5 pl-10 pr-10 text-sm text-green-50 placeholder:text-green-100/45 outline-none transition focus:border-green-200/45 focus:bg-emerald-950/45 focus:ring-2 focus:ring-green-300/10">
+            <input id="nav-search" type="search" role="searchbox" inputmode="search" enterkeyhint="search" autocapitalize="off" spellcheck="false" placeholder="Search menu..." autocomplete="off" class="w-full appearance-none rounded-xl border border-green-100/20 bg-emerald-950/30 py-2.5 pl-10 pr-10 text-sm text-green-50 placeholder:text-green-100/45 outline-none transition focus:border-green-200/45 focus:bg-emerald-950/45 focus:ring-2 focus:ring-green-300/10">
             <button id="nav-search-clear" type="button" class="absolute right-2 top-1/2 hidden h-7 w-7 -translate-y-1/2 rounded-full text-lg leading-none text-green-100/55 transition hover:bg-white/10 hover:text-white" aria-label="Clear menu search">×</button>
         </label>
     </div>

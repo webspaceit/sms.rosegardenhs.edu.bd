@@ -8,8 +8,10 @@ use App\Core\BranchContext;
 use App\Core\Database;
 use App\Core\Guard;
 use App\Core\Request;
+use App\Core\TeacherAttendancePolicy;
 use App\Core\View;
 use App\Models\Catalogue;
+use DateTimeImmutable;
 
 /**
  * The monthly attendance register.
@@ -20,6 +22,57 @@ use App\Models\Catalogue;
  */
 final class AttendanceRegisterController
 {
+    public function report(Request $request): void
+    {
+        Guard::requirePermission('attendance.manage');
+        $date = trim((string) $request->input('date', date('Y-m-d')));
+        $parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!$parsedDate || $parsedDate->format('Y-m-d') !== $date || $date > date('Y-m-d')) $date = date('Y-m-d');
+
+        $branch = BranchContext::id();
+        $sql = 'SELECT s.student_id,s.name,s.roll_no,c.name AS class_name,sec.name AS section_name,'
+            . "COALESCE(a.status,'absent') AS status,a.check_in,a.check_out "
+            . 'FROM students s JOIN classes c ON c.id=s.class_id AND c.branch_id=s.branch_id '
+            . 'JOIN sections sec ON sec.id=s.section_id AND sec.branch_id=s.branch_id '
+            . 'LEFT JOIN attendances a ON a.student_id=s.id AND a.branch_id=s.branch_id AND a.date=:date '
+            . 'WHERE s.branch_id=:branch AND s.status=\'active\'';
+        $bindings = ['date' => $date, 'branch' => $branch];
+        foreach (['class_id' => 's.class_id', 'section_id' => 's.section_id', 'shift' => 's.shift'] as $filter => $column) {
+            $value = trim((string) $request->input($filter, ''));
+            if ($value === '') continue;
+            if (in_array($filter, ['class_id', 'section_id'], true) && filter_var($value, FILTER_VALIDATE_INT) === false) continue;
+            if ($filter === 'shift' && !in_array($value, ['Morning', 'Day'], true)) continue;
+            $sql .= ' AND ' . $column . '=:' . $filter;
+            $bindings[$filter] = $filter === 'shift' ? $value : (int) $value;
+        }
+        $status = trim((string) $request->input('status', ''));
+        if (in_array($status, ['present', 'late', 'absent', 'half_day', 'leave'], true)) {
+            $sql .= " AND COALESCE(a.status,'absent')=:status";
+            $bindings['status'] = $status;
+        }
+        $sql .= ' ORDER BY c.numeric_level,sec.name,s.roll_no,s.name';
+        $statement = Database::read()->prepare($sql);
+        $statement->execute($bindings);
+
+        $settingsStatement = Database::read()->prepare('SELECT `key`,value FROM school_settings WHERE branch_id=:branch');
+        $settingsStatement->execute(['branch' => $branch]);
+        $schoolSettings = [];
+        foreach ($settingsStatement->fetchAll() as $setting) $schoolSettings[(string) $setting['key']] = (string) $setting['value'];
+
+        View::render('attendance/teacher-report', [
+            'layout' => 'none',
+            'title' => 'Student attendance report',
+            'user' => Auth::user(),
+            'personLabel' => 'Student',
+            'nameHeader' => 'Student Name',
+            'date' => $date,
+            'records' => $statement->fetchAll(),
+            'rules' => TeacherAttendancePolicy::load($branch),
+            'schoolSettings' => $schoolSettings,
+            'studentReport' => true,
+        ]);
+    }
+
     public function index(Request $request): void
     {
         Guard::requirePermission('attendance.manage');

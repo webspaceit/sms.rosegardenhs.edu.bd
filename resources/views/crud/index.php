@@ -25,6 +25,15 @@ $selectableRows = !empty($module['selectableRows']);
 $bulkDeleteEnabled = !empty($module['bulkDelete']);
 $compactActions = !empty($module['compactActions']);
 $teacherWidthTable = ($module['tableClass'] ?? '') === 'teacher-data-width';
+$studentAttendanceListing = ($module['route'] ?? '') === '/student-attendances';
+$headerActionUrl = (string) ($module['headerAction']['url'] ?? '');
+if ($studentAttendanceListing && $headerActionUrl !== '') {
+    $reportQuery = ['date' => $selectedFilters['attendance_date'] ?? date('Y-m-d')];
+    foreach (['class_id', 'section_id', 'shift', 'status'] as $reportFilter) {
+        if (isset($selectedFilters[$reportFilter])) $reportQuery[$reportFilter] = $selectedFilters[$reportFilter];
+    }
+    $headerActionUrl .= '?' . http_build_query($reportQuery);
+}
 $bulkDeleteFormId = 'bulk-delete-' . trim(str_replace('/', '-', (string) ($module['route'] ?? 'records')), '-');
 $sortableColumns = $sortableColumns ?? [];
 $sort = $sort ?? '';
@@ -46,7 +55,7 @@ $formatAttendanceTime = static function (mixed $value): string {
         <h1 class="text-3xl font-semibold"><?= View::escape($module['title']) ?></h1>
         <p class="mt-1 text-sm text-white"><?= View::escape($module['indexDescription'] ?? ((int) $total . ' record' . ($total === 1 ? '' : 's') . ' in total')) ?></p>
     </div>
-    <div class="flex flex-wrap gap-2"><?php if (!empty($module['secondaryHeaderAction'])): ?><a href="<?= Url::to($module['secondaryHeaderAction']['url']) ?>" class="form-action-button"><?= View::escape($module['secondaryHeaderAction']['label']) ?></a><?php endif; ?><?php if (!empty($module['headerAction'])): ?><a href="<?= Url::to($module['headerAction']['url']) ?>" class="rounded-lg border border-green-100/20 px-4 py-2.5 text-sm"><?= View::escape($module['headerAction']['label']) ?></a><?php endif; ?><?php if (empty($module['hideCreate'])): ?><a href="<?= Url::to($module['route'] . '/new') ?>" class="form-action-button"><?= View::escape($module['createLabel'] ?? ('New ' . $module['singular'])) ?></a><?php endif; ?></div>
+    <div class="flex flex-wrap gap-2"><?php if (!empty($module['secondaryHeaderAction'])): ?><a href="<?= Url::to($module['secondaryHeaderAction']['url']) ?>" class="form-action-button"><?= View::escape($module['secondaryHeaderAction']['label']) ?></a><?php endif; ?><?php if (!empty($module['headerAction'])): ?><a href="<?= Url::to($headerActionUrl) ?>"<?= $studentAttendanceListing ? ' target="_blank" rel="noopener"' : '' ?> class="rounded-lg border border-green-100/20 px-4 py-2.5 text-sm"><?= View::escape($module['headerAction']['label']) ?></a><?php endif; ?><?php if (empty($module['hideCreate'])): ?><a href="<?= Url::to($module['route'] . '/new') ?>" class="form-action-button"><?= View::escape($module['createLabel'] ?? ('New ' . $module['singular'])) ?></a><?php endif; ?></div>
 </div>
 
 <?php if (isset($teacherRegister) && is_array($teacherRegister)): ?>
@@ -349,15 +358,19 @@ $staffLateCutoffLabel = $staffStart->modify('+' . (int) ($staffRules['teacher_at
 
 <?php if (empty($module['hideIndexRecords'])): ?>
 <?php if ($canSearch): ?>
-<form method="get" action="<?= Url::to($module['route']) ?>" class="mt-7 flex flex-wrap items-center gap-3 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4">
+<form method="get" action="<?= Url::to($module['route']) ?>" class="<?= $studentAttendanceListing ? 'mt-7 grid min-w-0 gap-2 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-3 sm:grid-cols-2 xl:grid-cols-[minmax(130px,1.3fr)_repeat(5,minmax(95px,.85fr))_auto_auto]' : 'mt-7 flex flex-wrap items-center gap-3 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4' ?>">
     <?php if ($sort !== ''): ?><input type="hidden" name="sort" value="<?= View::escape($sort) ?>"><input type="hidden" name="direction" value="<?= View::escape($sortDirection) ?>"><?php endif; ?>
     <?php if ($searchable): ?>
         <label class="sr-only" for="module-search">Search <?= View::escape($module['singular']) ?> records</label>
-        <input id="module-search" name="q" value="<?= View::escape($search) ?>" placeholder="<?= View::escape((string) ($module['searchPlaceholder'] ?? ('Search ' . $module['singular'] . ' records'))) ?>" class="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm outline-none focus:border-teal-400">
+        <input id="module-search" name="q" value="<?= View::escape($search) ?>" placeholder="<?= View::escape((string) ($module['searchPlaceholder'] ?? ('Search ' . $module['singular'] . ' records'))) ?>" class="<?= $studentAttendanceListing ? 'h-11 min-w-0 rounded-lg border border-green-800/80 bg-[#062f2d] px-2.5 py-2 text-xs text-slate-100 shadow-inner shadow-black/10 transition placeholder:text-slate-500 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/15' : 'min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm outline-none focus:border-teal-400' ?>">
     <?php endif; ?>
     <?php foreach ($filters as $filter): $filterName = (string) $filter['name']; ?>
         <label class="sr-only" for="filter-<?= View::escape($filterName) ?>"><?= View::escape($filter['label']) ?></label>
-        <select id="filter-<?= View::escape($filterName) ?>" name="<?= View::escape($filterName) ?>"<?= !empty($filter['dependsOn']) ? ' data-filter-depends-on="' . View::escape((string) $filter['dependsOn']) . '"' : '' ?> class="min-w-[150px] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm outline-none focus:border-teal-400 disabled:cursor-not-allowed disabled:opacity-50">
+        <?php if (($filter['type'] ?? '') === 'date'): ?>
+            <input id="filter-<?= View::escape($filterName) ?>" type="date" name="<?= View::escape($filterName) ?>" value="<?= View::escape((string) ($selectedFilters[$filterName] ?? '')) ?>" max="<?= View::escape(date('Y-m-d')) ?>" aria-label="<?= View::escape($filter['label']) ?>" class="<?= $studentAttendanceListing ? 'h-11 w-full min-w-0 rounded-lg border border-green-800/80 bg-[#062f2d] px-2 py-2 text-xs text-slate-100 shadow-inner shadow-black/10 transition focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/15' : 'min-w-[150px] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm outline-none focus:border-teal-400' ?>">
+            <?php continue; ?>
+        <?php endif; ?>
+        <select id="filter-<?= View::escape($filterName) ?>" name="<?= View::escape($filterName) ?>"<?= !empty($filter['dependsOn']) ? ' data-filter-depends-on="' . View::escape((string) $filter['dependsOn']) . '"' : '' ?> class="<?= $studentAttendanceListing ? 'h-11 w-full min-w-0 rounded-lg border border-green-800/80 bg-[#062f2d] px-2 py-2 text-xs text-slate-100 shadow-inner shadow-black/10 transition hover:border-green-700 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/15 disabled:cursor-not-allowed disabled:opacity-60' : 'min-w-[150px] rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm outline-none focus:border-teal-400 disabled:cursor-not-allowed disabled:opacity-50' ?>">
             <option value=""><?= View::escape($filter['allLabel'] ?? ('All ' . $filter['label'] . 's')) ?></option>
             <?php foreach ($filter['options'] as $optionValue => $optionLabel): ?>
                 <option value="<?= View::escape((string) $optionValue) ?>"<?= isset($filter['optionClassIds'][$optionValue]) ? ' data-class-id="' . (int) $filter['optionClassIds'][$optionValue] . '"' : '' ?><?= (string) ($selectedFilters[$filterName] ?? '') === (string) $optionValue ? ' selected' : '' ?>><?= View::escape((string) $optionLabel) ?></option>
@@ -372,8 +385,8 @@ $staffLateCutoffLabel = $staffStart->modify('+' . (int) ($staffRules['teacher_at
             <?php endforeach; ?>
         </select>
     <?php endif; ?>
-    <button class="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium hover:border-teal-400">Filter</button>
-    <?php if ($search !== '' || $hasActiveFilters || $hasCustomPerPage): ?><a href="<?= Url::to($module['route']) ?>" class="rounded-lg px-4 py-2.5 text-center text-sm text-white hover:text-white">Clear</a><?php endif; ?>
+    <button class="<?= $studentAttendanceListing ? 'h-11 rounded-lg border border-slate-700 px-4 text-sm font-medium hover:border-green-400' : 'rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium hover:border-teal-400' ?>">Filter</button>
+    <?php if ($studentAttendanceListing || $search !== '' || $hasActiveFilters || $hasCustomPerPage): ?><a href="<?= Url::to($module['route']) ?>" class="<?= $studentAttendanceListing ? 'inline-flex h-11 items-center justify-center rounded-lg px-4 text-center text-sm text-white hover:text-white' : 'rounded-lg px-4 py-2.5 text-center text-sm text-white hover:text-white' ?>">Clear</a><?php endif; ?>
 </form>
 <?php endif; ?>
 
@@ -481,6 +494,24 @@ document.querySelectorAll('select[data-filter-depends-on]').forEach(sectionFilte
                         <span class="rounded-full px-2.5 py-1 text-xs <?= (int) $value === 1 ? 'bg-teal-400/10 text-teal-200' : 'bg-slate-700 text-slate-300' ?>"><?= (int) $value === 1 ? ($column['on'] ?? 'Yes') : ($column['off'] ?? 'No') ?></span>
                     <?php elseif ($format === 'badge'): ?>
                         <span class="<?= !empty($column['wrap']) ? 'inline-block max-w-full whitespace-normal break-words leading-snug ' : '' ?>rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300"><?= View::escape((string) ($value ?? '—')) ?></span>
+                    <?php elseif ($format === 'late_duration'): ?>
+                        <?php
+                        $lateCheckIn = trim((string) ($record['check_in'] ?? ''));
+                        $lateStatus = strtolower(trim((string) ($record['status'] ?? '')));
+                        $lateMatch = preg_match('/^([01]?[0-9]|2[0-3]):([0-5][0-9])(?::([0-5][0-9]))?$/', $lateCheckIn, $lateParts);
+                        $lateSeconds = $lateMatch === 1
+                            ? (int) $lateParts[1] * 3600 + (int) $lateParts[2] * 60 + (int) ($lateParts[3] ?? 0) - (int) ($studentLateCutoffSeconds ?? 33000)
+                            : 0;
+                        $lateText = '—';
+                        if ($lateStatus === 'late' && $lateSeconds > 0) {
+                            $lateMinutes = intdiv($lateSeconds, 60);
+                            $lateRemainder = $lateSeconds % 60;
+                            $lateText = ($lateMinutes > 0 ? $lateMinutes . ' min' : '')
+                                . ($lateMinutes > 0 && $lateRemainder > 0 ? ' ' : '')
+                                . ($lateRemainder > 0 ? $lateRemainder . ' sec' : '');
+                        }
+                        ?>
+                        <span class="text-slate-200"><?= View::escape($lateText) ?></span>
                     <?php elseif ($format === 'class_codes'): ?>
                         <?php $classCodeItems = []; foreach (explode('·', (string) ($value ?? '')) as $classCodeItem) { $parts = explode(':', $classCodeItem, 2); if (count($parts) === 2 && trim($parts[0]) !== '' && trim($parts[1]) !== '') $classCodeItems[] = [trim($parts[0]), trim($parts[1])]; } ?>
                         <?php if ($classCodeItems === []): ?><span class="text-slate-400">—</span><?php else: ?><div class="flex flex-wrap gap-1.5"><?php foreach ($classCodeItems as [$className, $subjectCode]): ?><span title="<?= View::escape($className . ' · ' . $subjectCode) ?>" class="inline-flex max-w-full items-center overflow-hidden rounded-md border border-emerald-200/15 bg-[#062b24]"><span class="truncate px-2 py-1 text-[11px] text-emerald-100/75"><?= View::escape($className) ?></span><span class="shrink-0 border-l border-emerald-200/15 bg-emerald-300/[0.08] px-2 py-1 font-mono text-xs font-semibold text-emerald-100"><?= View::escape($subjectCode) ?></span></span><?php endforeach; ?></div><?php endif; ?>

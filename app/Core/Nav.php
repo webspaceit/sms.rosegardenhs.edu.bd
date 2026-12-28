@@ -114,7 +114,7 @@ final class Nav
                 'icon' => 'calendarCheck',
                 'collapsible' => true,
                 'items' => [
-                    self::item('Student Attendance', '/attendance', 'calendarCheck'),
+                    self::item('Student Attendance', '/student-attendances', 'calendarCheck'),
                     self::item('Attendance Register', '/attendance-register', 'clipboard'),
                     self::item('Batch Attendance', '/batch-attendance', 'timer'),
                     self::item('Teacher Attendance', '/teacher-attendances', 'shield'),
@@ -282,6 +282,7 @@ final class Nav
         '/certificates' => 'certificates.manage',
         '/online-exams' => 'exams.manage',
         '/attendance' => 'attendance.manage',
+        '/student-attendances' => 'attendance.manage',
         '/attendance-register' => 'attendance.manage',
         '/batch-attendance' => 'attendance.manage',
         '/teacher-attendances' => 'attendance.manage',

@@ -237,7 +237,11 @@ final class Application
         $this->crud($router, new Crud(Branch::module()), '/branches');
 
         // Attendance
-        $this->crud($router, new Crud(Attendance::module()), '/attendance');
+        $studentAttendance = new Crud(Attendance::module());
+        $this->crud($router, $studentAttendance, '/student-attendances');
+        $router->get('/student-attendances/report', [$register, 'report']);
+        // Keep the old path working for saved bookmarks while navigation uses the dedicated student URL.
+        $this->crud($router, $studentAttendance, '/attendance');
         $router->get('/attendance-register', [$register, 'index']);
         $router->get('/batch-attendance', [$batchAttendance, 'create']);
         $router->post('/batch-attendance', [$batchAttendance, 'store']);

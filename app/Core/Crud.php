@@ -83,7 +83,11 @@ final class Crud
             if (!is_array($optionClassIds)) $optionClassIds = [];
             $filterDefinitions[] = array_merge($filter, ['options' => $options, 'optionClassIds' => $optionClassIds]);
             $candidate = trim((string) $request->input($name, ''));
-            if ($candidate !== '' && array_key_exists($candidate, $options)) {
+            $validDateFilter = ($filter['type'] ?? '') === 'date'
+                && preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $candidate) === 1
+                && DateTimeImmutable::createFromFormat('!Y-m-d', $candidate)?->format('Y-m-d') === $candidate
+                && $candidate <= date('Y-m-d');
+            if (($validDateFilter || ($candidate !== '' && array_key_exists($candidate, $options))) && $candidate !== '') {
                 $placeholder = '__filter_' . $name;
                 $where .= ($where === '' ? ' WHERE ' : ' AND ') . ($condition !== '' ? $condition : $column . ' = :' . $placeholder);
                 $bindings[$placeholder] = $candidate;
