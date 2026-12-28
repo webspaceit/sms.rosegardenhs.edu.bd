@@ -89,6 +89,17 @@ final class SchoolSettingController
                     ],
                 ],
             ],
+            'teacher_attendance_rules' => [
+                'title' => 'Teacher attendance rules',
+                'hint' => 'Calculate status from recorded times when saving the teacher register. Approved leave applies when there is no check-in.',
+                'fields' => [
+                    'teacher_attendance_auto' => ['label' => 'Calculate statuses automatically', 'type' => 'checkbox', 'default' => '1'],
+                    'teacher_attendance_start' => ['label' => 'School start time', 'type' => 'time', 'default' => '09:00'],
+                    'teacher_attendance_end' => ['label' => 'School end time', 'type' => 'time', 'default' => '16:00'],
+                    'teacher_attendance_grace' => ['label' => 'Late grace period (minutes)', 'type' => 'decimal', 'min' => 0, 'max' => 180, 'step' => 1, 'default' => 10],
+                    'teacher_attendance_half_minutes' => ['label' => 'Minimum minutes for a full day', 'type' => 'decimal', 'min' => 1, 'max' => 1440, 'step' => 1, 'default' => 240, 'hint' => 'A shorter completed shift is Half day. Check-out is needed to calculate duration.'],
+                ],
+            ],
             'dashboard_text' => [
                 'title' => 'Dashboard welcome text',
                 'hint' => 'Customize the administrator dashboard greeting and welcome panel for this campus.',
@@ -209,6 +220,14 @@ final class SchoolSettingController
                 ];
             }
         }
+        $groups['staff_attendance_rules'] = [
+            'title' => 'Staff attendance rules',
+            'hint' => 'Calculate staff status from recorded times when saving the staff register. Approved staff leave applies when there is no check-in.',
+            'fields' => [],
+        ];
+        foreach ($groups['teacher_attendance_rules']['fields'] as $key => $field) {
+            $groups['staff_attendance_rules']['fields'][str_replace('teacher_attendance_', 'staff_attendance_', $key)] = $field;
+        }
         return $groups;
     }
 
@@ -282,7 +301,7 @@ final class SchoolSettingController
 
     public function update(Request $request): void
     {
-        $groups = ['sidebar', 'academic', 'modules'];
+        $groups = ['sidebar', 'academic', 'modules', 'teacher_attendance_rules', 'staff_attendance_rules'];
         // Accept the dashboard fields from an older School Settings form still open in a tab.
         if ($request->input('dashboard_greeting') !== null) $groups[] = 'dashboard_text';
         $this->save($request, $groups, '/settings/school');
@@ -375,6 +394,29 @@ final class SchoolSettingController
             Toast::flash('Your session expired. Please try again.', 'error');
             header('Location: ' . Url::to($redirectPath), true, 419);
             exit;
+        }
+
+        if (in_array('teacher_attendance_rules', $groupKeys, true)) {
+            $rules = [];
+            foreach (array_keys(self::groups()['teacher_attendance_rules']['fields']) as $key) {
+                $rules[$key] = (string) $request->input($key, '');
+            }
+            if (!\App\Core\TeacherAttendancePolicy::valid($rules)) {
+                Toast::flash('Enter valid attendance hours and thresholds. End time must follow start time, and the full-day minimum must fit within the shift.', 'error');
+                header('Location: ' . Url::to($redirectPath));
+                exit;
+            }
+        }
+        if (in_array('staff_attendance_rules', $groupKeys, true)) {
+            $rules = [];
+            foreach (array_keys(self::groups()['teacher_attendance_rules']['fields']) as $key) {
+                $rules[$key] = (string) $request->input(str_replace('teacher_attendance_', 'staff_attendance_', $key), '');
+            }
+            if (!\App\Core\TeacherAttendancePolicy::valid($rules)) {
+                Toast::flash('Enter valid staff attendance hours and thresholds. End time must follow start time, and the full-day minimum must fit within the shift.', 'error');
+                header('Location: ' . Url::to($redirectPath));
+                exit;
+            }
         }
 
         $prefixDefaults = ['admission_prefix' => 'STU', 'teacher_id_prefix' => 'TCH', 'staff_id_prefix' => 'STF'];

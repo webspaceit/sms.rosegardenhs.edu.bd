@@ -4,18 +4,54 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\BranchContext;
+use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\Database;
 use App\Core\Guard;
 use App\Core\Request;
 use App\Core\Toast;
 use App\Core\Url;
+use App\Core\View;
+use App\Core\TeacherAttendancePolicy;
 use DateTimeImmutable;
 use Throwable;
 
 final class StaffAttendanceRegisterController
 {
     private const STATUSES = ['present', 'absent', 'late', 'half_day', 'leave'];
+
+    public function history(Request $request): void
+    {
+        Guard::requirePermission('staff-attendance.manage');
+        $search = mb_substr(trim((string) $request->input('q', '')), 0, 100);
+        $page = max(1, (int) $request->input('page', 1));
+        $limit = 50;
+        $where = ' WHERE (st.branch_id=:staff_branch OR (st.id IS NULL AND u.branch_id=:user_branch)) AND sa.branch_id=:attendance_branch';
+        $params = ['staff_branch' => BranchContext::id(), 'user_branch' => BranchContext::id(), 'attendance_branch' => BranchContext::id()];
+        if ($search !== '') {
+            $where .= ' AND (COALESCE(st.name,u.name) LIKE :name OR COALESCE(st.employee_id,u.email) LIKE :employee OR sa.remarks LIKE :remarks)';
+            foreach (['name', 'employee', 'remarks'] as $key) $params[$key] = '%' . $search . '%';
+        }
+        $from = ' FROM staff_attendances sa LEFT JOIN staff st ON st.id=sa.staff_id AND st.branch_id=sa.branch_id LEFT JOIN users u ON u.id=sa.user_id AND u.branch_id=sa.branch_id' . $where;
+        $db = Database::read();
+        $count = $db->prepare('SELECT COUNT(*)' . $from);
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+        $pages = max(1, (int) ceil($total / $limit));
+        $page = min($page, $pages);
+        $offset = ($page - 1) * $limit;
+        $query = $db->prepare('SELECT sa.date,sa.status,sa.check_in,sa.check_out,sa.remarks,COALESCE(st.name,u.name) AS person_name,COALESCE(st.employee_id,u.email) AS person_code' . $from . ' ORDER BY sa.date DESC, person_name, sa.id DESC LIMIT ' . $limit . ' OFFSET ' . $offset);
+        $query->execute($params);
+        View::render('attendance/staff-history', [
+            'title' => 'Staff attendance logs',
+            'user' => Auth::user(),
+            'records' => $query->fetchAll(),
+            'search' => $search,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
+        ]);
+    }
 
     public function save(Request $request): void
     {
@@ -37,6 +73,12 @@ final class StaffAttendanceRegisterController
 
         $rawStatuses = $request->input('statuses', []);
         $rawRemarks = $request->input('remarks', []);
+        $checkIns = $request->input('check_in', []);
+        $checkOuts = $request->input('check_out', []);
+        $manual = $request->input('manual_status', []);
+        if (!is_array($checkIns)) $checkIns = [];
+        if (!is_array($checkOuts)) $checkOuts = [];
+        if (!is_array($manual)) $manual = [];
         if (!is_array($rawStatuses)) $rawStatuses = [];
         if (!is_array($rawRemarks)) $rawRemarks = [];
         $entries = [];
@@ -46,7 +88,18 @@ final class StaffAttendanceRegisterController
             if ($staffId < 1 || !is_string($status) || !in_array($status, self::STATUSES, true)) continue;
             $remark = $rawRemarks[$staffId] ?? '';
             $remark = is_scalar($remark) ? trim((string) $remark) : '';
-            $entries[$staffId] = ['status' => $status, 'remarks' => mb_substr($remark, 0, 255)];
+            $times = [];
+            foreach (['check_in' => $checkIns, 'check_out' => $checkOuts] as $key => $values) {
+                $value = $values[$staffId] ?? '';
+                $value = is_string($value) ? trim($value) : '';
+                if ($value !== '' && !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$/', $value)) {
+                    Toast::flash('Enter valid staff check-in and check-out times.', 'error');
+                    header('Location: ' . $redirect);
+                    exit;
+                }
+                $times[$key] = $value !== '' ? $value : null;
+            }
+            $entries[$staffId] = ['status' => $status, 'remarks' => mb_substr($remark, 0, 255)] + $times;
         }
         if ($entries === []) {
             Toast::flash('Mark attendance for at least one staff member before saving.', 'error');
@@ -70,10 +123,17 @@ final class StaffAttendanceRegisterController
             $validIds = array_map('intval', $staffQuery->fetchAll(\PDO::FETCH_COLUMN));
             if ($validIds === []) throw new \RuntimeException('No selected staff were found in the current campus.');
 
-            $save = $database->prepare('INSERT INTO staff_attendances (staff_id,date,status,remarks,branch_id) VALUES (:staff,:date,:status,:remarks,:branch) ON DUPLICATE KEY UPDATE status=VALUES(status),remarks=VALUES(remarks),updated_at=CURRENT_TIMESTAMP');
+            $rules = TeacherAttendancePolicy::load($branch, 'staff');
+            $leaveQuery = $database->prepare("SELECT DISTINCT staff_id FROM staff_leave_requests WHERE branch_id=:branch AND status='approved' AND start_date<=:start_date AND end_date>=:end_date");
+            $leaveQuery->execute(['branch' => $branch, 'start_date' => $date, 'end_date' => $date]);
+            $approvedLeaves = array_fill_keys(array_map('intval', $leaveQuery->fetchAll(\PDO::FETCH_COLUMN)), true);
+            $save = $database->prepare('INSERT INTO staff_attendances (staff_id,date,status,remarks,branch_id,check_in,check_out) VALUES (:staff,:date,:status,:remarks,:branch,:check_in,:check_out) ON DUPLICATE KEY UPDATE status=VALUES(status),remarks=IF(:replace_remarks=1,VALUES(remarks),remarks),check_in=IF(VALUES(check_in) IS NULL,check_in,VALUES(check_in)),check_out=IF(VALUES(check_out) IS NULL,check_out,VALUES(check_out)),updated_at=CURRENT_TIMESTAMP');
             foreach ($validIds as $staffId) {
                 $entry = $entries[$staffId];
-                $save->execute(['staff' => $staffId, 'date' => $date, 'status' => $entry['status'], 'remarks' => $entry['remarks'] !== '' ? $entry['remarks'] : null, 'branch' => $branch]);
+                if (($manual[$staffId] ?? '') !== '1') {
+                    $entry['status'] = TeacherAttendancePolicy::status($rules, $entry['check_in'], $entry['check_out'], isset($approvedLeaves[$staffId]), $entry['status']);
+                }
+                $save->execute(['staff' => $staffId, 'date' => $date, 'status' => $entry['status'], 'remarks' => $entry['remarks'] !== '' ? $entry['remarks'] : null, 'branch' => $branch, 'check_in' => $entry['check_in'], 'check_out' => $entry['check_out'], 'replace_remarks' => array_key_exists($staffId, $rawRemarks) ? 1 : 0]);
             }
             $database->commit();
             Toast::flash(count($validIds) . ' staff attendance record' . (count($validIds) === 1 ? '' : 's') . ' saved.');

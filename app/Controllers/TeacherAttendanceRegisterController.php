@@ -12,6 +12,7 @@ use App\Core\Request;
 use App\Core\Toast;
 use App\Core\Url;
 use App\Core\View;
+use App\Core\TeacherAttendancePolicy;
 use DateTimeImmutable;
 use Throwable;
 
@@ -75,6 +76,8 @@ final class TeacherAttendanceRegisterController
         $rawRemarks = $request->input('remarks', []);
         $rawCheckIn = $request->input('check_in', []);
         $rawCheckOut = $request->input('check_out', []);
+        $manualStatuses = $request->input('manual_status', []);
+        if (!is_array($manualStatuses)) $manualStatuses = [];
         if (!is_array($rawCheckIn)) $rawCheckIn = [];
         if (!is_array($rawCheckOut)) $rawCheckOut = [];
         if (!is_array($rawStatuses)) $rawStatuses = [];
@@ -122,9 +125,20 @@ final class TeacherAttendanceRegisterController
             $validIds = array_map('intval', $teachers->fetchAll(\PDO::FETCH_COLUMN));
             if ($validIds === []) throw new \RuntimeException('No selected teachers were found in the current campus.');
 
+            $rules = TeacherAttendancePolicy::load($branch);
+            $leaveQuery = $database->prepare(
+                "SELECT DISTINCT l.teacher_id FROM leave_requests l JOIN teachers t ON t.id=l.teacher_id"
+                . " WHERE t.branch_id=:branch AND l.status='approved' AND l.start_date<=:start_date AND l.end_date>=:end_date"
+            );
+            $leaveQuery->execute(['branch' => $branch, 'start_date' => $date, 'end_date' => $date]);
+            $approvedLeaves = array_fill_keys(array_map('intval', $leaveQuery->fetchAll(\PDO::FETCH_COLUMN)), true);
+
             $save = $database->prepare('INSERT INTO teacher_attendances (teacher_id,date,status,remarks,branch_id,check_in,check_out) VALUES (:teacher,:date,:status,:remarks,:branch,:check_in,:check_out) ON DUPLICATE KEY UPDATE status=VALUES(status),remarks=IF(:replace_remarks=1,VALUES(remarks),remarks),check_in=IF(VALUES(check_in) IS NULL,check_in,VALUES(check_in)),check_out=IF(VALUES(check_out) IS NULL,check_out,VALUES(check_out)),updated_at=CURRENT_TIMESTAMP');
             foreach ($validIds as $teacherId) {
                 $entry = $entries[$teacherId];
+                if (($manualStatuses[$teacherId] ?? '') !== '1') {
+                    $entry['status'] = TeacherAttendancePolicy::status($rules, $entry['check_in'], $entry['check_out'], isset($approvedLeaves[$teacherId]), $entry['status']);
+                }
                 $save->execute(['teacher' => $teacherId, 'date' => $date, 'status' => $entry['status'], 'remarks' => $entry['remarks'] !== '' ? $entry['remarks'] : null, 'branch' => $branch, 'check_in' => $entry['check_in'], 'check_out' => $entry['check_out'], 'replace_remarks' => array_key_exists($teacherId, $rawRemarks) ? 1 : 0]);
             }
             $database->commit();

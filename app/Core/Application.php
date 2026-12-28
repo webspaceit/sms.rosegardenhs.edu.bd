@@ -246,6 +246,8 @@ final class Application
         $router->get('/teacher-attendances/history', [(new TeacherAttendanceRegisterController()), 'history']);
         $this->crud($router, new Crud(StaffAttendance::module()), '/staff-attendances');
         $router->post('/staff-attendances/register', [(new StaffAttendanceRegisterController()), 'save']);
+        $router->get('/staff-attendances/history', [(new StaffAttendanceRegisterController()), 'history']);
+        $this->crud($router, new Crud(\App\Models\StaffLeaveRequest::module()), '/staff-leave-requests');
         $this->crud($router, new Crud(Staff::module()), '/staff');
         $this->crud($router, new Crud(StaffDesignation::module()), '/staff-designations');
         $this->crud($router, new Crud(LeaveRequest::module()), '/leave-requests');

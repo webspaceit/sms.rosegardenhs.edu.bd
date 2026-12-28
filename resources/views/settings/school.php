@@ -17,7 +17,7 @@ use App\Core\View;
 
         <div class="<?= !empty($wideLayout) ? 'grid min-w-0 gap-6 xl:grid-cols-2' : 'space-y-6' ?>">
         <?php foreach ($groups as $groupKey => $group): ?>
-            <section class="min-w-0 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4 sm:p-6 <?= !empty($wideLayout) && (count($groups) === 1 || in_array($groupKey, ['display', 'id_cards_front', 'id_cards_back', 'print_signatures', 'sidebar'], true)) ? 'xl:col-span-2' : '' ?>">
+            <section<?= in_array($groupKey, ['teacher_attendance_rules', 'staff_attendance_rules'], true) ? ' id="' . str_replace('_', '-', $groupKey) . '"' : '' ?> class="min-w-0 rounded-2xl border border-green-900/60 bg-[#0b3425]/80 p-4 sm:p-6 <?= !empty($wideLayout) && (count($groups) === 1 || in_array($groupKey, ['display', 'id_cards_front', 'id_cards_back', 'print_signatures', 'sidebar'], true)) ? 'xl:col-span-2' : '' ?>">
                 <h2 class="font-semibold"><?= View::escape($group['title']) ?></h2>
                 <p class="mt-1 text-sm text-slate-500"><?= View::escape($group['hint']) ?></p>
                 <?php if (!empty($group['actionUrl']) && !empty($group['actionLabel'])): ?>
@@ -264,7 +264,7 @@ use App\Core\View;
                                 <label for="setting-<?= View::escape($key) ?>" class="mb-1.5 block text-sm text-slate-300"><?= View::escape($field['label']) ?></label>
                                 <?php if ($key === 'id_card_back_signature_label'): ?><p class="mb-1.5 text-xs text-slate-500">Customize this text on printed ID cards.</p><?php endif; ?>
                                 <?php $isPhone = str_contains(strtolower($key), 'phone') || str_contains(strtolower($key), 'mobile'); ?>
-                                <input id="setting-<?= View::escape($key) ?>" name="<?= View::escape($key) ?>" type="<?= $isPhone ? 'tel' : 'text' ?>" value="<?= View::escape($values[$key] ?? (string) ($field['default'] ?? '')) ?>" maxlength="<?= $isPhone ? 14 : (int) ($field['max'] ?? 0) ?>"<?= $isPhone ? ' inputmode="tel" pattern="(?:\+?88)?01[3-9][0-9]{8}" title="Enter a valid Bangladesh mobile number, e.g. 01712345678 or +8801712345678." placeholder="01XXXXXXXXX or +8801XXXXXXXXX"' : '' ?> class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm outline-none focus:border-teal-400">
+                                <input id="setting-<?= View::escape($key) ?>" name="<?= View::escape($key) ?>" type="<?= ($field['type'] ?? '') === 'time' ? 'time' : ($isPhone ? 'tel' : 'text') ?>" value="<?= View::escape($values[$key] ?? (string) ($field['default'] ?? '')) ?>"<?= ($field['type'] ?? '') === 'time' ? ' required' : ' maxlength="' . ($isPhone ? 14 : (int) ($field['max'] ?? 0)) . '"' ?><?= $isPhone ? ' inputmode="tel" pattern="(?:\+?88)?01[3-9][0-9]{8}" title="Enter a valid Bangladesh mobile number, e.g. 01712345678 or +8801712345678." placeholder="01XXXXXXXXX or +8801XXXXXXXXX"' : '' ?> class="w-full rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2.5 text-sm outline-none focus:border-teal-400">
                                 <?php if (!empty($field['hint'])): ?><p class="mt-1 text-xs text-slate-500"><?= View::escape((string) $field['hint']) ?></p><?php endif; ?>
                             </div>
                         <?php endif; ?>

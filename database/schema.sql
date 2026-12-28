@@ -837,6 +837,24 @@ CREATE TABLE IF NOT EXISTS staff_attendances (
     CONSTRAINT staff_attendances_staff_fk FOREIGN KEY (staff_id) REFERENCES staff (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS staff_leave_requests (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    staff_id BIGINT UNSIGNED NOT NULL,
+    branch_id BIGINT UNSIGNED NOT NULL,
+    type ENUM('sick','casual','annual','maternity','unpaid') NOT NULL DEFAULT 'casual',
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    reason VARCHAR(255) NULL,
+    status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+    admin_remarks VARCHAR(255) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NULL,
+    PRIMARY KEY (id),
+    KEY staff_leave_dates_index (branch_id, staff_id, start_date, end_date),
+    CONSTRAINT staff_leave_staff_fk FOREIGN KEY (staff_id) REFERENCES staff (id) ON DELETE CASCADE,
+    CONSTRAINT staff_leave_branch_fk FOREIGN KEY (branch_id) REFERENCES branches (id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS leave_requests (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     teacher_id BIGINT UNSIGNED NOT NULL,

@@ -120,6 +120,7 @@ final class Nav
                     self::item('Teacher Attendance', '/teacher-attendances', 'shield'),
                     self::item('Leave Requests', '/leave-requests', 'scroll'),
                     self::item('Staff Attendance', '/staff-attendances', 'clipboard'),
+                    self::item('Staff Leave Requests', '/staff-leave-requests', 'scroll'),
                 ],
             ],
             [
@@ -286,6 +287,8 @@ final class Nav
         '/teacher-attendances' => 'attendance.manage',
         '/leave-requests' => 'attendance.manage',
         '/staff-attendances' => 'staff-attendance.manage',
+        '/staff-attendances/history' => 'staff-attendance.manage',
+        '/staff-leave-requests' => 'staff-attendance.manage',
         '/fee-heads' => 'fees.manage',
         '/fee-structures' => 'fees.manage',
         '/fees' => 'fees.manage',

@@ -6,6 +6,7 @@ namespace App\Services;
 use App\Core\BranchContext;
 use App\Core\Database;
 use App\Core\Env;
+use App\Core\TeacherAttendancePolicy;
 use DateTimeImmutable;
 use DateTimeZone;
 use RuntimeException;
@@ -104,14 +105,26 @@ final class HikvisionAttendanceSync
             . 'VALUES (:key,:device,:branch,:type,:person,:date,:direction,:time,:raw,:now)'
         );
         $readRegister = [
-            'teacher' => $pdo->prepare('SELECT check_in,check_out FROM teacher_attendances WHERE teacher_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
+            'teacher' => $pdo->prepare('SELECT status,check_in,check_out FROM teacher_attendances WHERE teacher_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
             'student' => $pdo->prepare('SELECT check_in,check_out FROM attendances WHERE student_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
-            'staff' => $pdo->prepare('SELECT check_in,check_out FROM staff_attendances WHERE staff_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
+            'staff' => $pdo->prepare('SELECT status,check_in,check_out FROM staff_attendances WHERE staff_id=:person AND date=:date AND branch_id=:branch LIMIT 1'),
         ];
         $setRegisterTime = [
             'teacher' => $pdo->prepare('UPDATE teacher_attendances SET check_in=:check_in,check_out=:check_out WHERE teacher_id=:person AND date=:date AND branch_id=:branch'),
             'student' => $pdo->prepare('UPDATE attendances SET check_in=:check_in,check_out=:check_out WHERE student_id=:person AND date=:date AND branch_id=:branch'),
             'staff' => $pdo->prepare('UPDATE staff_attendances SET check_in=:check_in,check_out=:check_out WHERE staff_id=:person AND date=:date AND branch_id=:branch'),
+        ];
+        $attendancePolicies = [
+            'teacher' => TeacherAttendancePolicy::load($branchId),
+            'staff' => TeacherAttendancePolicy::load($branchId, 'staff'),
+        ];
+        $approvedLeave = [
+            'teacher' => $pdo->prepare("SELECT 1 FROM leave_requests WHERE teacher_id=:person AND status='approved' AND start_date<=:start_date AND end_date>=:end_date LIMIT 1"),
+            'staff' => $pdo->prepare("SELECT 1 FROM staff_leave_requests WHERE branch_id=:branch AND staff_id=:person AND status='approved' AND start_date<=:start_date AND end_date>=:end_date LIMIT 1"),
+        ];
+        $setCalculatedStatus = [
+            'teacher' => $pdo->prepare('UPDATE teacher_attendances SET status=:status WHERE teacher_id=:person AND date=:date AND branch_id=:branch'),
+            'staff' => $pdo->prepare('UPDATE staff_attendances SET status=:status WHERE staff_id=:person AND date=:date AND branch_id=:branch'),
         ];
 
         $position = 0;
@@ -255,6 +268,24 @@ final class HikvisionAttendanceSync
                     'date' => $date,
                     'branch' => $branchId,
                 ]);
+                if (isset($attendancePolicies[$type])) {
+                    $leaveParameters = ['person' => $personId, 'start_date' => $date, 'end_date' => $date];
+                    if ($type === 'staff') $leaveParameters['branch'] = $branchId;
+                    $approvedLeave[$type]->execute($leaveParameters);
+                    $status = TeacherAttendancePolicy::status(
+                        $attendancePolicies[$type],
+                        $next['check_in'],
+                        $next['check_out'],
+                        $approvedLeave[$type]->fetchColumn() !== false,
+                        (string) ($row['status'] ?? 'present')
+                    );
+                    $setCalculatedStatus[$type]->execute([
+                        'status' => $status,
+                        'person' => $personId,
+                        'date' => $date,
+                        'branch' => $branchId,
+                    ]);
+                }
             }
             $position += count($events);
             if (count($events) < $pageSize) {

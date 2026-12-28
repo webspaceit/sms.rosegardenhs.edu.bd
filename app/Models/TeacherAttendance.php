@@ -31,7 +31,7 @@ final class TeacherAttendance
             'fields' => [
                 ['name' => 'teacher_id', 'label' => 'Teacher', 'type' => 'select', 'required' => true, 'options' => [Catalogue::class, 'teachers']],
                 ['name' => 'date', 'label' => 'Date', 'type' => 'date', 'required' => true],
-                ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'required' => true, 'default' => 'present', 'options' => [
+                ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'required' => true, 'default' => 'absent', 'options' => [
                     'present' => 'Present',
                     'absent' => 'Absent',
                     'late' => 'Late',
