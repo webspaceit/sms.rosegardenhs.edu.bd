@@ -44,6 +44,17 @@ $faceRosterAttribute = static function (array $people): string {
     return View::escape((string) json_encode($roster, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 };
 $faceModelBase = View::escape(Url::to('/assets/face-attendance/models/'));
+$formatAttendanceTime = static function (mixed $value): string {
+    $raw = trim((string) ($value ?? ''));
+    if ($raw === '') {
+        return '';
+    }
+    $parsed = DateTimeImmutable::createFromFormat('!H:i:s', strlen($raw) === 5 ? $raw . ':00' : $raw);
+    if ($parsed === false) {
+        $parsed = DateTimeImmutable::createFromFormat('!H:i', $raw);
+    }
+    return $parsed instanceof DateTimeImmutable ? $parsed->format('g:i:s A') : $raw;
+};
 ?>
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
@@ -86,7 +97,8 @@ $faceModelBase = View::escape(Url::to('/assets/face-attendance/models/'));
                         <td class="px-3 py-2.5"><?= View::escape($teacher['designation'] ?: '—') ?></td>
                         <td class="px-3 py-2.5"><select name="statuses[<?= (int) $teacher['id'] ?>]" class="w-full max-w-[180px] rounded-lg border border-green-800/80 bg-[#062f2d] px-3 py-2 text-sm"><?php foreach (['present' => 'Present', 'absent' => 'Absent', 'late' => 'Late', 'half_day' => 'Half day', 'leave' => 'Leave'] as $statusValue => $statusLabel): ?><option value="<?= $statusValue ?>"<?= (($teacher['status'] ?? null) === null ? $statusValue === 'present' : $teacher['status'] === $statusValue) ? ' selected' : '' ?>><?= $statusLabel ?></option><?php endforeach; ?></select></td>
                         <?php foreach (['check_in' => 'Check in', 'check_out' => 'Check out'] as $timeKey => $timeLabel): ?>
-                            <td class="px-3 py-2.5"><input type="time" step="1" name="<?= $timeKey ?>[<?= (int) $teacher['id'] ?>]" value="<?= View::escape((string) ($teacher[$timeKey] ?? '')) ?>" aria-label="<?= View::escape($timeLabel . ' for ' . $teacher['name']) ?>" class="rounded-lg border border-green-800/80 bg-[#062f2d] px-2 py-2 text-sm"></td>
+                            <?php $timeRaw = trim((string) ($teacher[$timeKey] ?? '')); $timeDisplay = $formatAttendanceTime($timeRaw); ?>
+                            <td class="px-3 py-2.5"><input type="text" name="<?= $timeKey ?>[<?= (int) $teacher['id'] ?>]" value="<?= View::escape($timeDisplay) ?>" placeholder="hh:mm:ss AM/PM" autocomplete="off" inputmode="text" aria-label="<?= View::escape($timeLabel . ' for ' . $teacher['name']) ?>" data-attendance-time data-time24="<?= View::escape($timeRaw) ?>" class="w-[132px] rounded-lg border border-green-800/80 bg-[#062f2d] px-2 py-2 text-sm tabular-nums"></td>
                         <?php endforeach; ?>
                     </tr>
                 <?php endforeach; ?>
@@ -101,6 +113,30 @@ $faceModelBase = View::escape(Url::to('/assets/face-attendance/models/'));
         search?.addEventListener('input', () => {
             const query = search.value.trim().toLocaleLowerCase();
             document.querySelectorAll('[data-teacher-row]').forEach(row => { row.hidden = query !== '' && !row.dataset.search.includes(query); });
+        });
+        const formatAttendanceTime = input => {
+            const raw = input.value.trim();
+            if (raw === '') { input.value = ''; input.dataset.time24 = ''; input.setCustomValidity(''); return; }
+            const match = raw.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?$/i);
+            if (!match) { input.setCustomValidity('Enter a time like 06:45:07 PM'); return; }
+            let hour = Number(match[1]);
+            const minute = Number(match[2]);
+            const second = Number(match[3] ?? 0);
+            let period = (match[4] ?? '').toUpperCase();
+            if (minute > 59 || second > 59) { input.setCustomValidity('Enter a valid time'); return; }
+            if (period === '') {
+                period = hour >= 12 ? 'PM' : 'AM';
+            } else if (hour < 1 || hour > 12) {
+                input.setCustomValidity('Hour must be between 1 and 12'); return;
+            }
+            const hour24 = (hour % 12) + (period === 'PM' ? 12 : 0);
+            input.dataset.time24 = `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}`;
+            input.value = `${hour}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')} ${period}`;
+            input.setCustomValidity('');
+        };
+        document.querySelectorAll('[data-attendance-time]').forEach(input => {
+            input.addEventListener('blur', () => formatAttendanceTime(input));
+            input.addEventListener('change', () => formatAttendanceTime(input));
         });
     })();
     </script>

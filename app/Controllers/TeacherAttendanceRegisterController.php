@@ -90,12 +90,13 @@ final class TeacherAttendanceRegisterController
             foreach (['check_in' => $rawCheckIn, 'check_out' => $rawCheckOut] as $key => $values) {
                 $value = $values[$teacherId] ?? '';
                 $value = is_string($value) ? trim($value) : '';
-                if ($value !== '' && !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$/', $value)) {
-                    Toast::flash('Enter valid check-in and check-out times.', 'error');
+                $normalized = $value === '' ? null : self::normalizeTime($value);
+                if ($value !== '' && $normalized === null) {
+                    Toast::flash('Enter valid check-in and check-out times (12-hour format with AM/PM, e.g. 06:45:07 PM).', 'error');
                     header('Location: ' . $redirect);
                     exit;
                 }
-                $times[$key] = $value !== '' ? $value : null;
+                $times[$key] = $normalized;
             }
             $entries[$teacherId] = ['status' => $status, 'remarks' => mb_substr($remark, 0, 255)] + $times;
         }
@@ -136,5 +137,28 @@ final class TeacherAttendanceRegisterController
 
         header('Location: ' . $redirect);
         exit;
+    }
+
+    /**
+     * Accepts 12-hour times with AM/PM (e.g. "06:45:07 PM", "6:45 pm", "12:05 AM")
+     * and legacy 24-hour values ("18:45:07"), returning a 24-hour H:i:s string.
+     */
+    private static function normalizeTime(string $value): ?string
+    {
+        if (preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$/', $value)) {
+            return strlen($value) === 5 ? $value . ':00' : $value;
+        }
+        if (!preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)$/i', $value, $matches)) {
+            return null;
+        }
+        $hour12 = (int) $matches[1];
+        $minute = (int) $matches[2];
+        $second = isset($matches[3]) ? (int) $matches[3] : 0;
+        if ($hour12 < 1 || $hour12 > 12 || $minute > 59 || $second > 59) {
+            return null;
+        }
+        $period = strtoupper($matches[4]);
+        $hour24 = ($hour12 % 12) + ($period === 'PM' ? 12 : 0);
+        return sprintf('%02d:%02d:%02d', $hour24, $minute, $second);
     }
 }

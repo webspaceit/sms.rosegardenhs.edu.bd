@@ -24,7 +24,8 @@ use App\Core\View;
         <?php else: foreach ($records as $record): ?>
             <tr>
                 <?php foreach (['date', 'employee_id', 'name', 'check_in', 'check_out', 'status', 'remarks'] as $key): ?>
-                    <td class="px-3 py-3"><?= View::escape(($record[$key] ?? '') !== '' ? $record[$key] : '—') ?></td>
+                    <?php $rawValue = $record[$key] ?? ''; $isTime = in_array($key, ['check_in', 'check_out'], true) && trim((string) $rawValue) !== ''; ?>
+                    <td class="px-3 py-3"><?= View::escape($isTime ? (new DateTimeImmutable((string) $rawValue))->format('g:i:s A') : ($rawValue !== '' ? $rawValue : '—')) ?></td>
                 <?php endforeach; ?>
             </tr>
         <?php endforeach; endif; ?>
