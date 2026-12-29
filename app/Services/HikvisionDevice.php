@@ -266,6 +266,9 @@ final class HikvisionDevice
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 12,
             CURLOPT_TIMEOUT => 25,
+            // The terminal is on the local network. Ignore HTTP_PROXY from the
+            // shell or web server so the request goes straight to the device.
+            CURLOPT_PROXY => '',
             CURLOPT_HTTPAUTH => CURLAUTH_DIGEST,
             CURLOPT_USERPWD => $config['username'] . ':' . $config['password'],
             CURLOPT_SSL_VERIFYPEER => (bool) ($config['verify_tls'] ?? Env::bool('HIKVISION_ISAPI_VERIFY_TLS', true)),

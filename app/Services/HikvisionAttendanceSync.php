@@ -144,8 +144,12 @@ final class HikvisionAttendanceSync
                     'raw_status' => mb_substr(trim((string) ($event['attendanceStatus'] ?? '')), 0, 32),
                 ];
             }
-            $position += count($list);
-            if (count($list) < $pageSize) {
+            $received = count($list);
+            $position += $received;
+            // Some firmware caps the page below maxResults (for example 30
+            // events). Keep reading with the page offset until totalMatches
+            // is reached, not until a full requested page comes back.
+            if ($received === 0) {
                 break;
             }
         }
@@ -503,6 +507,9 @@ final class HikvisionAttendanceSync
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 12,
             CURLOPT_TIMEOUT => 25,
+            // The terminal is on the local network. Ignore HTTP_PROXY from the
+            // shell or web server so the request goes straight to the device.
+            CURLOPT_PROXY => '',
             CURLOPT_HTTPAUTH => CURLAUTH_DIGEST,
             CURLOPT_USERPWD => $username . ':' . $password,
             CURLOPT_SSL_VERIFYPEER => $verifyTls,
