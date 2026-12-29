@@ -38,7 +38,7 @@ Env::load(BASE_PATH . '/.env');
 date_default_timezone_set((string) Env::get('APP_TIMEZONE', 'Asia/Dhaka'));
 
 $command = $argv[1] ?? 'list';
-$branchId = (int) Env::get('HIKVISION_BRANCH_ID', 0);
+$branchId = (int) (\App\Services\HikvisionSettings::connection()['branch_id'] ?? 0);
 if ($branchId <= 0) {
     $branchId = 1;
 }

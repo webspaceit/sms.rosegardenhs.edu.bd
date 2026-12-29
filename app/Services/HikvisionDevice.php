@@ -26,22 +26,30 @@ final class HikvisionDevice
         $branchId = $config['branch_id'];
         $pdo = Database::connection();
 
-        $state = $pdo->prepare('SELECT last_polled_at FROM hikvision_sync_state WHERE device_key=:device AND branch_id=:branch LIMIT 1');
-        $state->execute(['device' => $config['device_key'], 'branch' => $branchId]);
-        $lastPolled = $state->fetchColumn();
+        try {
+            $state = $pdo->prepare('SELECT last_polled_at FROM hikvision_sync_state WHERE device_key=:device AND branch_id=:branch LIMIT 1');
+            $state->execute(['device' => $config['device_key'], 'branch' => $branchId]);
+            $lastPolled = $state->fetchColumn();
+        } catch (\Throwable) {
+            $lastPolled = false;
+        }
 
-        $counts = $pdo->prepare(
-            'SELECT
-                (SELECT COUNT(*) FROM attendances WHERE branch_id=:b1 AND remarks=:mark1) AS students,
-                (SELECT COUNT(*) FROM teacher_attendances WHERE branch_id=:b2 AND remarks=:mark2) AS teachers,
-                (SELECT COUNT(*) FROM staff_attendances WHERE branch_id=:b3 AND remarks=:mark3) AS staff'
-        );
-        $counts->execute([
-            'b1' => $branchId, 'mark1' => 'Hikvision terminal',
-            'b2' => $branchId, 'mark2' => 'Hikvision terminal',
-            'b3' => $branchId, 'mark3' => 'Hikvision terminal',
-        ]);
-        $marked = $counts->fetch() ?: [];
+        try {
+            $counts = $pdo->prepare(
+                'SELECT
+                    (SELECT COUNT(*) FROM attendances WHERE branch_id=:b1 AND remarks=:mark1) AS students,
+                    (SELECT COUNT(*) FROM teacher_attendances WHERE branch_id=:b2 AND remarks=:mark2) AS teachers,
+                    (SELECT COUNT(*) FROM staff_attendances WHERE branch_id=:b3 AND remarks=:mark3) AS staff'
+            );
+            $counts->execute([
+                'b1' => $branchId, 'mark1' => 'Hikvision terminal',
+                'b2' => $branchId, 'mark2' => 'Hikvision terminal',
+                'b3' => $branchId, 'mark3' => 'Hikvision terminal',
+            ]);
+            $marked = $counts->fetch() ?: [];
+        } catch (\Throwable) {
+            $marked = [];
+        }
 
         $status = [
             'configured' => $config['configured'],
@@ -61,25 +69,67 @@ final class HikvisionDevice
         ];
 
         if (!$config['configured']) {
-            $status['error'] = 'Set HIKVISION_ISAPI_BASE_URL, HIKVISION_ISAPI_USERNAME and HIKVISION_ISAPI_PASSWORD in .env to enable this screen.';
+            $status['error'] = 'Set the terminal address, account and password in the Attendance Terminal setup, or in .env.';
             return $status;
         }
 
         try {
-            $info = self::request('GET', '/ISAPI/System/deviceInfo', $config);
             $status['reachable'] = true;
-            $device = $info['DeviceInfo'] ?? $info;
-            $status['device_info'] = [
-                'device_name' => (string) ($device['deviceName'] ?? ''),
-                'model' => (string) ($device['model'] ?? ''),
-                'serial' => (string) ($device['serialNumber'] ?? ''),
-                'firmware' => (string) ($device['firmwareVersion'] ?? ''),
-            ];
+            $status['device_info'] = self::deviceInfo($config);
         } catch (RuntimeException $error) {
             $status['error'] = $error->getMessage();
         }
 
         return $status;
+    }
+
+    /**
+     * Model, serial and firmware of the terminal at the given connection.
+     *
+     * @param array<string, mixed>|null $config
+     * @return array{device_name:string, model:string, serial:string, firmware:string}
+     */
+    public static function deviceInfo(?array $config = null): array
+    {
+        $config = $config ?? self::config();
+        $info = self::request('GET', '/ISAPI/System/deviceInfo', $config);
+        $device = $info['DeviceInfo'] ?? $info;
+        return [
+            'device_name' => (string) ($device['deviceName'] ?? ''),
+            'model' => (string) ($device['model'] ?? ''),
+            'serial' => (string) ($device['serialNumber'] ?? ''),
+            'firmware' => (string) ($device['firmwareVersion'] ?? ''),
+        ];
+    }
+
+    /**
+     * Check a candidate connection before it is saved from the dashboard.
+     *
+     * @param array{base_url:string, username:string, password:string, verify_tls:bool} $candidate
+     * @return array{ok:bool, device:array<string,string>|null, error:string|null}
+     */
+    public static function testConnection(array $candidate): array
+    {
+        $config = [
+            'base_url' => rtrim(trim($candidate['base_url']), '/'),
+            'username' => trim($candidate['username']),
+            'password' => (string) $candidate['password'],
+            'branch_id' => (int) ($candidate['branch_id'] ?? 0),
+            'device_key' => '',
+            'verify_tls' => (bool) ($candidate['verify_tls'] ?? true),
+            'configured' => true,
+        ];
+        if ($config['base_url'] === '' || $config['username'] === '' || $config['password'] === '') {
+            return ['ok' => false, 'device' => null, 'error' => 'Enter the terminal address, username and password first.'];
+        }
+        if (!str_starts_with($config['base_url'], 'http://') && !str_starts_with($config['base_url'], 'https://')) {
+            return ['ok' => false, 'device' => null, 'error' => 'The terminal address must start with http:// or https://.'];
+        }
+        try {
+            return ['ok' => true, 'device' => self::deviceInfo($config), 'error' => null];
+        } catch (\Throwable $error) {
+            return ['ok' => false, 'device' => null, 'error' => $error->getMessage()];
+        }
     }
 
     /**
@@ -178,21 +228,16 @@ final class HikvisionDevice
     /** @return array<string, mixed> */
     public static function config(): array
     {
-        $baseUrl = rtrim(trim((string) Env::get('HIKVISION_ISAPI_BASE_URL', '')), '/');
-        $username = trim((string) Env::get('HIKVISION_ISAPI_USERNAME', ''));
-        $password = (string) Env::get('HIKVISION_ISAPI_PASSWORD', '');
-        $branchId = (int) Env::get('HIKVISION_BRANCH_ID', 0);
-        if ($branchId <= 0) {
-            $branchId = BranchContext::id();
-        }
-
+        $connection = HikvisionSettings::connection();
         return [
-            'base_url' => $baseUrl,
-            'username' => $username,
-            'password' => $password,
-            'branch_id' => $branchId,
-            'device_key' => $baseUrl === '' ? '' : hash('sha256', strtolower($baseUrl)),
-            'configured' => $baseUrl !== '' && $username !== '' && $password !== '',
+            'base_url' => $connection['base_url'],
+            'username' => $connection['username'],
+            'password' => $connection['password'],
+            'branch_id' => $connection['branch_id'],
+            'device_key' => $connection['device_key'],
+            'configured' => $connection['configured'],
+            'verify_tls' => $connection['verify_tls'],
+            'source' => $connection['source'],
         ];
     }
 
@@ -223,8 +268,8 @@ final class HikvisionDevice
             CURLOPT_TIMEOUT => 25,
             CURLOPT_HTTPAUTH => CURLAUTH_DIGEST,
             CURLOPT_USERPWD => $config['username'] . ':' . $config['password'],
-            CURLOPT_SSL_VERIFYPEER => Env::bool('HIKVISION_ISAPI_VERIFY_TLS', true),
-            CURLOPT_SSL_VERIFYHOST => Env::bool('HIKVISION_ISAPI_VERIFY_TLS', true) ? 2 : 0,
+            CURLOPT_SSL_VERIFYPEER => (bool) ($config['verify_tls'] ?? Env::bool('HIKVISION_ISAPI_VERIFY_TLS', true)),
+            CURLOPT_SSL_VERIFYHOST => (bool) ($config['verify_tls'] ?? Env::bool('HIKVISION_ISAPI_VERIFY_TLS', true)) ? 2 : 0,
         ];
         if ($method === 'POST') {
             $options[CURLOPT_POST] = true;

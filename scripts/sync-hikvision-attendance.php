@@ -5,8 +5,10 @@ declare(strict_types=1);
  * Pull attendance events from a Hikvision MinMoe terminal and write them to
  * the student, teacher, and staff attendance registers.
  *
- * Configure HIKVISION_ISAPI_* in .env, then schedule this with cron every
- * minute. Device employee numbers must match student_id or employee_id.
+ * The terminal connection comes from the Attendance Terminal dashboard setup,
+ * or from HIKVISION_* in .env. Schedule this with cron (server) or Task
+ * Scheduler (school PC) every minute. Device employee numbers must match
+ * student_id or employee_id, or a link created on the Attendance Terminal page.
  *
  * Usage:
  *   php scripts/sync-hikvision-attendance.php                 normal poll

@@ -722,6 +722,13 @@ CREATE TABLE IF NOT EXISTS salary_payments (
 -- Attendance
 -- ---------------------------------------------------------------------------
 
+CREATE TABLE IF NOT EXISTS hikvision_settings (
+    `key` VARCHAR(50) NOT NULL,
+    value TEXT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS hikvision_sync_state (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     device_key CHAR(64) NOT NULL,

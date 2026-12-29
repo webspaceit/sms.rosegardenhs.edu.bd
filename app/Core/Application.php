@@ -16,6 +16,7 @@ use App\Controllers\BatchAttendanceController;
 use App\Controllers\BulkMarkController;
 use App\Controllers\ClassTeacherController;
 use App\Controllers\DashboardController;
+use App\Controllers\HikvisionAgentController;
 use App\Controllers\HikvisionController;
 use App\Controllers\IdCardController;
 use App\Controllers\OnlineExamController;
@@ -349,6 +350,11 @@ final class Application
         // Settings
         $router->get('/settings/hikvision', [(new HikvisionController()), 'index']);
         $router->post('/settings/hikvision/sync', [(new HikvisionController()), 'sync']);
+        $router->post('/settings/hikvision/save', [(new HikvisionController()), 'save']);
+        $router->post('/settings/hikvision/test', [(new HikvisionController()), 'test']);
+        $router->post('/settings/hikvision/link', [(new HikvisionController()), 'link']);
+        $router->post('/settings/hikvision/unlink', [(new HikvisionController()), 'unlink']);
+        $router->post('/api/hikvision/events', [(new HikvisionAgentController()), 'ingest']);
         $router->get('/settings/identity', [$schoolSettings, 'identity']);
         $router->post('/settings/identity', [$schoolSettings, 'updateIdentity']);
         $router->get('/settings/display', [$schoolSettings, 'display']);

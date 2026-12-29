@@ -106,6 +106,21 @@ The sync first tries an exact ID match, then falls back to a link row for that c
 
 **Attendance Terminal screen.** *Settings → Attendance Terminal* shows whether the terminal is reachable, when the app last polled it, how many people it has marked, and the device model and firmware it reports. It also lists the people the school knows about but the terminal has never reported — those are the ones whose swipes are being dropped, and the screen prints the exact employee ID to enrol on the device.
 
+**Setting up the terminal from the dashboard.** Open *Settings → Attendance Terminal* and use the **Terminal connection** form: terminal address (for example `http://192.168.10.101`), account, password, and the campus the terminal serves. **Test connection** checks the address without saving, and **Save connection** stores the values in the `hikvision_settings` table. Saved values override the matching `HIKVISION_*` values in `.env`, so a server can be switched to another terminal or another PC without editing files. The password is never shown again — leave the field blank to keep the saved one. **Terminal number links** on the same screen maps a terminal user number (for example `42`) to a teacher, staff member or student, so people who were enrolled with short numbers are still matched.
+
+**Syncing from a school PC (no VPN).** When the server cannot reach the school LAN, a PC inside the school network runs the agent instead: it reads the terminal directly and POSTs the events to `POST /api/hikvision/events` on the server, which writes them to the registers exactly as the direct sync does. Set a long random `HIKVISION_AGENT_KEY` in the server `.env`; the Attendance Terminal screen then shows the exact command to run on the school PC. On the school PC:
+
+```env
+AGENT_SERVER_URL=https://sms.rosegardenhs.edu.bd
+AGENT_KEY=<same value as HIKVISION_AGENT_KEY on the server>
+HIKVISION_ISAPI_BASE_URL=http://192.168.10.101
+HIKVISION_ISAPI_USERNAME=admin
+HIKVISION_ISAPI_PASSWORD=...
+HIKVISION_BRANCH_ID=1
+```
+
+Run `php scripts\sync-agent.php` (or pass `--server=URL --key=KEY`) once to confirm, then schedule it every minute in Windows Task Scheduler. Use the **same** terminal address in the agent and on the server dashboard: events are de-duplicated by device and time, so both paths can overlap safely, but when the agent is the only path, disable the server's cron job for `sync-hikvision-attendance.php` (or leave the server URL unreachable) so the two do not poll the same terminal twice. `--since="Y-m-d H:i:s"` backfills from a moment, like the direct sync.
+
 **Testing without the device.** `php scripts/fake-hikvision-terminal.php 127.0.0.1:8765` starts a stand-in terminal that speaks the same ISAPI surface (Digest auth, `AcsEvent`, `deviceInfo`). Point `HIKVISION_ISAPI_BASE_URL` at it to exercise the sync end to end. `POST /ISAPI/Demo/swipe` with `{"employeeNo":"..."}` simulates a new swipe, which is how you test the polling loop without hardware.
 
 **Branch limitation:** the Branches screen is currently a campus directory only. Student, attendance, finance, and staff records are not partitioned by branch, so do not use it as multi-campus access isolation.

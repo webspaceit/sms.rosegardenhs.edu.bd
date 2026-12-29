@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Core\BranchContext;
 use App\Core\Database;
 use App\Core\Env;
 use App\Core\TeacherAttendancePolicy;
@@ -11,25 +10,32 @@ use DateTimeImmutable;
 use DateTimeZone;
 use RuntimeException;
 
-/** Pulls attendance-marked access events from a Hikvision MinMoe terminal. */
+/**
+ * Pulls attendance-marked access events from a Hikvision MinMoe terminal and
+ * writes them into the student, teacher and staff attendance registers.
+ *
+ * The same processing pipeline serves two setups:
+ *   - "direct": the app itself can reach the terminal (same LAN or a VPN).
+ *   - "agent":  the app runs on a PC inside the school network, reads the
+ *               terminal, and posts the events to the production server.
+ */
 final class HikvisionAttendanceSync
 {
     /**
+     * Poll the terminal and save the result. Settings come from the dashboard
+     * first and fall back to .env (see HikvisionSettings).
+     *
      * @param string|null $since  Optional catch-up start (Y-m-d H:i:s, app timezone).
-     *                            When given, events are read from that moment instead
-     *                            of the last poll, e.g. to backfill a day the cron missed.
      * @return array{events:int,matched:int,unmatched:int,ambiguous:int,inserted:int,updated:int,unknown_person:int}
      */
     public static function run(?string $since = null): array
     {
-        $baseUrl = rtrim(trim((string) Env::get('HIKVISION_ISAPI_BASE_URL', '')), '/');
-        $username = trim((string) Env::get('HIKVISION_ISAPI_USERNAME', ''));
-        $password = (string) Env::get('HIKVISION_ISAPI_PASSWORD', '');
-        if ($baseUrl === '' || $username === '' || $password === '') {
-            throw new RuntimeException('Set HIKVISION_ISAPI_BASE_URL, HIKVISION_ISAPI_USERNAME, and HIKVISION_ISAPI_PASSWORD in .env.');
+        $connection = HikvisionSettings::connection();
+        if (!$connection['configured']) {
+            throw new RuntimeException('Set the terminal address, account and password in the Attendance Terminal setup, or in .env.');
         }
-        if (!str_starts_with($baseUrl, 'http://') && !str_starts_with($baseUrl, 'https://')) {
-            throw new RuntimeException('HIKVISION_ISAPI_BASE_URL must start with http:// or https://.');
+        if (!str_starts_with($connection['base_url'], 'http://') && !str_starts_with($connection['base_url'], 'https://')) {
+            throw new RuntimeException('The terminal address must start with http:// or https://.');
         }
         if (!extension_loaded('curl')) {
             throw new RuntimeException('PHP cURL is required for the Hikvision ISAPI connection.');
@@ -37,13 +43,10 @@ final class HikvisionAttendanceSync
 
         $timezone = new DateTimeZone(date_default_timezone_get());
         $now = new DateTimeImmutable('now', $timezone);
-        $branchId = (int) Env::get('HIKVISION_BRANCH_ID', 0);
-        if ($branchId <= 0) {
-            $branchId = BranchContext::id();
-        }
+        $branchId = $connection['branch_id'];
+        $deviceKey = $connection['device_key'];
 
         $pdo = Database::connection();
-        $deviceKey = hash('sha256', strtolower($baseUrl));
         $lastPolled = HikvisionDevice::lastPolledAt($deviceKey, $branchId);
         if (is_string($since) && trim($since) !== '') {
             $start = new DateTimeImmutable($since, $timezone);
@@ -60,7 +63,109 @@ final class HikvisionAttendanceSync
         $deviceZone = $clock !== null ? $clock['device_time']->getTimezone() : $timezone;
         $queryStart = $start->modify(($skew >= 0 ? '+' : '-') . abs($skew) . ' seconds')->setTimezone($deviceZone);
         $queryEnd = $now->modify(($skew >= 0 ? '+' : '-') . abs($skew) . ' seconds')->modify('+1 minute')->setTimezone($deviceZone);
+
+        $rawEvents = self::fetchEvents($connection, $queryStart, $queryEnd, $skew, $timezone);
+
+        $result = self::process($rawEvents, $deviceKey, $branchId, $now, $lastPolled, $since);
+        self::savePollWatermark($deviceKey, $branchId, $result['polled_at']);
+        unset($result['polled_at']);
+        return $result;
+    }
+
+    /**
+     * Read every attendance-marked access event from the terminal in the window.
+     *
+     * @return list<array<string, mixed>>  events with an extra "local_time" key (Y-m-d H:i:s, app timezone)
+     */
+    public static function fetchEvents(array $connection, DateTimeImmutable $queryStart, DateTimeImmutable $queryEnd, int $skew = 0, ?DateTimeZone $timezone = null): array
+    {
+        $timezone = $timezone ?? new DateTimeZone(date_default_timezone_get());
+        $events = [];
+        $position = 0;
+        $total = PHP_INT_MAX;
+        $pageSize = 100;
+        while ($position < $total) {
+            $body = [
+                'AcsEventCond' => [
+                    'searchID' => bin2hex(random_bytes(12)),
+                    'searchResultPosition' => $position,
+                    'maxResults' => $pageSize,
+                    'major' => 5,
+                    'minor' => 0,
+                    'startTime' => $queryStart->format('Y-m-d\TH:i:sP'),
+                    'endTime' => $queryEnd->format('Y-m-d\TH:i:sP'),
+                ],
+            ];
+            $response = self::postJson(
+                $connection['base_url'] . '/ISAPI/AccessControl/AcsEvent?format=json',
+                $connection['username'],
+                $connection['password'],
+                $body,
+                (bool) ($connection['verify_tls'] ?? true)
+            );
+            $container = $response['AcsEvent'] ?? $response;
+            $list = $container['InfoList'] ?? [];
+            if (!is_array($list)) {
+                throw new RuntimeException('Hikvision returned an invalid access event list.');
+            }
+            $total = max(0, (int) ($container['totalMatches'] ?? count($list)));
+            if ($list === []) {
+                break;
+            }
+            foreach ($list as $event) {
+                if (!is_array($event)) {
+                    continue;
+                }
+                if (!self::isAttendanceEvent($event)) {
+                    continue;
+                }
+                $localTime = null;
+                $rawTime = trim((string) ($event['time'] ?? $event['dateTime'] ?? ''));
+                if ($rawTime !== '') {
+                    try {
+                        // Event times use the terminal clock. Move them to server
+                        // time so the day matches the real day of the mark.
+                        $eventDate = new DateTimeImmutable($rawTime);
+                        if ($skew !== 0) {
+                            $eventDate = $eventDate->modify(($skew >= 0 ? '-' : '+') . abs($skew) . ' seconds');
+                        }
+                        $localTime = $eventDate->setTimezone($timezone)->format('Y-m-d H:i:s');
+                    } catch (\Throwable) {
+                        $localTime = null;
+                    }
+                }
+                // Only the fields the server needs cross the wire. A raw event
+                // from the device carries no image, but keep the payload tight.
+                $events[] = [
+                    'employeeNo' => trim((string) ($event['employeeNoString'] ?? $event['employeeNo'] ?? '')),
+                    'name' => mb_substr(trim((string) ($event['name'] ?? '')), 0, 120),
+                    'local_time' => $localTime,
+                    'direction' => self::attendanceDirection($event),
+                    'raw_status' => mb_substr(trim((string) ($event['attendanceStatus'] ?? '')), 0, 32),
+                ];
+            }
+            $position += count($list);
+            if (count($list) < $pageSize) {
+                break;
+            }
+        }
+        return $events;
+    }
+
+    /**
+     * Write fetched events into the registers.
+     *
+     * @param list<array<string, mixed>> $events  each with employeeNo, local_time (Y-m-d H:i:s), direction (check_in|check_out|null), raw_status
+     * @param string|null $lastPolled  previous watermark (so a catch-up pass never moves it backwards)
+     * @param string|null $since       when this was a catch-up pass
+     * @return array{events:int,matched:int,unmatched:int,ambiguous:int,inserted:int,updated:int,unknown_person:int,polled_at:string}
+     */
+    public static function process(array $events, string $deviceKey, int $branchId, DateTimeImmutable $now, ?string $lastPolled = null, ?string $since = null): array
+    {
+        $timezone = $now->getTimezone();
+        $pdo = Database::connection();
         $result = ['events' => 0, 'matched' => 0, 'unmatched' => 0, 'ambiguous' => 0, 'inserted' => 0, 'updated' => 0, 'unknown_person' => 0];
+
         $recordNumber = $pdo->prepare(
             'INSERT INTO hikvision_reported_numbers (device_key,branch_id,employee_no,person_type,matched_person_id,reported_at) '
             . 'VALUES (:device,:branch,:employee,:type,:person,:now) '
@@ -129,193 +234,158 @@ final class HikvisionAttendanceSync
             'staff' => $pdo->prepare('UPDATE staff_attendances SET status=:status WHERE staff_id=:person AND date=:date AND branch_id=:branch'),
         ];
 
-        $position = 0;
-        $total = PHP_INT_MAX;
-        $pageSize = 100;
-        while ($position < $total) {
-            $body = [
-                'AcsEventCond' => [
-                    'searchID' => bin2hex(random_bytes(12)),
-                    'searchResultPosition' => $position,
-                    'maxResults' => $pageSize,
-                    'major' => 5,
-                    'minor' => 0,
-                    'startTime' => $queryStart->format('Y-m-d\TH:i:sP'),
-                    'endTime' => $queryEnd->format('Y-m-d\TH:i:sP'),
-                ],
-            ];
-            $response = self::postJson($baseUrl . '/ISAPI/AccessControl/AcsEvent?format=json', $username, $password, $body);
-            $container = $response['AcsEvent'] ?? $response;
-            $events = $container['InfoList'] ?? [];
-            if (!is_array($events)) {
-                throw new RuntimeException('Hikvision returned an invalid access event list.');
+        foreach ($events as $event) {
+            $result['events']++;
+            $employeeNo = trim((string) ($event['employeeNo'] ?? ''));
+            $localTime = trim((string) ($event['local_time'] ?? ''));
+            if ($employeeNo === '' || $localTime === '') {
+                // An event with no employee number belongs to a person the
+                // terminal does not know (or a card that is not enrolled).
+                // It cannot be matched to a school record at all.
+                $result[$employeeNo === '' ? 'unknown_person' : 'unmatched']++;
+                continue;
             }
-            $total = max(0, (int) ($container['totalMatches'] ?? count($events)));
-            if ($events === []) {
-                break;
+            try {
+                $eventDate = new DateTimeImmutable($localTime, $timezone);
+            } catch (\Throwable) {
+                $result['unmatched']++;
+                continue;
             }
+            $date = $eventDate->format('Y-m-d');
 
-            foreach ($events as $event) {
-                if (!is_array($event)) {
-                    continue;
+            $matches = [];
+            foreach ($queries as $type => $query) {
+                $query->execute(['employee' => $employeeNo, 'branch' => $branchId]);
+                foreach ($query->fetchAll() as $row) {
+                    $matches[] = [$type, (int) $row['id']];
                 }
-                $result['events']++;
-                $employeeNo = trim((string) ($event['employeeNoString'] ?? $event['employeeNo'] ?? ''));
-                $eventTime = trim((string) ($event['time'] ?? $event['dateTime'] ?? ''));
-                if ($employeeNo === '' || $eventTime === '' || !self::isAttendanceEvent($event)) {
-                    // An event with no employee number belongs to a person the
-                    // terminal does not know (or a card that is not enrolled).
-                    // It cannot be matched to a school record at all.
-                    $result[$employeeNo === '' ? 'unknown_person' : 'unmatched']++;
-                    continue;
+            }
+            if ($matches === []) {
+                // No direct ID match: fall back to an explicit link row that
+                // binds this terminal number to one school record.
+                $linkQuery->execute(['branch' => $branchId, 'employee' => $employeeNo, 'device' => $deviceKey]);
+                foreach ($linkQuery->fetchAll() as $link) {
+                    $matches[] = [(string) $link['person_type'], (int) $link['person_id']];
                 }
-                try {
-                    // Event times use the terminal clock. Move them to server time
-                    // so the day matches the real day of the mark.
-                    $eventDate = new DateTimeImmutable($eventTime);
-                    if ($skew !== 0) {
-                        $eventDate = $eventDate->modify(($skew >= 0 ? '-' : '+') . abs($skew) . ' seconds');
-                    }
-                    $eventDate = $eventDate->setTimezone($timezone);
-                    $date = $eventDate->format('Y-m-d');
-                } catch (\Throwable) {
-                    $result['unmatched']++;
-                    continue;
-                }
-
-                $matches = [];
-                foreach ($queries as $type => $query) {
-                    $query->execute(['employee' => $employeeNo, 'branch' => $branchId]);
-                    foreach ($query->fetchAll() as $row) {
-                        $matches[] = [$type, (int) $row['id']];
-                    }
-                }
-                if ($matches === []) {
-                    // No direct ID match: fall back to an explicit link row that
-                    // binds this terminal number to one school record.
-                    $linkQuery->execute(['branch' => $branchId, 'employee' => $employeeNo, 'device' => $deviceKey]);
-                    foreach ($linkQuery->fetchAll() as $link) {
-                        $matches[] = [(string) $link['person_type'], (int) $link['person_id']];
-                    }
-                }
-                if (count($matches) !== 1) {
-                    $result[count($matches) > 1 ? 'ambiguous' : 'unmatched']++;
-                    $recordNumber->execute([
-                        'device' => $deviceKey,
-                        'branch' => $branchId,
-                        'employee' => $employeeNo,
-                        'type' => null,
-                        'person' => null,
-                        'now' => $now->format('Y-m-d H:i:s'),
-                    ]);
-                    continue;
-                }
-
-                [$type, $personId] = $matches[0];
+            }
+            if (count($matches) !== 1) {
+                $result[count($matches) > 1 ? 'ambiguous' : 'unmatched']++;
                 $recordNumber->execute([
                     'device' => $deviceKey,
                     'branch' => $branchId,
                     'employee' => $employeeNo,
-                    'type' => $type,
-                    'person' => $personId,
+                    'type' => null,
+                    'person' => null,
                     'now' => $now->format('Y-m-d H:i:s'),
                 ]);
-                $save = $saves[$type];
-                $save->execute(['person' => $personId, 'date' => $date, 'branch' => $branchId]);
-                $result['matched']++;
-                if ($save->rowCount() === 1) {
-                    $result['inserted']++;
-                } elseif ($save->rowCount() === 2) {
-                    $result['updated']++;
-                }
-
-                // The register row now exists; stamp the check-in / check-out
-                // time the terminal attached to the event.
-                $direction = self::attendanceDirection($event);
-                if ($direction === null) {
-                    continue;
-                }
-                $key = $eventKey($type, $personId, $date, $direction);
-                $findEvent->execute(['key' => $key]);
-                if ($findEvent->fetchColumn() !== false) {
-                    continue;
-                }
-                $insertEvent->execute([
-                    'key' => $key,
-                    'device' => $deviceKey,
-                    'branch' => $branchId,
-                    'type' => $type,
-                    'person' => $personId,
-                    'date' => $date,
-                    'direction' => $direction,
-                    'time' => $eventDate->format('Y-m-d H:i:s'),
-                    'raw' => mb_substr(trim((string) ($event['attendanceStatus'] ?? '')), 0, 32),
-                    'now' => $now->format('Y-m-d H:i:s'),
-                ]);
-                if ($insertEvent->rowCount() !== 1) {
-                    continue;
-                }
-                $read = $readRegister[$type];
-                $read->execute(['person' => $personId, 'date' => $date, 'branch' => $branchId]);
-                $row = $read->fetch() ?: ['check_in' => null, 'check_out' => null];
-                $time = $eventDate->format('H:i:s');
-                $next = self::mergeRegisterTimes($direction, $time, $row['check_in'] ?? null, $row['check_out'] ?? null);
-                if ($next === null) {
-                    continue;
-                }
-                $setRegisterTime[$type]->execute([
-                    'check_in' => $next['check_in'],
-                    'check_out' => $next['check_out'],
-                    'person' => $personId,
-                    'date' => $date,
-                    'branch' => $branchId,
-                ]);
-                if (isset($attendancePolicies[$type])) {
-                    $leaveParameters = ['person' => $personId, 'start_date' => $date, 'end_date' => $date];
-                    if ($type === 'staff') $leaveParameters['branch'] = $branchId;
-                    if ($type === 'student') {
-                        $status = self::studentLateStatus(
-                            $attendancePolicies['student'],
-                            $next['check_in'],
-                            (string) ($row['status'] ?? 'present')
-                        );
-                    } else {
-                        $approvedLeave[$type]->execute($leaveParameters);
-                        $status = TeacherAttendancePolicy::status(
-                            $attendancePolicies[$type],
-                            $next['check_in'],
-                            $next['check_out'],
-                            $approvedLeave[$type]->fetchColumn() !== false,
-                            (string) ($row['status'] ?? 'present')
-                        );
-                    }
-                    $setCalculatedStatus[$type]->execute([
-                        'status' => $status,
-                        'person' => $personId,
-                        'date' => $date,
-                        'branch' => $branchId,
-                    ]);
-                }
+                continue;
             }
-            $position += count($events);
-            if (count($events) < $pageSize) {
-                break;
+
+            [$type, $personId] = $matches[0];
+            $recordNumber->execute([
+                'device' => $deviceKey,
+                'branch' => $branchId,
+                'employee' => $employeeNo,
+                'type' => $type,
+                'person' => $personId,
+                'now' => $now->format('Y-m-d H:i:s'),
+            ]);
+            $save = $saves[$type];
+            $save->execute(['person' => $personId, 'date' => $date, 'branch' => $branchId]);
+            $result['matched']++;
+            if ($save->rowCount() === 1) {
+                $result['inserted']++;
+            } elseif ($save->rowCount() === 2) {
+                $result['updated']++;
+            }
+
+            // The register row now exists; stamp the check-in / check-out
+            // time the terminal attached to the event.
+            $direction = (string) ($event['direction'] ?? '');
+            if ($direction !== 'check_in' && $direction !== 'check_out') {
+                continue;
+            }
+            $key = $eventKey($type, $personId, $date, $direction);
+            $findEvent->execute(['key' => $key]);
+            if ($findEvent->fetchColumn() !== false) {
+                continue;
+            }
+            $insertEvent->execute([
+                'key' => $key,
+                'device' => $deviceKey,
+                'branch' => $branchId,
+                'type' => $type,
+                'person' => $personId,
+                'date' => $date,
+                'direction' => $direction,
+                'time' => $eventDate->format('Y-m-d H:i:s'),
+                'raw' => mb_substr(trim((string) ($event['raw_status'] ?? '')), 0, 32),
+                'now' => $now->format('Y-m-d H:i:s'),
+            ]);
+            if ($insertEvent->rowCount() !== 1) {
+                continue;
+            }
+            $read = $readRegister[$type];
+            $read->execute(['person' => $personId, 'date' => $date, 'branch' => $branchId]);
+            $row = $read->fetch() ?: ['check_in' => null, 'check_out' => null];
+            $time = $eventDate->format('H:i:s');
+            $next = self::mergeRegisterTimes($direction, $time, $row['check_in'] ?? null, $row['check_out'] ?? null);
+            if ($next === null) {
+                continue;
+            }
+            $setRegisterTime[$type]->execute([
+                'check_in' => $next['check_in'],
+                'check_out' => $next['check_out'],
+                'person' => $personId,
+                'date' => $date,
+                'branch' => $branchId,
+            ]);
+            if (isset($attendancePolicies[$type])) {
+                $leaveParameters = ['person' => $personId, 'start_date' => $date, 'end_date' => $date];
+                if ($type === 'staff') $leaveParameters['branch'] = $branchId;
+                if ($type === 'student') {
+                    $status = self::studentLateStatus(
+                        $attendancePolicies['student'],
+                        $next['check_in'],
+                        (string) ($row['status'] ?? 'present')
+                    );
+                } else {
+                    $approvedLeave[$type]->execute($leaveParameters);
+                    $status = TeacherAttendancePolicy::status(
+                        $attendancePolicies[$type],
+                        $next['check_in'],
+                        $next['check_out'],
+                        $approvedLeave[$type]->fetchColumn() !== false,
+                        (string) ($row['status'] ?? 'present')
+                    );
+                }
+                $setCalculatedStatus[$type]->execute([
+                    'status' => $status,
+                    'person' => $personId,
+                    'date' => $date,
+                    'branch' => $branchId,
+                ]);
             }
         }
 
-        $saveState = $pdo->prepare(
-            'INSERT INTO hikvision_sync_state (device_key,branch_id,last_polled_at) VALUES (:device,:branch,:polled) '
-            . 'ON DUPLICATE KEY UPDATE last_polled_at=VALUES(last_polled_at),updated_at=CURRENT_TIMESTAMP'
-        );
         // A catch-up pass must not move the poll watermark backwards: the next
         // cron tick should still continue from where normal polling left off.
         $polledAt = $now->format('Y-m-d H:i:s');
         if (is_string($since) && trim($since) !== '' && is_string($lastPolled) && $lastPolled > $polledAt) {
             $polledAt = $lastPolled;
         }
-        $saveState->execute(['device' => $deviceKey, 'branch' => $branchId, 'polled' => $polledAt]);
-
+        $result['polled_at'] = $polledAt;
         return $result;
+    }
+
+    /** Save the poll watermark so the next poll continues from here. */
+    public static function savePollWatermark(string $deviceKey, int $branchId, string $polledAt): void
+    {
+        $saveState = Database::connection()->prepare(
+            'INSERT INTO hikvision_sync_state (device_key,branch_id,last_polled_at) VALUES (:device,:branch,:polled) '
+            . 'ON DUPLICATE KEY UPDATE last_polled_at=VALUES(last_polled_at),updated_at=CURRENT_TIMESTAMP'
+        );
+        $saveState->execute(['device' => $deviceKey, 'branch' => $branchId, 'polled' => $polledAt]);
     }
 
     /**
@@ -420,7 +490,7 @@ final class HikvisionAttendanceSync
     }
 
     /** @param array<string, mixed> $body @return array<string, mixed> */
-    private static function postJson(string $url, string $username, string $password, array $body): array
+    private static function postJson(string $url, string $username, string $password, array $body, bool $verifyTls = true): array
     {
         $curl = curl_init($url);
         if ($curl === false) {
@@ -435,8 +505,8 @@ final class HikvisionAttendanceSync
             CURLOPT_TIMEOUT => 25,
             CURLOPT_HTTPAUTH => CURLAUTH_DIGEST,
             CURLOPT_USERPWD => $username . ':' . $password,
-            CURLOPT_SSL_VERIFYPEER => Env::bool('HIKVISION_ISAPI_VERIFY_TLS', true),
-            CURLOPT_SSL_VERIFYHOST => Env::bool('HIKVISION_ISAPI_VERIFY_TLS', true) ? 2 : 0,
+            CURLOPT_SSL_VERIFYPEER => $verifyTls,
+            CURLOPT_SSL_VERIFYHOST => $verifyTls ? 2 : 0,
         ]);
         $raw = curl_exec($curl);
         $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
