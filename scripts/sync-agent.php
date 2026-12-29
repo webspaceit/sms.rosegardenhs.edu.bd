@@ -113,11 +113,7 @@ try {
     $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
     $error = curl_error($curl);
     if (!is_string($raw)) {
-        $hint = '';
-        if (stripos($error, 'certificate') !== false) {
-            $hint = ' (PHP has no CA bundle configured on this PC; set curl.cainfo in php.ini to a cacert.pem file, or use --server=http://... only inside a trusted network)';
-        }
-        throw new RuntimeException('Could not reach the server: ' . ($error !== '' ? $error : 'unknown cURL error') . $hint);
+        throw new RuntimeException('Could not reach the server: ' . ($error !== '' ? $error : 'unknown cURL error'));
     }
     $response = json_decode($raw, true);
     if ($status < 200 || $status >= 300 || !is_array($response) || empty($response['ok'])) {
