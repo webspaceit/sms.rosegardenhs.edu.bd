@@ -961,7 +961,8 @@
       for (const item of list.children) {
         if (!(item instanceof HTMLLIElement)) continue;
         const label = [...item.children].find((child) => child.matches('a, [aria-disabled="true"]'));
-        const labelMatches = !query || revealAll || (label?.textContent || '').toLocaleLowerCase().includes(query);
+        const labelText = (label?.textContent || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+        const labelMatches = !query || revealAll || labelText.includes(query);
         const nestedList = [...item.children].find((child) => child instanceof HTMLUListElement);
         const childMatches = nestedList ? filterList(nestedList, labelMatches && Boolean(query)) : false;
         const visible = !query || labelMatches || childMatches;
@@ -1002,6 +1003,14 @@
   }
 
   initializeMenuSearch();
+  // Keep the menu search working when the sidebar is replaced during in-app
+  // navigation or when a mobile browser misses the input's direct listener.
+  document.addEventListener('input', (event) => {
+    const searchInput = event.target;
+    if (searchInput instanceof HTMLInputElement && searchInput.matches('#sidebar #nav-search')) {
+      filterMenu(searchInput);
+    }
+  }, true);
 
   function revealStudentActions(menu, reveal) {
     const controls = menu.querySelector('.student-actions-controls');
