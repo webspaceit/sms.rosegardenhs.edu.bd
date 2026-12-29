@@ -6468,3 +6468,12 @@ AttributeError: 'NoneType' object has no attribute 'close'
 14:34:01 connection from 10.8.0.1:60062
 14:34:02 connection from 10.8.0.1:60076
 ^C[29-12-2026 16:11:26.16] starting relay 
+relay listening on 10.8.0.2:18080 -> 192.168.10.101:80
+16:12:01 connection from 10.8.0.1:50622
+16:12:02 connection from 10.8.0.1:50628
+16:12:02 connection from 10.8.0.1:50638
+16:12:03 connection from 10.8.0.1:35282
+16:13:01 connection from 10.8.0.1:52134
+16:13:01 connection from 10.8.0.1:52144
+16:13:03 connection from 10.8.0.1:56842
+16:13:03 connection from 10.8.0.1:56852
